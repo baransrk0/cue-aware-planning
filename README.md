@@ -10,8 +10,8 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -q                 # offline, under a minute
 scripts/get_models.sh               # local models from Hugging Face
-python -m caintro check  --llm gguf:models/qwen2.5-1.5b.gguf
-python -m caintro run    --llm gguf:models/qwen2.5-1.5b.gguf --limit 20 --out results/try/run.jsonl
+python -m caintro check  --llm gguf:models/qwen3-4b-q4_0.gguf
+python -m caintro run    --llm gguf:models/qwen3-4b-q4_0.gguf --limit 20 --out results/try/run.jsonl
 python -m caintro report --input results/try/run.jsonl --out results/try
 ```
 Runs are cached and resumable: repeat the same command to continue.

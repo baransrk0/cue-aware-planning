@@ -52,3 +52,9 @@ example in Section 4.2 of the proposal. We keep the authors' labels. Check a sam
 
 **D12. What the scorer sees.** For planners that reason first, the scoring prompt holds the task and the reasoning but not
 the retrieved examples. KnowNo and Prompt Set do not reason, so their scoring prompt includes the examples.
+
+**D13. Scoring question.** We use the proposal's wording. On 20 held-out knowledge-base tasks (`--dev`) two alternatives that
+mention the cue scored the same within noise (AUC for intent 0.910, 0.918, 0.924), so nothing was tuned.
+
+**D14. Cues that cannot mislead.** If the user is happy with every object in the scene, no wrong object exists. A
+misleading cue is then replaced by no cue (a few multi-label tasks).
