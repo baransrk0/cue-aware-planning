@@ -92,6 +92,8 @@ def fig_coverage(targets, cov, path: Path):
 
 def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
     md, has = [f"## {bench} ({t.n} tasks)\n"], lambda *r: r in t.runs
+    if t.dropped:
+        md += ["Left out because unfinished: " + ", ".join(f"{m} {c} ({n} tasks)" for (m, c), n in t.dropped.items()) + ".\n"]
     ev = lambda run, cal, **k: t.evaluate(run, cal, target, **k)
 
     rows, tallies = [], {}

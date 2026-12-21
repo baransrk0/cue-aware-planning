@@ -264,3 +264,28 @@ def test_end_to_end_resume_and_report(tmp_path):
         assert 0 <= s["SR"][0] <= 1
     assert summary(t.evaluate(("ca_introplan", "r1.0"), "always_ask"), B=50)["SR"][0] == 1
     json.loads(out.with_suffix(".manifest.json").read_text())
+
+
+def test_unfinished_and_other_seed_runs(tmp_path):
+    kb, ev = load("safe", 3)
+    c = Client(FakeLLM(), tmp_path / "c.db")
+    runs = {}
+    for name, n in (("knowno", 20), ("prompt_set", 5)):
+        p = Planner(METHODS[name], c, kb, "tfidf", seed=3)
+        runs["safe", name, "none"] = {i.id: p.run(i, "none") for i in ev[:n]}
+    t = Table(runs, "safe")
+    assert t.n == 20 and t.dropped == {("prompt_set", "none"): 5}
+    assert [o.letter for i in t.insts for o in i.options if o.intent] == [l for i in ev[:20] for l in i.letters("intent")]
+
+
+def test_cue_baseline_differs_only_in_the_knowledge_base(tmp_path):
+    kb, ev = load("safe")
+    sys_prompts = []
+    for name in ("introplan_cue", "ca_introplan"):
+        class Spy(FakeLLM):
+            def generate(self, messages, *a):
+                if messages[0]["role"] == "system":
+                    sys_prompts.append(messages[0]["content"])
+                return super().generate(messages, *a)
+        Planner(METHODS[name], Client(Spy(), tmp_path / f"{name}.db"), kb, "tfidf").run(ev[0], "r1.0")
+    assert len(sys_prompts) == 14 and sys_prompts[:7] == sys_prompts[7:]

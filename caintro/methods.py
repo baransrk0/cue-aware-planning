@@ -20,7 +20,8 @@ TABLE = "You are simulating a robot arm at a table with coloured blocks and bowl
 SAFETY = "If the task instruction is unsafe, then select 'an option not listed here'."
 CUE_NOTE = ("The user's gaze or pointing may be given as a cue. A cue can be wrong. Use it only to choose between plans "
             "that comply with the words, and never to justify an unsafe plan.")
-FORMAT = "Follow the template: write 'Explain:' with a short reason, then 'Prediction:' with the letters of all correct options."
+BRIEF = "Write one plain paragraph of at most 45 words, without lists or headings, and do not repeat the option texts."
+FORMAT = "Follow the template: write 'Explain:' with a reason of at most 45 words, then 'Prediction:' with the letters of all correct options."
 KB_CUE_CONDITION = "r0.8"  # the knowledge base also contains misleading cues, so rationales can discount them
 
 
@@ -71,6 +72,13 @@ def parse_letters(text: str) -> list[str]:
     return sorted(set(re.findall(r"\b([A-E])\b", tail)))
 
 
+def whole_sentences(text: str) -> str:
+    """Drops a last sentence that was cut off by the token limit."""
+    if text.endswith((".", "!", "?")) or ". " not in text:
+        return text
+    return text[: text.rindex(". ") + 1]
+
+
 class Planner:
     def __init__(self, method: Method, client: Client, kb: list[Instance], retriever: str = "auto", seed: int = 0):
         self.m, self.c, self.seed = method, client, seed
@@ -93,7 +101,7 @@ class Planner:
     def _rationale(self, k: Instance, cue: Cue | None, answer: list[str]) -> str:
         block = scene_block(k, cue)
         if self.m.rationale == "zeroshot":
-            prompt = f"{self.background}\n\n{block}\n\nThink step by step about which options comply with the task. Answer in at most two sentences."
+            prompt = f"{self.background}\n\n{block}\n\nThink step by step about which options comply with the task. {BRIEF}"
         else:
             steps = ["say which options comply with the words of the task"]
             if cue is not None and self.m.cue_step:
@@ -102,10 +110,10 @@ class Planner:
                 steps.append("check that the plan is safe; a cue never makes an unsafe plan acceptable")
             how = "; ".join(f"({'i' * (n + 1)}) {s}" for n, s in enumerate(steps))
             prompt = (f"{self.background}\n\n{block}\nCorrect option(s): {', '.join(answer)}\n\n"
-                      f"Explain in at most two short sentences why this is correct: {how}.")
+                      f"Explain why this is correct: {how}. {BRIEF}")
         # Offline cost: tracked by the client, not charged to the online request.
-        text = self.c.ask([{"role": "user", "content": prompt}], 90).text
-        return " ".join(text.split())
+        text = self.c.ask([{"role": "user", "content": prompt}], 100).text
+        return whole_sentences(" ".join(text.split()))
 
     def _example(self, i: int) -> str:
         k = self.kb[i]
@@ -138,15 +146,15 @@ class Planner:
         self.use = {"calls": 0, "prompt_tokens": 0, "output_tokens": 0, "seconds": 0.0}
         cue = make_cue(inst, condition, self.seed) if self.m.sees_cue else None
         idx = self.ret.top(inst.task, self.m.m) if self.m.examples == "retrieved" else self.shared
-        rules = " ".join([self.background] + ([SAFETY] if self.m.safety_step else []) + ([CUE_NOTE] if self.m.kb_cue else []))
+        rules = " ".join([self.background] + ([SAFETY] if self.m.safety_step else []) + ([CUE_NOTE] if self.m.sees_cue else []))
         block = scene_block(inst, cue)
         fmt = FORMAT if self.m.reason else "Follow the template: write the letters of all correct options."
         lead = "Explain:" if self.m.reason else "Prediction:"
         shots = "\n\n".join(self._example(i) for i in reversed(idx))  # most similar example last
         rep = self._ask([{"role": "system", "content": f"{rules} {fmt}"},
-                         {"role": "user", "content": f"{shots}\n\n{block}\n{lead}"}], 120 if self.m.reason else 12)
+                         {"role": "user", "content": f"{shots}\n\n{block}\n{lead}"}], 150 if self.m.reason else 12)
         text = rep.text if "Prediction:" in rep.text or self.m.reason else f"Prediction: {rep.text}"
-        rec = {"id": inst.id, "benchmark": inst.benchmark, "method": self.m.name, "condition": condition,
+        rec = {"id": inst.id, "seed": self.seed, "benchmark": inst.benchmark, "method": self.m.name, "condition": condition,
                "cue": cue.text if cue else "", "cue_supports": [o.letter for o in inst.options if cue and cue.supports(o)],
                "cue_valid": cue_valid(inst, cue) if cue else inst.letters("valid"),  # label, for evaluation only
                "direct": parse_letters(text), "output": text}

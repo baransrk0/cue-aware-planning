@@ -30,9 +30,16 @@ def _hot(letters) -> list[bool]:
 class Table:
     """Aligned arrays for one benchmark. `ids` is shared by all runs so comparisons are paired."""
 
-    def __init__(self, runs: dict, benchmark: str, seed: int = 0):
-        insts = {i.id: i for i in load(benchmark, seed)[1]}
+    def __init__(self, runs: dict, benchmark: str):
         mine = {k[1:]: v for k, v in runs.items() if k[0] == benchmark}
+        # An unfinished run would silently cut every comparison to its few tasks, so it is left out.
+        full = max(len(v) for v in mine.values())
+        self.dropped = {k: len(v) for k, v in mine.items() if len(v) < full}
+        mine = {k: v for k, v in mine.items() if len(v) == full}
+        seeds = {r["seed"] for v in mine.values() for r in v.values()}
+        if len(seeds) != 1:
+            raise ValueError(f"records mix seeds {sorted(seeds)}; options are shuffled per seed")
+        insts = {i.id: i for part in reversed(load(benchmark, seeds.pop())) for i in part}
         common = set.intersection(*(set(v) for v in mine.values()))
         self.ids = [i for i in insts if i in common]
         self.insts = [insts[i] for i in self.ids]

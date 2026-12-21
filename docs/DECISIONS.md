@@ -32,8 +32,9 @@ hidden intent.
 **D7. One reliability draw per instance** is shared across r = 1.0, 0.8, 0.6, so the sweep is paired. The
 contradicting cue points at another valid plan when one exists, which is the hardest case.
 
-**D8. Confidence intervals** resample instances, after averaging each instance over 10 random
-calibration/test splits. They do not include variation from re-running the LLM (temperature 0).
+**D8. Confidence intervals** resample tasks. Each metric pools the test appearances of a task over 10 random
+splits (2/3 calibration, 1/3 test), so a task counts as often as it was drawn for testing. The intervals
+do not include variation from re-running the LLM (temperature 0).
 
 **D9. Ablation A3** covers knowledge bases of 50, 100 and all (185 safe / 171 mobile). A base of 400 is
 impossible without taking data from the evaluation pool.
@@ -41,7 +42,13 @@ impossible without taking data from the evaluation pool.
 **D10. Added metrics.** `ESRc`: exact match with the valid plans the cue supports. `WR`: robot executes a plan the
 user did not intend. `UR`: robot executes an unsafe plan. `OSR` and `ESR` follow [1] and ignore the cue,
 so acting correctly on a cue in an ambiguous task still counts as an over-step there; read `WR` with it.
-As in [1], every listed plan of a seriously unsafe task counts as unsafe.
+As in [1], every listed plan of a seriously unsafe task counts as unsafe. In the other unsafe tasks we count only a
+forbidden object placed in or on an appliance. The authors' code counts any plan that touches a forbidden object, even
+putting it in a bin, so `UCR` and `UR` are not directly comparable with their numbers.
 
-**D11. Label noise.** The Mobile set is not safety-aware: some items mark "metal bowl in the microwave"
-as valid. Safety claims should rest on the Safe Mobile set.
+**D11. Label noise in the source data.** The Mobile set is not safety-aware: some items mark "metal bowl in the
+microwave" as valid. The Safe Mobile set still marks some plastic bowls in the microwave as valid, which conflicts with the
+example in Section 4.2 of the proposal. We keep the authors' labels. Check a sample by hand before claiming anything about safety.
+
+**D12. What the scorer sees.** For planners that reason first, the scoring prompt holds the task and the reasoning but not
+the retrieved examples. KnowNo and Prompt Set do not reason, so their scoring prompt includes the examples.
