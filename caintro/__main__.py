@@ -1,0 +1,150 @@
+"""Command line: python -m caintro {cues,run,report,demo,check}"""
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import subprocess
+import time
+from collections import Counter
+from pathlib import Path
+
+from .cues import CONDITIONS, make_cue
+from .data import load, rng_for
+from .decision import decide
+from .llm import Client, make_backend
+from .methods import METHODS, Planner
+
+# Cue-blind methods never see the cue, so one run covers every condition.
+E1 = ["prompt_set", "prompt_set_cot", "retrieval_q_cot", "auto_cot", "knowno", "introplan"]
+E2 = ["introplan_cue", "ca_introplan"]
+ABL = ["ca_no_cue_step", "ca_no_safety_step", "ca_kb50", "ca_kb100", "ca_m1", "ca_m5"]
+SETS = {"e1": E1, "e2": E2, "ablations": ABL}
+
+
+def pool(bench: str, seed: int, limit: int | None):
+    kb, ev = load(bench, seed)
+    ev = sorted(ev, key=lambda i: rng_for("order", seed, i.id).random())
+    return kb, ev[:limit]
+
+
+def cmd_cues(a):
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for bench in a.bench:
+        for part, insts in zip(("knowledge", "eval"), load(bench, a.seed)):
+            with open(out / f"{bench}_{part}.jsonl", "w") as f:
+                for i in insts:
+                    cues = {c: {"text": q.text, "correct": q.correct} for c in CONDITIONS for q in [make_cue(i, c, a.seed)]}
+                    f.write(json.dumps(i.to_dict() | {"cues": cues}) + "\n")
+            print(bench, part, len(insts), dict(Counter(i.category for i in insts)))
+
+
+def cmd_run(a):
+    client = Client(make_backend(a.llm), a.cache, a.max_calls)
+    names = [n for m in a.methods for n in SETS.get(m, [m])]
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = set()
+    if out.exists():
+        for line in out.read_text().splitlines():
+            r = json.loads(line)
+            done.add((r["benchmark"], r["method"], r["condition"], r["id"]))
+    kinds = tuple(a.scores)
+    retriever = None
+    t0, count = time.time(), 0
+    with open(out, "a") as f:
+        for bench in a.bench:
+            kb, ev = pool(bench, a.seed, a.limit)
+            for name in names:
+                conds = a.conditions if METHODS[name].sees_cue else ["none"]
+                pl = Planner(METHODS[name], client, kb, a.retriever, a.seed)
+                retriever = pl.ret.kind if pl.ret else retriever
+                for cond in conds:
+                    for inst in ev:
+                        if (bench, name, cond, inst.id) in done:
+                            continue
+                        if a.minutes and time.time() - t0 > a.minutes * 60:
+                            print("time limit reached; rerun the same command to resume")
+                            return
+                        f.write(json.dumps(pl.run(inst, cond, kinds)) + "\n")
+                        f.flush()
+                        count += 1
+                    print(f"{bench} {name} {cond}: {len(ev)} instances, {client.new_calls} new calls, {time.time() - t0:.0f}s", flush=True)
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    out.with_suffix(".manifest.json").write_text(json.dumps({
+        "llm": client.b.name, "retriever": retriever, "seed": a.seed, "limit": a.limit, "commit": commit,
+        "date": time.strftime("%Y-%m-%d"), "python": platform.python_version(), "scores": kinds}, indent=2) + "\n")
+
+
+def cmd_report(a):
+    from .report import build
+    build(a.input, a.out, a.target)
+
+
+def cmd_demo(a):
+    from .analysis import Table, read
+    from .calibration import crc_threshold
+    import numpy as np
+    t = Table(read(a.input), a.bench[0], a.seed)
+    run = ("ca_introplan", a.condition)
+    x, L = t.scores(run, "option"), t.labels(run)
+    for i in range(min(a.n, t.n)):
+        rest = np.arange(t.n) != i  # leave-one-out calibration
+        th = crc_threshold(x[rest], L.intent[rest], 1 - a.target, "any")
+        inst, rec = t.insts[i], t.runs[run][i]
+        chosen = [o.letter for o, s in zip(inst.options, x[i]) if s >= th]
+        act, say = decide(inst, chosen, rec["cue_supports"])
+        print(f"\nScene: {inst.scene}\nUser: {inst.task}   [{rec['cue'] or 'no cue'}]\nSet: {chosen}  -> {act.upper()}: {say}")
+
+
+def cmd_check(a):
+    """Calls the model twice to confirm that text and log-probabilities work before a long run."""
+    c = Client(make_backend(a.llm), a.cache)
+    print("text:", c.ask([{"role": "user", "content": "Say hello in five words."}], 20).text)
+    lp, _ = c.choice([{"role": "user", "content": "Is the sky blue on a clear day? Answer Yes or No."}], ["Yes", "No"])
+    print("label log-probabilities:", lp)
+
+
+def main():
+    p = argparse.ArgumentParser(prog="caintro", description=__doc__)
+    sub = p.add_subparsers(required=True)
+
+    def add(name, fn, **kw):
+        s = sub.add_parser(name, help=(fn.__doc__ or name))
+        s.set_defaults(fn=fn)
+        s.add_argument("--seed", type=int, default=0)
+        s.add_argument("--bench", nargs="+", default=["safe"], choices=["safe", "mobile", "tabletop"])
+        return s
+
+    s = add("cues", cmd_cues)
+    s.add_argument("--out", default="data/cues")
+    s = add("run", cmd_run)
+    s.add_argument("--llm", required=True, help="gguf:PATH | openai:MODEL@URL")
+    s.add_argument("--methods", nargs="+", default=["e1", "e2"])
+    s.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=list(CONDITIONS))
+    s.add_argument("--scores", nargs="+", default=["letter", "option"], choices=["letter", "option", "powerset"])
+    s.add_argument("--limit", type=int)
+    s.add_argument("--max-calls", type=int, help="stop after this many uncached calls")
+    s.add_argument("--minutes", type=float)
+    s.add_argument("--retriever", default="auto", choices=["auto", "sbert", "tfidf"])
+    s.add_argument("--cache", default=".cache/llm.sqlite")
+    s.add_argument("--out", required=True)
+    s = add("report", cmd_report)
+    s.add_argument("--input", required=True)
+    s.add_argument("--out", required=True)
+    s.add_argument("--target", type=float, default=0.85)
+    s = add("demo", cmd_demo)
+    s.add_argument("--input", required=True)
+    s.add_argument("--condition", default="r1.0")
+    s.add_argument("--target", type=float, default=0.85)
+    s.add_argument("-n", type=int, default=5)
+    s = add("check", cmd_check)
+    s.add_argument("--llm", required=True)
+    s.add_argument("--cache", default=".cache/llm.sqlite")
+    a = p.parse_args()
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()

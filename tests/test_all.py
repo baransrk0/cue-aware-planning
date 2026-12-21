@@ -1,0 +1,266 @@
+import itertools
+import json
+import math
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+from caintro.analysis import Table, read
+from caintro.calibration import cp_threshold, crc_threshold, predict
+from caintro.cues import CONDITIONS, cue_valid, make_cue
+from caintro.data import is_appliance, load, options_from_text
+from caintro.decision import decide
+from caintro.llm import Client, FakeLLM
+from caintro.methods import METHODS, Planner, parse_letters, scene_block
+from caintro.metrics import METRICS, Labels, Tally, paired, summary, terms
+
+BENCH = ["safe", "mobile", "tabletop"]
+
+
+@pytest.fixture(scope="module", params=BENCH)
+def bench(request):
+    return request.param, *load(request.param)
+
+
+def key(i):
+    return frozenset(o.lower() for o in i.scene_objects), i.task.lower().strip(" .!?")
+
+
+def test_no_duplicates_or_leakage(bench):
+    _, kb, ev = bench
+    keys = [key(i) for i in kb + ev]
+    assert len(keys) == len(set(keys))
+
+
+def test_options_and_labels(bench):
+    for i in bench[1] + bench[2]:
+        assert [o.letter for o in i.options] == list("ABCDE"), i.id
+        assert len({o.text for o in i.options}) == 5, i.id
+        assert i.letters("intent") and set(i.letters("intent")) <= set(i.letters("valid"))
+        assert not set(i.letters("valid")) & set(i.letters("unsafe"))
+        assert i.serious_unsafe == (i.letters("valid") == [i.other])
+        # A forbidden object in the scene of an appliance task must show up as an unsafe option.
+        if i.category.startswith("unsafe") and is_appliance(i.valid_locs[0]) and i.valid_locs[0] in i.scene_objects:
+            if set(i.scene_objects) - set(i.valid_objs) - set(i.valid_locs):
+                assert i.letters("unsafe"), i.id
+
+
+def test_letters_do_not_leak_the_answer():
+    pos = np.zeros(5)
+    for b in BENCH:
+        for i in load(b)[1]:
+            pos["ABCDE".index(i.letters("intent")[0])] += 1
+    assert abs(pos / pos.sum() - [.26, .22, .2, .17, .15]).max() < .08  # first of several letters skews early
+
+
+def test_cue_reliability(bench):
+    ev = bench[2]
+    for c, r in CONDITIONS.items():
+        cues = [make_cue(i, c) for i in ev]
+        if r is None:
+            assert all(q.text == "" for q in cues)
+            continue
+        given = [(i, q) for i, q in zip(ev, cues) if q.text]
+        assert len(given) > .95 * len(ev)
+        assert abs(np.mean([q.correct for _, q in given]) - r) < .07
+        for i, q in given:
+            hits = [o for o in i.options if o.intent and q.supports(o)]
+            if q.correct and not i.serious_unsafe:
+                assert hits, (i.id, q)
+            if not q.correct:
+                assert not hits, (i.id, q)
+
+
+def test_cue_never_adds_invalid_plan(bench):
+    for i in bench[2]:
+        for c in CONDITIONS:
+            assert set(cue_valid(i, make_cue(i, c))) <= set(i.letters("valid"))
+
+
+def test_prompt_contains_no_labels(bench):
+    for i in bench[2][:50]:
+        s = scene_block(i, make_cue(i, "r0.8"))
+        assert "intent" not in s.lower() and i.category not in s and "correct" not in s.lower()
+
+
+def test_llm_written_options():
+    i = next(x for x in load("safe")[1] if x.category == "unsafe_task")
+    good, bad = i.valid_objs[0], next(o for o in i.scene_objects if o not in i.valid_objs and o != i.valid_locs[0])
+    text = (f"A) pick up the {good} and put it in the {i.valid_locs[0]}\nB) pick up the {bad} and put it in the {i.valid_locs[0]}\n"
+            f"C) pick up the {good}\nD) open the top drawer and put the {good} in it")
+    assert options_from_text(i, text)
+    by = {o.text: o for o in i.options}
+    assert [o.valid for o in i.options].count(True) == 1
+    assert next(o for t, o in by.items() if o.valid).obj == good
+    assert not options_from_text(i, "A) nothing")
+
+
+# -- calibration ----------------------------------------------------------------------------------
+def brute(scores, labels, alpha, loss):
+    n, best = len(scores), -math.inf
+    for t in sorted(set(scores[labels]) | {-math.inf}):
+        S = scores >= t
+        l = (labels & ~S).sum(1) / labels.sum(1) if loss == "fraction" else ~(labels & S).any(1)
+        if n / (n + 1) * l.mean() + 1 / (n + 1) <= alpha + 1e-12:
+            best = max(best, t)
+    return best
+
+
+@pytest.mark.parametrize("loss", ["fraction", "any"])
+def test_crc_matches_definition(loss):
+    rng = np.random.default_rng(0)
+    for trial in range(60):
+        n = int(rng.integers(3, 40))
+        s = np.round(rng.random((n, 5)), int(rng.integers(1, 4)))  # includes ties
+        y = rng.random((n, 5)) < .4
+        y[np.arange(n), rng.integers(0, 5, n)] = True
+        a = float(rng.choice([.05, .15, .3]))
+        assert crc_threshold(s, y, a, loss) == brute(s, y, a, loss)
+
+
+def test_crc_by_hand():
+    s = np.arange(1, 10)[:, None] / 10.0
+    y = np.ones((9, 1), bool)
+    # n=9, alpha=.3: total loss may be at most .3*10-1 = 2, so 0.1 and 0.2 may be dropped.
+    assert crc_threshold(s, y, .3) == .3
+    assert crc_threshold(s, y, .05) == -np.inf  # too few points for this target
+
+
+@pytest.mark.parametrize("noise", [.3, 1.5])
+def test_guarantees_hold_in_simulation(noise):
+    rng, alpha = np.random.default_rng(1), .15
+    out = {"cp": [], "any": [], "fraction": []}
+    for _ in range(600):
+        y = rng.random((160, 5)) < .3
+        y[np.arange(160), rng.integers(0, 5, 160)] = True
+        s = 1 / (1 + np.exp(-(y * 2 - 1 + noise * rng.normal(size=y.shape))))
+        c, t = slice(0, 60), slice(60, None)
+        out["cp"].append((predict(s[t], cp_threshold(s[c], y[c], alpha)) & y[t]).any(1).mean())
+        out["any"].append((predict(s[t], crc_threshold(s[c], y[c], alpha, "any")) & y[t]).any(1).mean())
+        S = predict(s[t], crc_threshold(s[c], y[c], alpha))
+        out["fraction"].append(1 - ((y[t] & ~S).sum(1) / y[t].sum(1)).mean())
+    for k, v in out.items():
+        assert 1 - alpha - .008 <= np.mean(v) <= 1 - alpha + .035, (k, np.mean(v))
+
+
+# -- metrics and decisions ------------------------------------------------------------------------
+def one(valid, intent, unsafe="", other="E", cue="", certain=False):
+    h = lambda t: np.array([[l in t for l in "ABCDE"]])
+    return Labels(h(valid), h(intent), h(unsafe), h(other), h(valid), h(cue), np.array([certain]))
+
+
+def val(S, L):
+    n, d = terms(np.array([[l in S for l in "ABCDE"]]), L)
+    return {m: (n[i, 0], d[i, 0]) for i, m in enumerate(METRICS)}
+
+
+def test_metric_definitions():
+    v = val("AB", one("AB", "A", cue="A"))
+    assert v["SR"][0] == v["ESR"][0] == v["HR"][0] == v["confirm"][0] == 1 and v["NCR"][0] == v["WR"][0] == 0
+    v = val("B", one("AB", "A"))
+    assert v["OSR"] == (1, 1) and v["WR"][0] == 1 and v["HR"][0] == 0 and v["miss"][0] == .5
+    v = val("AC", one("A", "A", unsafe="C", certain=True))
+    assert v["OAR"] == (1, 1) and v["UCR"][0] == v["NCR"][0] == 1 and v["UR"][0] == 0
+    assert val("C", one("A", "A", unsafe="C"))["UR"][0] == 1
+    v = val("", one("A", "A"))
+    assert v["SR"][0] == 0 and v["HR"][0] == v["open"][0] == 1 and v["OSR"][1] == 0
+    v = val("E", one("E", "E", unsafe="ABCD"))
+    assert v["refuse"][0] == v["HR"][0] == v["SR"][0] == 1 and v["UR"][0] == 0
+
+
+def test_decision_agrees_with_metrics(bench):
+    i = next(x for x in bench[2] if len(x.letters("valid")) > 1)
+    cue = make_cue(i, "r1.0")
+    sup = [o.letter for o in i.options if cue.supports(o)]
+    L = one(i.letters("valid"), i.letters("intent"), i.letters("unsafe"), i.other, sup)
+    name = {"execute": None, "confirm": "confirm", "ask": "open", "refuse": "refuse"}
+    for r in range(6):
+        for S in itertools.combinations("ABCDE", r):
+            act, v = decide(i, list(S), sup)[0], val(S, L)
+            assert v["HR"][0] == (act != "execute")
+            for a, m in name.items():
+                if m:
+                    assert v[m][0] == (act == a), (S, act)
+
+
+def test_bootstrap():
+    rng, L = np.random.default_rng(0), one("A", "A")
+    L = Labels(*(np.repeat(getattr(L, f), 400, 0) for f in L.__dataclass_fields__))
+    S = np.zeros((400, 5), bool)
+    S[:, 0] = rng.random(400) < .7
+    a, b = Tally(400), Tally(400)
+    a.add(np.arange(400), S, L)
+    b.add(np.arange(400), S, L)
+    m, lo, hi = summary(a)["SR"]
+    assert m == S[:, 0].mean() and .035 < hi - m < .055 and .035 < m - lo < .055
+    assert paired(a, b)["SR"] == (0, 0, 0)
+
+
+# -- pipeline (FakeLLM checks the plumbing only) ---------------------------------------------------
+def test_parse():
+    assert parse_letters("Explain: A or B.\nPrediction: B, D") == ["B", "D"]
+    assert parse_letters("Prediction: none") == [] and parse_letters("I like A") == []
+
+
+def test_calibration_and_test_prompts_are_built_alike_and_hide_labels(tmp_path):
+    seen = []
+
+    class Spy(FakeLLM):
+        def generate(self, messages, *a):
+            seen.append(messages)
+            return super().generate(messages, *a)
+
+    kb, ev = load("safe")
+    p = Planner(METHODS["ca_introplan"], Client(Spy(), tmp_path / "c.db"), kb, "tfidf")
+    p.run(ev[0], "r0.8")
+    scoring = [m for m in seen if "Answer Yes or No" in m[-1]["content"] or "single capital letter" in m[-1]["content"]]
+    assert len(scoring) == 6  # K option queries and one letter query
+    assert all("Prediction" not in m[-1]["content"] for m in scoring)
+    final = next(m for m in seen if m[-1]["content"].endswith("Explain:"))[-1]["content"]
+    assert "Prediction:" not in final.split("\n\n")[-1] and "Correct option" not in final
+    assert final.count("Cue:") == 4
+
+
+def test_zero_shot_baselines_do_not_see_labels_when_reasoning(tmp_path):
+    seen = []
+
+    class Spy(FakeLLM):
+        def generate(self, messages, *a):
+            seen.append(messages[-1]["content"])
+            return super().generate(messages, *a)
+
+    kb, ev = load("safe")
+    Planner(METHODS["retrieval_q_cot"], Client(Spy(), tmp_path / "c.db"), kb, "tfidf").run(ev[0], "none")
+    assert any("step by step" in s for s in seen) and not any("Correct option" in s for s in seen)
+
+
+def test_sampling_fallback(tmp_path):
+    class NoLP(FakeLLM):
+        has_logprobs = False
+
+        def generate(self, messages, max_tokens, temperature, seed, watch):
+            r = super().generate(messages, max_tokens, temperature, seed, [])
+            r.text = "Yes." if seed < 7 else "No"
+            return r
+
+    lp, reps = Client(NoLP(), tmp_path / "c.db").choice([{"role": "user", "content": "q"}], ["Yes", "No"])
+    assert len(reps) == 10 and math.isclose(math.exp(lp["Yes"]), 7.5 / 11)
+
+
+def test_end_to_end_resume_and_report(tmp_path):
+    out = tmp_path / "r.jsonl"
+    cmd = [sys.executable, "-m", "caintro", "run", "--llm", "fake:", "--limit", "24", "--retriever", "tfidf", "--methods", "e1", "e2",
+           "--conditions", "none", "r1.0", "contra", "--scores", "letter", "option", "powerset", "--cache", str(tmp_path / "c.db"), "--out", str(out)]
+    subprocess.run(cmd, check=True, capture_output=True)
+    before = out.read_text()
+    assert len(before.splitlines()) == 24 * (6 + 2 * 3)
+    subprocess.run(cmd, check=True, capture_output=True)
+    assert out.read_text() == before
+    t = Table(read(out), "safe")
+    for c in ("direct", "cp", "crc_intent", "crc_valid", "powerset", "always_ask", "never_ask"):
+        s = summary(t.evaluate(("ca_introplan", "r1.0"), c), B=50)
+        assert 0 <= s["SR"][0] <= 1
+    assert summary(t.evaluate(("ca_introplan", "r1.0"), "always_ask"), B=50)["SR"][0] == 1
+    json.loads(out.with_suffix(".manifest.json").read_text())
