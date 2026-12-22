@@ -70,3 +70,13 @@ Fixed before running tasks 61-120 (`results/qwen3-4b/confirm.jsonl`), at target 
   95% interval of the paired difference is below zero, and success stays at or above 0.85 up to split noise.
 - Secondary: the same difference with the proposal's score (`crc_intent`), and with cues of 80% reliability.
 All are reported whatever the outcome.
+
+**D16. Cue as weighted evidence (`ca_late`).** On tasks 1-60 the planner of Section 4.2, which reads the cue while reasoning,
+trusted it too much. When the cue was wrong, the intended plan scored near zero, so with 80% reliable cues calibration
+had to ask about 99% of requests. `ca_late` separates the two jobs. The LLM judges each plan from the words alone, then
+score(k) ∝ P(Yes for k) · exp(w · [cue points at k]), with w = log(2r / (1-r)) for a cue of known reliability r. Because w is
+bounded, a cue cannot rescue a plan the LLM judged unsafe. It uses the text-only LLM calls and nothing else.
+
+Fixed before opening any result on tasks 61-213 (`confirm.jsonl`, `rest.jsonl`), at target 85%, same rules as D15:
+- Help rate of `ca_late` minus text-only `introplan`, for cues of 100% and of 80% reliability, on tasks 61-213.
+- Help rate of `ca_late` minus `ca_introplan` for cues of 80% reliability, on tasks 61-120.

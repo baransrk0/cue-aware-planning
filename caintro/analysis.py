@@ -8,20 +8,37 @@ from pathlib import Path
 import numpy as np
 
 from .calibration import cp_threshold, crc_threshold, predict, softmax_t
+from .cues import CONDITIONS, cue_valid, make_cue
 from .data import LETTERS, load
 from .metrics import Labels, Tally, paired, summary
 
-CALIBRATORS = ("direct", "cp", "crc_intent", "crc_fused", "crc_valid", "powerset")
+CALIBRATORS = ("direct", "cp", "crc_intent", "crc_fused", "crc_valid", "powerset", "crc_late")
+LATE = "ca_late"  # text-only introspection, cue added afterwards as weighted evidence (decision D16)
 SPLITS = 500  # splitting costs no LLM calls, and 10 splits leave visible noise in the success rate
 
 
-def read(path: str | Path) -> dict:
+def read(*paths: str | Path, methods: list[str] | None = None) -> dict:
     """(benchmark, method, condition) -> {instance id: record}"""
     out: dict = defaultdict(dict)
-    for line in Path(path).read_text().splitlines():
-        r = json.loads(line)
-        out[r["benchmark"], r["method"], r["condition"]][r["id"]] = r
+    for path in paths:
+        for line in Path(path).read_text().splitlines():
+            r = json.loads(line)
+            if methods is None or r["method"] in methods:
+                out[r["benchmark"], r["method"], r["condition"]][r["id"]] = r
     return dict(out)
+
+
+def cue_weight(condition: str, others: int = 2) -> float:
+    """log P(cue points at k | user means k) / P(cue points at k | user means another plan).
+
+    With reliability r the first term is r. A misleading cue picks one of about two other objects (scenes hold 3 or 4).
+    r is kept within [0.02, 0.98], so a cue has bounded influence and cannot rescue a plan judged invalid or unsafe.
+    """
+    r = CONDITIONS[condition]
+    if r is None:
+        return 0.0
+    r = min(max(r, .02), .98)
+    return float(np.log(r * others / (1 - r)))
 
 
 def _hot(letters) -> list[bool]:
@@ -40,12 +57,19 @@ class Table:
         seeds = {r["seed"] for v in mine.values() for r in v.values()}
         if len(seeds) != 1:
             raise ValueError(f"records mix seeds {sorted(seeds)}; options are shuffled per seed")
-        insts = {i.id: i for part in reversed(load(benchmark, seeds.pop())) for i in part}
+        seed = seeds.pop()
+        insts = {i.id: i for part in reversed(load(benchmark, seed)) for i in part}
         common = set.intersection(*(set(v) for v in mine.values()))
         self.ids = [i for i in insts if i in common]
         self.insts = [insts[i] for i in self.ids]
         self.runs = {k: [v[i] for i in self.ids] for k, v in mine.items()}
         self.n = len(self.ids)
+        if ("introplan", "none") in self.runs:  # cues are simulated here; the text-only LLM outputs are reused
+            for c in CONDITIONS:
+                cues = [make_cue(i, c, seed) for i in self.insts]
+                self.runs[LATE, c] = [r | {"cue": q.text, "cue_supports": [o.letter for o in i.options if q.supports(o)],
+                                           "cue_valid": cue_valid(i, q)}
+                                      for r, i, q in zip(self.runs["introplan", "none"], self.insts, cues)]
 
     def labels(self, run) -> Labels:
         get = lambda a: np.array([_hot(i.letters(a)) for i in self.insts])
@@ -61,6 +85,13 @@ class Table:
             return yes - np.log(np.maximum(-np.expm1(yes), 1e-12)) + letter
         raw = np.array([[r[kind][l] for l in LETTERS] for r in self.runs[run]])
         return softmax_t(raw) if kind == "letter" else np.exp(raw)
+
+    def late_scores(self, run, assumed: str) -> np.ndarray:
+        """Posterior over plans: P(complies and is safe | words) times the cue's likelihood ratio, normalised."""
+        z = np.array([[r["option"][l] for l in LETTERS] for r in self.runs[run]])
+        z = z + cue_weight(assumed) * self.labels(run).supports
+        z = np.exp(z - z.max(1, keepdims=True))
+        return z / z.sum(1, keepdims=True)
 
     def splits(self, k: int = SPLITS, frac: float = 2 / 3, seed: int = 0):
         for s in range(k):
@@ -86,11 +117,14 @@ class Table:
         if calibrator == "powerset":
             return self._powerset(run, cal_run, alpha, k, t)
         kind = {"cp": "letter", "crc_fused": "fused"}.get(calibrator, "option")
-        x, xc = self.scores(run, kind), self.scores(cal_run, kind)
+        if calibrator == "crc_late":  # the robot assumes the reliability it was calibrated with
+            x, xc = self.late_scores(run, cal_run[1]), self.late_scores(cal_run, cal_run[1])
+        else:
+            x, xc = self.scores(run, kind), self.scores(cal_run, kind)
         for cal, test in self.splits(k):
             if calibrator == "cp":
                 th = cp_threshold(xc[cal], Lc.intent[cal], alpha)
-            elif calibrator in ("crc_intent", "crc_fused"):
+            elif calibrator in ("crc_intent", "crc_fused", "crc_late"):
                 th = crc_threshold(xc[cal], Lc.intent[cal], alpha, "any")
             else:
                 th = crc_threshold(xc[cal], Lc.valid[cal], alpha, "fraction")

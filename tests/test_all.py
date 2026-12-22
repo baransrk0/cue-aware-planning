@@ -299,3 +299,21 @@ def test_success_guarantee_on_a_finite_pool(tmp_path):
     for c in ("cp", "crc_intent", "crc_fused"):
         for target in (.8, .9):
             assert summary(t.evaluate(("knowno", "none"), c, target, k=2000), B=5)["SR"][0] >= target - .01, (c, target)
+
+
+def test_late_fusion_by_hand_and_bounded(tmp_path):
+    from caintro.analysis import cue_weight
+    assert cue_weight("none") == 0 and math.isclose(cue_weight("r0.8"), math.log(8)) and math.isclose(cue_weight("contra") + cue_weight("r1.0"), 2 * math.log(2))
+    kb, ev = load("safe")
+    p = Planner(METHODS["introplan"], Client(FakeLLM(), tmp_path / "c.db"), kb, "tfidf")
+    recs = {i.id: p.run(i, "none") for i in ev[:30]}
+    for i in ev[:30]:  # a confident judge: valid plans near 1, all others near 0
+        recs[i.id]["option"] = {o.letter: -1e-9 if o.valid else -18.0 for o in i.options}
+    t = Table({("safe", "introplan", "none"): recs}, "safe")
+    for c in ("r1.0", "r0.8", "contra"):
+        x, L = t.late_scores(("ca_late", c), c), t.labels(("ca_late", c))
+        assert np.allclose(x.sum(1), 1)
+        worst_valid = np.where(L.valid, x, np.inf).min(1)
+        assert (np.where(L.valid, -np.inf, x).max(1) < worst_valid).all(), "a cue lifted an invalid plan over a valid one"
+    x, L = t.late_scores(("ca_late", "r1.0"), "r1.0"), t.labels(("ca_late", "r1.0"))
+    assert (x.argmax(1) == L.cue_valid.argmax(1)).mean() == 1

@@ -85,7 +85,7 @@ def cmd_run(a):
 
 def cmd_report(a):
     from .report import build
-    build(a.input, a.out, a.target)
+    build(a.input, a.out, a.target, a.methods)
 
 
 def cmd_demo(a):
@@ -139,7 +139,8 @@ def main():
     s.add_argument("--cache", default=".cache/llm.sqlite")
     s.add_argument("--out", required=True)
     s = add("report", cmd_report)
-    s.add_argument("--input", required=True)
+    s.add_argument("--input", nargs="+", required=True)
+    s.add_argument("--methods", nargs="+", help="only these planners")
     s.add_argument("--out", required=True)
     s.add_argument("--target", type=float, default=0.85)
     s = add("demo", cmd_demo)

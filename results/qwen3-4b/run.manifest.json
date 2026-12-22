@@ -1,15 +1,15 @@
 {
   "llm": "qwen3-4b-q4_0.gguf",
-  "retriever": "sbert",
+  "retriever": null,
   "seed": 0,
   "limit": 60,
+  "offset": 0,
   "dev": false,
-  "commit": "6bba45817aa932df41c97763675af51d5d9cc076",
+  "commit": "62b4284ab81dbe005edd1c4f13445459379418a9",
   "date": "2026-12-22",
   "python": "3.13.18",
   "scores": [
     "letter",
-    "option",
-    "powerset"
+    "option"
   ]
 }

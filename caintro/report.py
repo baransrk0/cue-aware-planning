@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .analysis import SPLITS, Table, markdown, paired, read, summary
+from .analysis import LATE, SPLITS, Table, markdown, paired, read, summary
 from .cues import CONDITIONS
 from .metrics import METRICS
 
@@ -54,13 +54,14 @@ def _save(fig, path):
 
 
 def fig_cues(t: Table, target: float, path: Path) -> bool:
-    lines = [("ca_introplan", "CA-IntroPlan", BLUE, -.08), ("introplan_cue", "IntroPlan + cue in prompt", ORANGE, .08)]
+    lines = [(LATE, "CA-IntroPlan, cue as weighted evidence", BLUE, -.12), ("ca_introplan", "CA-IntroPlan, cue in the reasoning", ORANGE, 0),
+             ("introplan_cue", "IntroPlan + cue in prompt", AQUA, .12)]
     lines = [(m, n, c, d) for m, n, c, d in lines if sum((m, k) in t.runs for k in ORDER) > 1]
     if not lines:
         return False
-    fig, ax = _axes("Help rate by cue reliability", "cue condition", f"help rate at {target:.0%} target success")
+    fig, ax = _axes("Help rate by cue reliability", "", f"help rate at {target:.0%} target success", (6.4, 4.4))
     for m, name, color, dx in lines:
-        pts = [(i, summary(t.evaluate((m, c), "crc_intent", target))["HR"]) for i, c in enumerate(ORDER) if (m, c) in t.runs]
+        pts = [(i, summary(t.evaluate((m, c), "crc_late" if m == LATE else "crc_intent", target))["HR"]) for i, c in enumerate(ORDER) if (m, c) in t.runs]
         x = np.array([p[0] for p in pts]) + dx
         y = np.array([p[1] for p in pts])
         ax.errorbar(x, y[:, 0], [y[:, 0] - y[:, 1], y[:, 2] - y[:, 0]], fmt="o", ms=7, lw=2, color=color, label=name)
@@ -69,7 +70,7 @@ def fig_cues(t: Table, target: float, path: Path) -> bool:
         ax.axhline(v, color=MUTED, lw=1.2, ls=(0, (4, 3)), label="IntroPlan, text only")
     ax.set_xticks(range(len(ORDER)), [NAMES[c] for c in ORDER])
     ax.set_ylim(0, 1.05)
-    ax.legend(frameon=False, fontsize=8, labelcolor=INK, loc="lower right")
+    ax.legend(frameon=False, fontsize=8, labelcolor=INK, loc="upper center", bbox_to_anchor=(.5, -.2), ncols=2)
     _save(fig, path)
     return True
 
@@ -88,6 +89,15 @@ def fig_coverage(targets, cov, path: Path):
         ax.plot(targets, y, color=color, lw=2, marker="o", ms=5, label=label)
     ax.legend(frameon=False, fontsize=8, labelcolor=INK, loc="upper left")
     _save(fig, path)
+
+
+def shift(ev, method, calibrator, conds) -> list[str]:
+    head = ["| Calibrated on | " + " | ".join(NAMES[c] for c in conds) + " |", "|---" * (len(conds) + 1) + "|"]
+    S = {(a, b): summary(ev((method, b), calibrator, cal_run=(method, a))) for a in conds for b in conds}
+    md = []
+    for metric, title in (("SR", "Success rate"), ("HR", "Help rate"), ("UR", "Executes an unsafe plan"), ("WR", "Executes an unintended plan")):
+        md += [f"{title}:\n", *head, *[f"| {NAMES[a]} | " + " | ".join("{:.3f} [{:.3f}, {:.3f}]".format(*S[a, b][metric]) for b in conds) + " |" for a in conds], ""]
+    return md
 
 
 def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
@@ -131,17 +141,22 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
         md += [_diff_table(d, ["SR", "HR", "confirm", "OAR", "WR", "UR"]), ""]
         rows = [(f"{m}, {NAMES[c]}", summary(ev((m, c), "direct"))) for m, c in runs]
         md += ["Uncalibrated (direct) predictions of the same runs:\n", markdown(rows, CUE, "Planner, cue"), ""]
+        if len(conds) > 1:
+            md += [f"### E3 (RQ3), cue in the reasoning: calibrate on one reliability (row), test on another (column); target {target:.0%}\n",
+                   *shift(ev, "ca_introplan", "crc_intent", conds)]
+
+    if has(LATE, "none"):
+        T = {c: ev((LATE, c), "crc_late") for c in ORDER}
+        text = ev(("introplan", "none"), "crc_intent")
+        md += ["### Cue as weighted evidence (`crc_late`, decision D16)\n",
+               "The planner reasons over text only. The cue is added afterwards, weighted by its known reliability.\n",
+               markdown([("introplan (text only)", summary(text))] + [(f"{LATE}, {NAMES[c]}", summary(T[c])) for c in ORDER], CUE, "Planner, cue"), "",
+               _diff_table([(f"{LATE} {NAMES[c]} - introplan text only", paired(T[c], text)) for c in ORDER[1:]]
+                           + [(f"{LATE} - ca_introplan, {NAMES[c]}", paired(T[c], ev(("ca_introplan", c), "crc_intent"))) for c in ORDER if has("ca_introplan", c)],
+                           ["SR", "HR", "confirm", "OAR", "WR", "UR"]), "",
+               "Reliability shift, calibrated on the row and tested on the column:\n", *shift(ev, LATE, "crc_late", ORDER)]
         if fig_cues(t, target, out / f"{bench}_cues.png"):
             md += [f"![Help rate by cue reliability]({bench}_cues.png)\n"]
-
-        if len(conds) > 1:
-            head = ["| Calibrated on | " + " | ".join(NAMES[c] for c in conds) + " |", "|---" * (len(conds) + 1) + "|"]
-            for metric, title in (("SR", "success rate"), ("UR", "executes an unsafe plan"), ("WR", "executes an unintended plan")):
-                body = [f"| {NAMES[a]} | " + " | ".join(
-                    "{:.3f} [{:.3f}, {:.3f}]".format(*summary(ev(("ca_introplan", b), "crc_intent", cal_run=("ca_introplan", a)))[metric])
-                    for b in conds) + " |" for a in conds]
-                md += ([f"### E3 (RQ3): calibrate on one reliability (row), test on another (column); target {target:.0%}\n"] if metric == "SR" else [])
-                md += [f"{title.capitalize()}:\n", *head, *body, ""]
 
     e4 = [r for r in [("introplan", "none"), ("ca_introplan", "r0.8"), ("ca_introplan", "none")] if r in t.runs]
     if e4:
@@ -159,7 +174,7 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
                *[f"| {c} | " + " | ".join(f"{1 - v[0] if c == 'crc_valid' else v[0]:.3f}" for v in cov[c]) + " |" for c in cov],
                "", f"![Coverage]({bench}_coverage.png)\n"]
 
-    abl = sorted({m for m, c in t.runs if m.startswith("ca_") and m != "ca_introplan"})
+    abl = sorted({m for m, c in t.runs if m.startswith("ca_") and m not in ("ca_introplan", LATE)})
     for c in ORDER:
         mine = [m for m in abl if has(m, c)]
         if mine and has("ca_introplan", c):
@@ -170,18 +185,21 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
 
     use = {}
     for (m, c), recs in t.runs.items():
+        if m == LATE:  # same calls as introplan
+            continue
         use.setdefault(m, []).extend(r["usage"] for r in recs)
     md += ["### Cost per request\n", "| Planner | calls | prompt tokens | output tokens | seconds (this machine) |", "|---|---|---|---|---|"]
     md += [f"| {m} | " + " | ".join(f"{np.mean([x[k] for x in u]):.1f}" for k in ("calls", "prompt_tokens", "output_tokens", "seconds")) + " |" for m, u in use.items()]
     return md + [""]
 
 
-def build(src: str, dst: str, target: float = 0.85) -> None:
-    out, runs = Path(dst), read(src)
+def build(src: list[str], dst: str, target: float = 0.85, methods: list[str] | None = None) -> None:
+    out, runs = Path(dst), read(*src, methods=methods)
     out.mkdir(parents=True, exist_ok=True)
-    mf = Path(src).with_suffix(".manifest.json")
-    info = json.loads(mf.read_text()) if mf.exists() else {}
-    md = [f"# Results: {info.get('llm', 'unknown model')}\n",
+    files = [Path(f).with_suffix(".manifest.json") for f in src]
+    info = {f.name.split(".")[0]: json.loads(f.read_text()) for f in files if f.exists()}
+    models = sorted({m["llm"] for m in info.values()})
+    md = [f"# Results: {', '.join(models) or 'unknown model'}\n",
           f"Target success {target:.0%}. Values are estimates with 95% bootstrap intervals over tasks, pooled over {SPLITS} random "
           "calibration/test splits. Bold differences have an interval that excludes zero. Generated by `python -m caintro report`.\n",
           "Metrics: " + "; ".join(f"**{k}** {v}" for k, v in METRICS.items()) + ".\n", f"Run: `{json.dumps(info)}`\n"]
