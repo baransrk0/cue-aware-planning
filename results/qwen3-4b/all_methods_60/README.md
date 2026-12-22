@@ -8,7 +8,7 @@ Run: `{"run": {"llm": "qwen3-4b-q4_0.gguf", "retriever": null, "seed": 0, "limit
 
 ## safe (60 tasks)
 
-Left out because unfinished: introplan_cue r1.0 (48 tasks).
+Left out because unfinished: introplan_cue r1.0 (59 tasks).
 
 ### E1 (RQ1): text-only planners
 

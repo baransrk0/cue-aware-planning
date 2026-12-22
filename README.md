@@ -4,6 +4,8 @@ CA-IntroPlan: a training-free extension of [IntroPlan](https://github.com/kevinl
 An LLM-based robot planner uses gaze and pointing cues to resolve ambiguous instructions, and conformal
 calibration controls how often the user's intended plan is missed.
 
+New here, or an agent taking over? Read [`docs/HANDOFF.md`](docs/HANDOFF.md). Results so far: [`docs/RESULTS.md`](docs/RESULTS.md).
+
 ## Quick start (free, no API key)
 ```bash
 python -m venv .venv && source .venv/bin/activate

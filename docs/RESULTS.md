@@ -7,7 +7,21 @@ Target success 85%. Brackets are 95% bootstrap intervals over tasks. Rebuild wit
 simulated cues. Repeat them on an API model before drawing conclusions about IntroPlan itself.
 
 ## RQ2: do cues reduce questions without hurting success?
-Yes with reliable cues. With 80% reliable cues, only when the cue is added as weighted evidence.
+Yes with reliable cues. With 80% reliable cues, among the planners tested so far, only when the cue is added as weighted evidence.
+
+**The cue-aware knowledge base did not help.** Simply adding the cue to IntroPlan's prompt (`introplan_cue`, the proposal's own
+baseline) did better with 100% reliable cues. On 59 shared tasks (`PYTHONPATH=. python scripts/compare_prompt_cue.py`):
+
+| Planner, 100% reliable cue | Success | Help rate |
+|---|---|---|
+| `introplan_cue`: cue added to the prompt | 0.850 | **0.137** |
+| `ca_introplan`: cue-aware knowledge base, proposal's score | 0.849 | 0.697 |
+| `ca_introplan`, combined score | 0.852 | 0.286 |
+| `ca_late`: cue as weighted evidence | 0.846 | 0.268 |
+
+`ca_introplan` - `introplan_cue`: help rate +0.559 [+0.467, +0.648] with the proposal's score, +0.158 [+0.046, +0.276] with the combined one.
+`introplan_cue` has **not** been run with unreliable cues, where trusting the cue is risky. Until it has, do not claim that
+the knowledge base or `ca_late` is the better design.
 
 Help rate at 85% success, tasks 1-120 (`pooled_120`):
 
@@ -60,7 +74,7 @@ Exact set, CRC intent - CP: +0.234 [+0.173, +0.297]. The help rate difference is
 The power-set method (tasks 1-60) needs 16 queries instead of 5 and returned 4.3 of 5 options on average.
 
 ## RQ1: does IntroPlan still beat the baselines on a small current model?
-So far yes (tasks 1-60, `all_methods_60`). The chain-of-thought baselines are still running.
+So far yes (tasks 1-60, `all_methods_60`). The three chain-of-thought baselines have not been run.
 
 | Planner | Success | Help rate | Exact set | Over-ask |
 |---|---|---|---|---|
@@ -74,7 +88,7 @@ conformal IntroPlan that motivates the proposal (0.750 against 0.360 exact set) 
 
 ## Limits
 - Cues are simulated text that names the object exactly. Real gaze is noisier, and `ca_late` assumes its reliability is known.
-- The baselines and ablations use 60 tasks, so only large differences are visible there.
+- The baselines use 60 tasks, so only large differences are visible there. The ablations have not been run.
 - Tasks 1-60 were used to design D15 and D16. Quote tasks 61-213 for claims about those.
 - The labels contain some errors (D11).
 - Mobile Manipulation and Tabletop are implemented and tested but have not been run on a real model.

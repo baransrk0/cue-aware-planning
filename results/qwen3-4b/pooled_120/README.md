@@ -8,7 +8,7 @@ Run: `{"run": {"llm": "qwen3-4b-q4_0.gguf", "retriever": null, "seed": 0, "limit
 
 ## safe (120 tasks)
 
-Left out because unfinished: ca_introplan none (60 tasks), ca_introplan contra (60 tasks), knowno none (60 tasks), ca_introplan r0.6 (60 tasks), prompt_set none (60 tasks), introplan_cue r1.0 (48 tasks).
+Left out because unfinished: ca_introplan none (60 tasks), ca_introplan contra (60 tasks), knowno none (60 tasks), ca_introplan r0.6 (60 tasks), prompt_set none (60 tasks), introplan_cue r1.0 (59 tasks).
 
 ### E1 (RQ1): text-only planners
 

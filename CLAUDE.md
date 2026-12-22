@@ -1,5 +1,5 @@
 # CA-IntroPlan
-Training-free, cue-aware, calibrated LLM planning. Read `docs/PLAN.md` (steps, status) and
+Training-free, cue-aware, calibrated LLM planning. Start with `docs/HANDOFF.md` (state, next work). Read `docs/PLAN.md` (steps, status) and
 `docs/DECISIONS.md` (choices that differ from the proposal) before changing anything.
 
 - Tests: `python -m pytest -q` (offline, no model, no key).
