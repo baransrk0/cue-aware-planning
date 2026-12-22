@@ -25,13 +25,13 @@ SETS = {"e1": E1, "e2": E2, "ablations": ABL}
 DEV = 40  # knowledge-base tasks held out for prompt development, so evaluation tasks are never used for it
 
 
-def pool(bench: str, seed: int, limit: int | None, dev: bool = False):
+def pool(bench: str, seed: int, limit: int | None, dev: bool = False, offset: int = 0):
     kb, ev = load(bench, seed)
     if dev:
         kb = sorted(kb, key=lambda i: rng_for("dev", seed, i.id).random())
         kb, ev = kb[DEV:], kb[:DEV]
     ev = sorted(ev, key=lambda i: rng_for("order", seed, i.id).random())
-    return kb, ev[:limit]
+    return kb, ev[offset:][:limit]
 
 
 def cmd_cues(a):
@@ -61,7 +61,7 @@ def cmd_run(a):
     t0, count = time.time(), 0
     with open(out, "a") as f:
         for bench in a.bench:
-            kb, ev = pool(bench, a.seed, a.limit, a.dev)
+            kb, ev = pool(bench, a.seed, a.limit, a.dev, a.offset)
             for name in names:
                 conds = a.conditions if METHODS[name].sees_cue else ["none"]
                 pl = Planner(METHODS[name], client, kb, a.retriever, a.seed)
@@ -79,7 +79,7 @@ def cmd_run(a):
                     print(f"{bench} {name} {cond}: {len(ev)} instances, {client.new_calls} new calls, {time.time() - t0:.0f}s", flush=True)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     out.with_suffix(".manifest.json").write_text(json.dumps({
-        "llm": client.b.name, "retriever": retriever, "seed": a.seed, "limit": a.limit, "dev": a.dev, "commit": commit,
+        "llm": client.b.name, "retriever": retriever, "seed": a.seed, "limit": a.limit, "offset": a.offset, "dev": a.dev, "commit": commit,
         "date": time.strftime("%Y-%m-%d"), "python": platform.python_version(), "scores": kinds}, indent=2) + "\n")
 
 
@@ -129,8 +129,9 @@ def main():
     s.add_argument("--llm", required=True, help="gguf:PATH | openai:MODEL@URL")
     s.add_argument("--methods", nargs="+", default=["e1", "e2"])
     s.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=list(CONDITIONS))
-    s.add_argument("--scores", nargs="+", default=["letter", "option"], choices=["letter", "option", "powerset"])
+    s.add_argument("--scores", nargs="+", default=["letter", "option"], choices=["letter", "option", "plain", "powerset"])
     s.add_argument("--limit", type=int)
+    s.add_argument("--offset", type=int, default=0, help="skip this many tasks, e.g. to confirm on fresh ones")
     s.add_argument("--dev", action="store_true", help="prompt development on held-out knowledge-base tasks")
     s.add_argument("--max-calls", type=int, help="stop after this many uncached calls")
     s.add_argument("--minutes", type=float)

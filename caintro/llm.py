@@ -47,7 +47,8 @@ class GGUF(Backend):
         import numpy as np
         self.np, self.cpp = np, llama_cpp
         self.name = Path(path).name
-        self.llm = llama_cpp.Llama(path, n_ctx=n_ctx, n_batch=512, n_threads=threads or os.cpu_count(), verbose=False)
+        self.llm = llama_cpp.Llama(path, n_ctx=n_ctx, n_batch=512, n_threads=threads or os.cpu_count(),
+                                   flash_attn=True, verbose=False)
         from jinja2.sandbox import ImmutableSandboxedEnvironment
         meta = self.llm.metadata
         self.template = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True).from_string(

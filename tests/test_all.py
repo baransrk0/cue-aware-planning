@@ -259,7 +259,7 @@ def test_end_to_end_resume_and_report(tmp_path):
     subprocess.run(cmd, check=True, capture_output=True)
     assert out.read_text() == before
     t = Table(read(out), "safe")
-    for c in ("direct", "cp", "crc_intent", "crc_valid", "powerset", "always_ask", "never_ask"):
+    for c in ("direct", "cp", "crc_intent", "crc_fused", "crc_valid", "powerset", "always_ask", "never_ask"):
         s = summary(t.evaluate(("ca_introplan", "r1.0"), c), B=50)
         assert 0 <= s["SR"][0] <= 1
     assert summary(t.evaluate(("ca_introplan", "r1.0"), "always_ask"), B=50)["SR"][0] == 1
@@ -289,3 +289,13 @@ def test_cue_baseline_differs_only_in_the_knowledge_base(tmp_path):
                 return super().generate(messages, *a)
         Planner(METHODS[name], Client(Spy(), tmp_path / f"{name}.db"), kb, "tfidf").run(ev[0], "r1.0")
     assert len(sys_prompts) == 14 and sys_prompts[:7] == sys_prompts[7:]
+
+
+def test_success_guarantee_on_a_finite_pool(tmp_path):
+    """Random splits of a fixed pool are exchangeable, so mean success may not fall below the target, whatever the scores."""
+    kb, ev = load("safe")
+    p = Planner(METHODS["knowno"], Client(FakeLLM(), tmp_path / "c.db"), kb, "tfidf")
+    t = Table({("safe", "knowno", "none"): {i.id: p.run(i, "none") for i in ev[:60]}}, "safe")
+    for c in ("cp", "crc_intent", "crc_fused"):
+        for target in (.8, .9):
+            assert summary(t.evaluate(("knowno", "none"), c, target, k=2000), B=5)["SR"][0] >= target - .01, (c, target)

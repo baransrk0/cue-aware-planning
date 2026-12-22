@@ -32,8 +32,8 @@ hidden intent.
 **D7. One reliability draw per instance** is shared across r = 1.0, 0.8, 0.6, so the sweep is paired. The
 contradicting cue points at another valid plan when one exists, which is the hardest case.
 
-**D8. Confidence intervals** resample tasks. Each metric pools the test appearances of a task over 10 random
-splits (2/3 calibration, 1/3 test), so a task counts as often as it was drawn for testing. The intervals
+**D8. Confidence intervals** resample tasks. Each metric pools the test appearances of a task over 500 random
+splits (the proposal says 10; more cost nothing) (2/3 calibration, 1/3 test), so a task counts as often as it was drawn for testing. The intervals
 do not include variation from re-running the LLM (temperature 0).
 
 **D9. Ablation A3** covers knowledge bases of 50, 100 and all (185 safe / 171 mobile). A base of 400 is
@@ -58,3 +58,15 @@ mention the cue scored the same within noise (AUC for intent 0.910, 0.918, 0.924
 
 **D14. Cues that cannot mislead.** If the user is happy with every object in the scene, no wrong object exists. A
 misleading cue is then replaced by no cue (a few multi-label tasks).
+
+**D15. A second score, chosen on 60 tasks and tested on 60 others.** Asked after its own reasoning, the local model answers
+Yes/No with probabilities near 0 or 1. When direct accuracy is close to the target, the calibrated threshold then falls
+among scores of about 1e-8 and the sets fill with noise. On evaluation tasks 1-60 we compared score variants
+(`results/qwen3-4b/explore.jsonl`) and chose `fused`: log-odds of Yes plus the letter log-probability. It needs no extra calls.
+Asking again without the reasoning (`plain`) did not help text-only planning and was not adopted.
+
+Fixed before running tasks 61-120 (`results/qwen3-4b/confirm.jsonl`), at target 85%:
+- Primary: `crc_fused`, help rate of `ca_introplan` with a 100% reliable cue minus text-only `introplan`. Supported if the
+  95% interval of the paired difference is below zero, and success stays at or above 0.85 up to split noise.
+- Secondary: the same difference with the proposal's score (`crc_intent`), and with cues of 80% reliability.
+All are reported whatever the outcome.

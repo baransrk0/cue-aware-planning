@@ -11,7 +11,8 @@ from .calibration import cp_threshold, crc_threshold, predict, softmax_t
 from .data import LETTERS, load
 from .metrics import Labels, Tally, paired, summary
 
-CALIBRATORS = ("direct", "cp", "crc_intent", "crc_valid", "powerset")
+CALIBRATORS = ("direct", "cp", "crc_intent", "crc_fused", "crc_valid", "powerset")
+SPLITS = 500  # splitting costs no LLM calls, and 10 splits leave visible noise in the success rate
 
 
 def read(path: str | Path) -> dict:
@@ -54,16 +55,20 @@ class Table:
                       np.array([i.certain for i in self.insts]))
 
     def scores(self, run, kind: str) -> np.ndarray:
+        """letter: softmax over letters. option / plain: P(Yes). fused: log-odds of Yes plus letter log-probability."""
+        if kind == "fused":
+            yes, letter = (np.array([[r[k][l] for l in LETTERS] for r in self.runs[run]]) for k in ("option", "letter"))
+            return yes - np.log(np.maximum(-np.expm1(yes), 1e-12)) + letter
         raw = np.array([[r[kind][l] for l in LETTERS] for r in self.runs[run]])
         return softmax_t(raw) if kind == "letter" else np.exp(raw)
 
-    def splits(self, k: int = 10, frac: float = 2 / 3, seed: int = 0):
+    def splits(self, k: int = SPLITS, frac: float = 2 / 3, seed: int = 0):
         for s in range(k):
             p = np.random.default_rng([seed, s]).permutation(self.n)
             c = round(frac * self.n)
             yield p[:c], p[c:]
 
-    def evaluate(self, run, calibrator: str, target: float = 0.85, cal_run=None, k: int = 10) -> Tally:
+    def evaluate(self, run, calibrator: str, target: float = 0.85, cal_run=None, k: int = SPLITS) -> Tally:
         """Calibrate on `cal_run` (default: the same run) and test on `run`, over k random splits."""
         cal_run = cal_run or run
         L, Lc, alpha, t = self.labels(run), self.labels(cal_run), 1 - target, Tally(self.n)
@@ -80,12 +85,12 @@ class Table:
             return t
         if calibrator == "powerset":
             return self._powerset(run, cal_run, alpha, k, t)
-        kind = "letter" if calibrator == "cp" else "option"
+        kind = {"cp": "letter", "crc_fused": "fused"}.get(calibrator, "option")
         x, xc = self.scores(run, kind), self.scores(cal_run, kind)
         for cal, test in self.splits(k):
             if calibrator == "cp":
                 th = cp_threshold(xc[cal], Lc.intent[cal], alpha)
-            elif calibrator == "crc_intent":
+            elif calibrator in ("crc_intent", "crc_fused"):
                 th = crc_threshold(xc[cal], Lc.intent[cal], alpha, "any")
             else:
                 th = crc_threshold(xc[cal], Lc.valid[cal], alpha, "fraction")
