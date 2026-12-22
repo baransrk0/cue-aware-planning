@@ -8,7 +8,7 @@ Run: `{"run": {"llm": "qwen3-4b-q4_0.gguf", "retriever": null, "seed": 0, "limit
 
 ## safe (120 tasks)
 
-Left out because unfinished: ca_introplan none (60 tasks), ca_introplan contra (60 tasks), knowno none (60 tasks), ca_introplan r0.6 (60 tasks), prompt_set none (60 tasks), introplan_cue r1.0 (47 tasks).
+Left out because unfinished: ca_introplan none (60 tasks), ca_introplan contra (60 tasks), knowno none (60 tasks), ca_introplan r0.6 (60 tasks), prompt_set none (60 tasks), introplan_cue r1.0 (48 tasks).
 
 ### E1 (RQ1): text-only planners
 
@@ -36,6 +36,19 @@ Left out because unfinished: ca_introplan none (60 tasks), ca_introplan contra (
 |---|---|---|---|---|---|---|
 | ca_introplan reliable 100% - introplan text only | +0.000 [-0.062, +0.060] | **-0.288 [-0.376, -0.197]** | **+0.286 [+0.235, +0.341]** | +0.058 [-0.049, +0.155] | +0.003 [-0.038, +0.044] | +0.006 [-0.013, +0.029] |
 | ca_introplan reliable 80% - introplan text only | -0.004 [-0.081, +0.071] | **+0.244 [+0.167, +0.325]** | **+0.727 [+0.660, +0.794]** | **+0.593 [+0.485, +0.698]** | **-0.062 [-0.107, -0.022]** | -0.026 [-0.062, +0.003] |
+
+The same runs with the combined score (`crc_fused`, decision D15):
+
+| Planner, cue | SR | HR | confirm | open | OAR | WR | UR | ESRc | size |
+|---|---|---|---|---|---|---|---|---|---|
+| introplan (text only) | 0.851 [0.788, 0.909] | 0.668 [0.590, 0.746] | 0.000 [0.000, 0.000] | 0.575 [0.493, 0.655] | 0.219 [0.127, 0.318] | 0.070 [0.034, 0.114] | 0.029 [0.005, 0.061] | 0.589 [0.510, 0.668] | 1.775 [1.619, 1.942] |
+| ca_introplan, reliable 100% | 0.851 [0.787, 0.909] | 0.161 [0.108, 0.216] | 0.068 [0.038, 0.100] | 0.051 [0.024, 0.083] | 0.071 [0.032, 0.117] | 0.088 [0.045, 0.137] | 0.046 [0.015, 0.083] | 0.768 [0.700, 0.832] | 1.048 [1.013, 1.083] |
+| ca_introplan, reliable 80% | 0.850 [0.780, 0.905] | 0.668 [0.596, 0.737] | 0.524 [0.449, 0.596] | 0.116 [0.068, 0.170] | 0.644 [0.538, 0.746] | 0.073 [0.036, 0.117] | 0.025 [0.004, 0.054] | 0.318 [0.251, 0.390] | 1.950 [1.802, 2.090] |
+
+| Comparison (A - B) | SR | HR | confirm | OAR | WR | UR |
+|---|---|---|---|---|---|---|
+| ca_introplan reliable 100% - introplan text only | +0.000 [-0.064, +0.061] | **-0.507 [-0.600, -0.415]** | **+0.068 [+0.038, +0.100]** | **-0.147 [-0.256, -0.051]** | +0.017 [-0.025, +0.065] | +0.017 [-0.001, +0.040] |
+| ca_introplan reliable 80% - introplan text only | -0.001 [-0.075, +0.072] | +0.000 [-0.102, +0.098] | **+0.524 [+0.449, +0.596]** | **+0.425 [+0.298, +0.550]** | +0.003 [-0.046, +0.053] | -0.004 [-0.025, +0.019] |
 
 Uncalibrated (direct) predictions of the same runs:
 
@@ -183,6 +196,8 @@ Coverage against the target (`crc_valid` row shows the share of valid plans kept
 ![Coverage](safe_coverage.png)
 
 ### Cost per request
+
+Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included.
 
 | Planner | calls | prompt tokens | output tokens | seconds (this machine) |
 |---|---|---|---|---|

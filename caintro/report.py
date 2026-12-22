@@ -139,6 +139,12 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
         d += [(f"ca_introplan - introplan_cue, {NAMES[c]}", paired(T["ca_introplan", c], T["introplan_cue", c]))
               for c in conds if ("introplan_cue", c) in T]
         md += [_diff_table(d, ["SR", "HR", "confirm", "OAR", "WR", "UR"]), ""]
+        F = {r: ev(r, "crc_fused") for r in T}
+        md += ["The same runs with the combined score (`crc_fused`, decision D15):\n",
+               markdown([("introplan (text only)" if m == "introplan" else f"{m}, {NAMES[c]}", summary(v))
+                         for (m, c), v in sorted(F.items(), key=lambda x: x[0][0] != "introplan")], CUE, "Planner, cue"), "",
+               _diff_table([(f"ca_introplan {NAMES[c]} - introplan text only", paired(F["ca_introplan", c], F["introplan", "none"]))
+                            for c in conds if ("introplan", "none") in F], ["SR", "HR", "confirm", "OAR", "WR", "UR"]), ""]
         rows = [(f"{m}, {NAMES[c]}", summary(ev((m, c), "direct"))) for m, c in runs]
         md += ["Uncalibrated (direct) predictions of the same runs:\n", markdown(rows, CUE, "Planner, cue"), ""]
         if len(conds) > 1:
@@ -188,7 +194,7 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
         if m == LATE:  # same calls as introplan
             continue
         use.setdefault(m, []).extend(r["usage"] for r in recs)
-    md += ["### Cost per request\n", "| Planner | calls | prompt tokens | output tokens | seconds (this machine) |", "|---|---|---|---|---|"]
+    md += ["### Cost per request\n", "Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included.\n", "| Planner | calls | prompt tokens | output tokens | seconds (this machine) |", "|---|---|---|---|---|"]
     md += [f"| {m} | " + " | ".join(f"{np.mean([x[k] for x in u]):.1f}" for k in ("calls", "prompt_tokens", "output_tokens", "seconds")) + " |" for m, u in use.items()]
     return md + [""]
 

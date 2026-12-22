@@ -115,6 +115,8 @@ Coverage against the target (`crc_valid` row shows the share of valid plans kept
 
 ### Cost per request
 
+Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included.
+
 | Planner | calls | prompt tokens | output tokens | seconds (this machine) |
 |---|---|---|---|---|
 | introplan | 11.5 | 3392.8 | 72.0 | 35.1 |
