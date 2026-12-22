@@ -60,7 +60,17 @@ Exact set, CRC intent - CP: +0.234 [+0.173, +0.297]. The help rate difference is
 The power-set method (tasks 1-60) needs 16 queries instead of 5 and returned 4.3 of 5 options on average.
 
 ## RQ1: does IntroPlan still beat the baselines on a small current model?
-BASELINES_PLACEHOLDER
+So far yes (tasks 1-60, `all_methods_60`). The chain-of-thought baselines are still running.
+
+| Planner | Success | Help rate | Exact set | Over-ask |
+|---|---|---|---|---|
+| Prompt Set, direct | 0.667 | 0.567 | 0.333 | 0.385 |
+| KnowNo, conformal | 0.851 | 0.942 | 0.042 | 0.835 |
+| IntroPlan, direct | 0.900 | 0.583 | **0.750** | 0.115 |
+| IntroPlan, conformal | 0.855 | 0.672 | 0.360 | 0.362 |
+
+IntroPlan direct - KnowNo: exact set +0.708 [+0.589, +0.824], over-ask -0.720 [-0.875, -0.550]. The gap between direct and
+conformal IntroPlan that motivates the proposal (0.750 against 0.360 exact set) also appears here.
 
 ## Limits
 - Cues are simulated text that names the object exactly. Real gaze is noisier, and `ca_late` assumes its reliability is known.
