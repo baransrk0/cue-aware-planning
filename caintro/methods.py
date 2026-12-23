@@ -1,7 +1,7 @@
 """Planners. Each turns (instance, cue) into a record of direct predictions and scores.
 
-Calibration never happens here: the same record is reused by every calibrator, so calibrators are
-compared on identical LLM outputs and re-splitting the data costs no LLM calls.
+Calibration never happens here: every calibrator reads the same record, so re-splitting the data costs
+no LLM calls. The scores in a record come from different questions (one letter question, or Yes/No per plan).
 """
 from __future__ import annotations
 

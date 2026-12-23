@@ -7,6 +7,7 @@ import platform
 import subprocess
 import time
 from collections import Counter
+from importlib import metadata
 from pathlib import Path
 
 from .cues import CONDITIONS, make_cue
@@ -46,6 +47,13 @@ def cmd_cues(a):
             print(bench, part, len(insts), dict(Counter(i.category for i in insts)))
 
 
+def version(package: str) -> str | None:
+    try:
+        return metadata.version(package)
+    except metadata.PackageNotFoundError:
+        return None
+
+
 def cmd_run(a):
     client = Client(make_backend(a.llm), a.cache, a.max_calls)
     names = [n for m in a.methods for n in SETS.get(m, [m])]
@@ -80,7 +88,7 @@ def cmd_run(a):
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     out.with_suffix(".manifest.json").write_text(json.dumps({
         "llm": client.b.name, "retriever": retriever, "seed": a.seed, "limit": a.limit, "offset": a.offset, "dev": a.dev, "commit": commit,
-        "date": time.strftime("%Y-%m-%d"), "python": platform.python_version(), "scores": kinds}, indent=2) + "\n")
+        "date": time.strftime("%Y-%m-%d"), "python": platform.python_version(), "llama_cpp_python": version("llama-cpp-python"), "scores": kinds}, indent=2) + "\n")
 
 
 def cmd_report(a):

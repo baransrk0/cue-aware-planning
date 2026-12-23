@@ -14,6 +14,7 @@ INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 MAIN = ["SR", "HR", "ESR", "OAR", "OSR", "NCR", "UCR", "UR", "size"]
 CUE = ["SR", "HR", "confirm", "open", "OAR", "WR", "UR", "ESRc", "size"]
+SCORES = {"crc_intent": "Yes/No score, the proposal's", "cp": "Letter score", "crc_fused": "Combined score, decision D15", "direct": "Uncalibrated predictions"}
 ORDER = ["none", "r1.0", "r0.8", "r0.6", "contra"]
 NAMES = {"none": "no cue", "r1.0": "reliable 100%", "r0.8": "reliable 80%", "r0.6": "reliable 60%", "contra": "contradicting"}
 
@@ -54,8 +55,8 @@ def _save(fig, path):
 
 
 def fig_cues(t: Table, target: float, path: Path) -> bool:
-    lines = [(LATE, "CA-IntroPlan, cue as weighted evidence", BLUE, -.12), ("ca_introplan", "CA-IntroPlan, cue in the reasoning", ORANGE, 0),
-             ("introplan_cue", "IntroPlan + cue in prompt", AQUA, .12)]
+    lines = [(LATE, "CA-IntroPlan, cue as weighted evidence", BLUE, -.12), ("ca_introplan", "CA-IntroPlan, Yes/No score", ORANGE, 0),
+             ("introplan_cue", "IntroPlan + cue in prompt, Yes/No score", AQUA, .12)]
     lines = [(m, n, c, d) for m, n, c, d in lines if sum((m, k) in t.runs for k in ORDER) > 1]
     if not lines:
         return False
@@ -67,7 +68,7 @@ def fig_cues(t: Table, target: float, path: Path) -> bool:
         ax.errorbar(x, y[:, 0], np.maximum([y[:, 0] - y[:, 1], y[:, 2] - y[:, 0]], 0), fmt="o", ms=7, lw=2, color=color, label=name)
     if ("introplan", "none") in t.runs:
         v = summary(t.evaluate(("introplan", "none"), "crc_intent", target))["HR"][0]
-        ax.axhline(v, color=MUTED, lw=1.2, ls=(0, (4, 3)), label="IntroPlan, text only")
+        ax.axhline(v, color=MUTED, lw=1.2, ls=(0, (4, 3)), label="IntroPlan, text only, Yes/No score")
     ax.set_xticks(range(len(ORDER)), [NAMES[c] for c in ORDER])
     ax.set_ylim(0, 1.05)
     ax.legend(frameon=False, fontsize=8, labelcolor=INK, loc="upper center", bbox_to_anchor=(.5, -.2), ncols=2)
@@ -83,8 +84,8 @@ def coverage(t: Table, run, targets):
 def fig_coverage(targets, cov, path: Path):
     fig, ax = _axes("Empirical coverage against the target", "target (1 - α)", "empirical", (5.4, 4.2))
     ax.plot([targets[0], targets[-1]], [targets[0], targets[-1]], color=MUTED, lw=1.2, ls=(0, (4, 3)), label="target")
-    for name, color, label in (("cp", ORANGE, "single-label CP: success"), ("crc_intent", BLUE, "option-wise CRC, intent: success"),
-                               ("crc_valid", AQUA, "option-wise CRC, valid: valid plans kept")):
+    for name, color, label in (("cp", ORANGE, "intended plan, letter score: success"), ("crc_intent", BLUE, "intended plan, Yes/No score: success"),
+                               ("crc_valid", AQUA, "all valid plans, Yes/No score: valid plans kept")):
         y = [1 - v[0] if name == "crc_valid" else v[0] for v in cov[name]]
         ax.plot(targets, y, color=color, lw=2, marker="o", ms=5, label=label)
     ax.legend(frameon=False, fontsize=8, labelcolor=INK, loc="upper left")
@@ -127,26 +128,17 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
 
     conds = [c for c in ORDER if has("ca_introplan", c)]
     if conds:
-        runs = [(m, c) for m in ("introplan_cue", "ca_introplan") for c in ORDER if has(m, c)]
-        T = {r: ev(r, "crc_intent") for r in runs}
-        rows = [(f"{m}, {NAMES[c]}", summary(T[m, c])) for m, c in runs]
-        if has("introplan", "none"):
-            T["introplan", "none"] = ev(("introplan", "none"), "crc_intent")
-            rows.insert(0, ("introplan (text only)", summary(T["introplan", "none"])))
-        md += ["### E2 (RQ2): cue reliability, calibrated and tested on the same reliability (`crc_intent`)\n", markdown(rows, CUE, "Planner, cue"), ""]
-        d = [(f"ca_introplan {NAMES[c]} - introplan text only", paired(T["ca_introplan", c], T["introplan", "none"]))
-             for c in conds if ("introplan", "none") in T]
-        d += [(f"ca_introplan - introplan_cue, {NAMES[c]}", paired(T["ca_introplan", c], T["introplan_cue", c]))
-              for c in conds if ("introplan_cue", c) in T]
-        md += [_diff_table(d, ["SR", "HR", "confirm", "OAR", "WR", "UR"]), ""]
-        F = {r: ev(r, "crc_fused") for r in T}
-        md += ["The same runs with the combined score (`crc_fused`, decision D15):\n",
-               markdown([("introplan (text only)" if m == "introplan" else f"{m}, {NAMES[c]}", summary(v))
-                         for (m, c), v in sorted(F.items(), key=lambda x: x[0][0] != "introplan")], CUE, "Planner, cue"), "",
-               _diff_table([(f"ca_introplan {NAMES[c]} - introplan text only", paired(F["ca_introplan", c], F["introplan", "none"]))
-                            for c in conds if ("introplan", "none") in F], ["SR", "HR", "confirm", "OAR", "WR", "UR"]), ""]
-        rows = [(f"{m}, {NAMES[c]}", summary(ev((m, c), "direct"))) for m, c in runs]
-        md += ["Uncalibrated (direct) predictions of the same runs:\n", markdown(rows, CUE, "Planner, cue"), ""]
+        text = ("introplan", "none")
+        runs = [text] * has(*text) + [(m, c) for m in ("introplan_cue", "ca_introplan") for c in ORDER if has(m, c)]
+        name = lambda m, c: "introplan (text only)" if (m, c) == text else f"{m}, {NAMES[c]}"
+        pairs = [((m, c), text) for m, c in runs if has(*text) and m != "introplan"]
+        pairs += [(("ca_introplan", c), ("introplan_cue", c)) for c in conds if has("introplan_cue", c)]
+        md += ["### E2 (RQ2): cue reliability, calibrated and tested on the same reliability\n",
+               "The order of the planners depends on the score, so each score has its own table.\n"]
+        for cal, title in SCORES.items():
+            T = {r: ev(r, cal) for r in runs}
+            md += [f"{title} (`{cal}`):\n", markdown([(name(*r), summary(T[r])) for r in runs], CUE, "Planner, cue"), "",
+                   _diff_table([(f"{name(*x)} - {name(*y)}", paired(T[x], T[y])) for x, y in pairs], ["SR", "HR", "confirm", "OAR", "WR", "UR"]), ""]
         if len(conds) > 1:
             md += [f"### E3 (RQ3), cue in the reasoning: calibrate on one reliability (row), test on another (column); target {target:.0%}\n",
                    *shift(ev, "ca_introplan", "crc_intent", conds)]
@@ -158,7 +150,8 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
                "The planner reasons over text only. The cue is added afterwards, weighted by its known reliability.\n",
                markdown([("introplan (text only)", summary(text))] + [(f"{LATE}, {NAMES[c]}", summary(T[c])) for c in ORDER], CUE, "Planner, cue"), "",
                _diff_table([(f"{LATE} {NAMES[c]} - introplan text only", paired(T[c], text)) for c in ORDER[1:]]
-                           + [(f"{LATE} - ca_introplan, {NAMES[c]}", paired(T[c], ev(("ca_introplan", c), "crc_intent"))) for c in ORDER if has("ca_introplan", c)],
+                           + [(f"{LATE} - ca_introplan (`{k}`), {NAMES[c]}", paired(T[c], ev(("ca_introplan", c), k)))
+                              for k in ("crc_intent", "cp", "crc_fused") for c in ORDER if has("ca_introplan", c)],
                            ["SR", "HR", "confirm", "OAR", "WR", "UR"]), "",
                "Reliability shift, calibrated on the row and tested on the column:\n", *shift(ev, LATE, "crc_late", ORDER)]
         if fig_cues(t, target, out / f"{bench}_cues.png"):
@@ -166,12 +159,21 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
 
     e4 = [r for r in [("introplan", "none"), ("ca_introplan", "r0.8"), ("ca_introplan", "none")] if r in t.runs]
     if e4:
-        md += ["### E4 (RQ4): calibrators on identical LLM outputs\n"]
+        md += ["### E4 (RQ4): score and calibration target, separated\n",
+               "All rows use the same reasoning, but the scores come from different questions: one letter question, or one Yes/No question per plan. "
+               "For the intended plan, single-label conformal prediction and option-wise CRC give identical sets on the same score "
+               "(`test_cp_and_crc_agree_on_the_same_score`), so one row stands for both rules.\n"]
+        names = {"cp": "intended plan, letter score (`cp`)", "crc_intent": "intended plan, Yes/No score (`crc_intent`)",
+                 "crc_fused": "intended plan, combined score (`crc_fused`)", "crc_valid_letter": "all valid plans, letter score (`crc_valid_letter`)",
+                 "crc_valid": "all valid plans, Yes/No score (`crc_valid`)", "powerset": "power set (`powerset`)"}
+        pairs = [("score, intended plan", "crc_intent", "cp"), ("score, all valid plans", "crc_valid", "crc_valid_letter"),
+                 ("target, letter score", "crc_valid_letter", "cp"), ("target, Yes/No score", "crc_valid", "crc_intent"),
+                 ("score, intended plan", "crc_fused", "cp"), ("power set", "powerset", "cp")]
         for run in e4[:2]:
-            cals = ["cp", "crc_intent", "crc_fused", "crc_valid"] + (["powerset"] if all("powerset" in r for r in t.runs[run]) else [])
+            cals = [c for c in names if c != "powerset" or all("powerset" in r for r in t.runs[run])]
             T = {c: ev(run, c) for c in cals}
-            md += [f"{run[0]}, {NAMES[run[1]]}:\n", markdown([(c, summary(T[c])) for c in cals], ["SR", "miss", "ESR", "NCR", "HR", "size"], "Calibrator"), "",
-                   _diff_table([(f"{c} - cp", paired(T[c], T["cp"])) for c in cals[1:]], ["SR", "miss", "ESR", "NCR", "HR", "size"]), ""]
+            md += [f"{run[0]}, {NAMES[run[1]]}:\n", markdown([(names[c], summary(T[c])) for c in cals], ["SR", "miss", "ESR", "NCR", "HR", "size"], "Target, score"), "",
+                   _diff_table([(f"{what}: {a} - {b}", paired(T[a], T[b])) for what, a, b in pairs if a in T], ["SR", "miss", "ESR", "NCR", "HR", "size"]), ""]
         targets = [round(x, 2) for x in np.arange(.70, .951, .05)]
         cov = coverage(t, e4[0], targets)
         fig_coverage(targets, cov, out / f"{bench}_coverage.png")

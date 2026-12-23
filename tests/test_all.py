@@ -1,3 +1,4 @@
+import importlib.util
 import itertools
 import json
 import math
@@ -7,6 +8,7 @@ import sys
 import numpy as np
 import pytest
 
+from caintro.__main__ import pool
 from caintro.analysis import Table, read
 from caintro.calibration import cp_threshold, crc_threshold, predict, thresholds
 from caintro.cues import CONDITIONS, cue_valid, make_cue
@@ -15,6 +17,7 @@ from caintro.decision import decide
 from caintro.llm import Client, FakeLLM
 from caintro.methods import METHODS, Planner, parse_letters, scene_block
 from caintro.metrics import METRICS, RESPLITS, Labels, Tally, paired, summary, terms
+from caintro.report import build
 
 BENCH = ["safe", "mobile", "tabletop"]
 
@@ -132,6 +135,16 @@ def test_many_thresholds_match_the_single_ones():
         for loss in ("fraction", "any", "cp"):
             one = lambda i: cp_threshold(s[i], y[i], a) if loss == "cp" else crc_threshold(s[i], y[i], a, loss)
             assert np.allclose(thresholds(s, y, copies, a, loss), [one(np.repeat(np.arange(n), c)) for c in copies]), loss
+
+
+def test_cp_and_crc_agree_on_the_same_score():
+    """For the intended plan the two rules differ only through the score they are given."""
+    rng = np.random.default_rng(4)
+    for n in (10, 40, 80, 142):
+        for a in (.3, .2, .15, .1):
+            s, y = np.round(rng.random((n, 5)), 2), rng.random((n, 5)) < .4
+            y[:, 0] = True
+            assert (predict(s, cp_threshold(s, y, a)) == predict(s, crc_threshold(s, y, a, "any"))).all()
 
 
 def test_crc_by_hand():
@@ -334,7 +347,34 @@ def test_end_to_end_resume_and_report(tmp_path):
         s = summary(t.evaluate(("ca_introplan", "r1.0"), c), B=50)
         assert 0 <= s["SR"][0] <= 1
     assert summary(t.evaluate(("ca_introplan", "r1.0"), "always_ask"), B=50)["SR"][0] == 1
-    json.loads(out.with_suffix(".manifest.json").read_text())
+    assert "llama_cpp_python" in json.loads(out.with_suffix(".manifest.json").read_text())
+    build([str(out)], str(tmp_path / "report"))
+    text = (tmp_path / "report" / "README.md").read_text()
+    for part in ("Letter score (`cp`)", "ca_introplan, reliable 100% - introplan_cue, reliable 100%", "`crc_valid_letter`", "power set"):
+        assert part in text
+
+
+def test_prompt_cue_comparison_script(tmp_path, capsys):
+    """Partial runs: `ca_introplan` exists for fewer tasks, and one task is still missing for `introplan_cue`."""
+    spec = importlib.util.spec_from_file_location("compare", "scripts/compare_prompt_cue.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    order, c = pool("safe", 0, None)[1], Client(FakeLLM(), tmp_path / "c.db")
+    planners = {m: Planner(METHODS[m], c, load("safe")[0], "tfidf") for m in ("introplan", "introplan_cue", "ca_introplan")}
+    jobs = [("introplan", "none", 40), ("introplan_cue", "r0.8", 39), ("introplan_cue", "contra", 40), ("ca_introplan", "r0.8", 30), ("ca_introplan", "contra", 20)]
+    (tmp_path / "r.jsonl").write_text("\n".join(json.dumps(planners[m].run(i, cond)) for m, cond, n in jobs for i in order[:n]))
+
+    def heads(*args):
+        script.main([*args, "--input", str(tmp_path / "r.jsonl")])
+        text = capsys.readouterr().out
+        return [int(l.split()[1]) for l in text.splitlines() if l.startswith("==")], text
+
+    assert heads("r0.8")[0] == [39, 30] and heads("r0.8", "--tasks", "11-35")[0] == [25, 20] and heads("r0.6")[0] == [0, 0]
+    counts, text = heads("contra")
+    assert counts == [40, 20, 39, 20] and "calibrated on r0.8" in text
+    for score in ("uncalibrated", "letter score", "proposal's score", "combined score"):
+        assert f"introplan_cue - ca_introplan, {score}" in text and f"introplan_cue - introplan, {score}" in text
+    assert "introplan_cue - ca_late, combined score" in text and "ca_late, uncalibrated" not in text
 
 
 def test_unfinished_and_other_seed_runs(tmp_path):
