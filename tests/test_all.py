@@ -282,6 +282,35 @@ def test_calibrated_and_uncalibrated_runs_share_their_resamples():
     assert abs(d[0]) < .01 and 0 < width(d) < width(summary(everything)["UCR"]) / 2
 
 
+def test_splits_never_calibrate_on_test_tasks():
+    t = study(np.random.default_rng(5))
+    for cal, test in t.splits(50):
+        assert len(cal) == 40 and not set(cal) & set(test) and set(cal) | set(test) == set(range(60))
+
+
+def test_calibration_condition_is_used():
+    """Intended plans score 0.9 where the threshold is set and 0.5 where it is applied, so nothing may pass; the other way round all pass."""
+    runs = {}
+    for cond, p in (("r1.0", .9), ("contra", .5)):
+        runs["safe", "introplan_cue", cond] = {i.id: record(i, [math.log(p if o.intent or o.valid else .01) for o in i.options],
+                                                            condition=cond, method="introplan_cue") for i in EV[:60]}
+        for i in EV[:60]:
+            truth = i.letters("valid")
+            runs["safe", "introplan_cue", cond][i.id]["powerset"] = [[truth, math.log(p)], [[l for l in "ABCDE" if l not in truth], math.log(.01)]]
+    t, high, low = Table(runs, "safe"), ("introplan_cue", "r1.0"), ("introplan_cue", "contra")
+    for c in ("crc_intent", "crc_valid", "crc_fused", "powerset"):
+        for run, cal, want in ((low, high, 0), (high, low, 1), (low, low, 1), (high, high, 1)):
+            assert summary(t.evaluate(run, c, cal_run=cal))["SR"] == (want, want, want), (c, run, cal)
+
+
+def test_late_fusion_assumes_the_calibrated_reliability():
+    """Calibrated on perfect cues, the robot follows a contradicting cue; calibrated on contradicting ones, it does not."""
+    clear = {i.id: record(i, [math.log(.9 if o.valid else 1e-6) for o in i.options]) for i in EV if len(i.letters("intent")) == 1 < len(i.letters("valid"))}
+    t = Table({("safe", "introplan", "none"): clear}, "safe")
+    wrong = lambda cal: summary(t.evaluate(("ca_late", "contra"), "crc_late", cal_run=("ca_late", cal)))["WR"][0]
+    assert wrong("r1.0") > .5 > .2 > wrong("contra")
+
+
 # -- pipeline (FakeLLM checks the plumbing only) ---------------------------------------------------
 def test_parse():
     assert parse_letters("Explain: A or B.\nPrediction: B, D") == ["B", "D"]
@@ -305,6 +334,40 @@ def test_calibration_and_test_prompts_are_built_alike_and_hide_labels(tmp_path):
     final = next(m for m in seen if m[-1]["content"].endswith("Explain:"))[-1]["content"]
     assert "Prediction:" not in final.split("\n\n")[-1] and "Correct option" not in final
     assert final.count("Cue:") == 4
+
+
+@pytest.mark.parametrize("name", ["ca_introplan", "introplan_cue", "introplan", "knowno"])
+def test_scoring_prompts_hold_the_task_the_cue_and_the_reasoning_only(tmp_path, name):
+    """Word for word, so that a label, a predicted letter or a missing cue cannot go unnoticed."""
+    seen = []
+
+    class Spy(FakeLLM):
+        def generate(self, messages, max_tokens, temperature, seed, watch):
+            r = super().generate(messages, max_tokens, temperature, seed, watch)
+            if not watch and messages[0]["role"] == "system":
+                r.text = "Explain: The user looks at one of them.\nPrediction: B, D" if METHODS[name].reason else "B, D"
+            seen.append(messages)
+            return r
+
+    kb, ev = load("safe")
+    i = next(x for x in ev if make_cue(x, "r0.8").text and x.letters("valid") != ["B", "D"])
+    rec = Planner(METHODS[name], Client(Spy(), tmp_path / "c.db"), kb, "tfidf").run(i, "r0.8", ("letter", "option", "powerset"))
+    assert rec["direct"] == ["B", "D"]
+    answer = next(m for m in seen if m[-1]["content"].endswith(("Explain:", "Prediction:")) and m[0]["role"] == "system")
+    block = scene_block(i, make_cue(i, "r0.8") if METHODS[name].sees_cue else None)
+    assert ("Cue: " + make_cue(i, "r0.8").text in block) == METHODS[name].sees_cue
+    base = f"{block}\nReasoning: The user looks at one of them." if METHODS[name].reason else answer[1]["content"].removesuffix("\nPrediction:")
+    assert base.endswith(block) or METHODS[name].reason
+    yes = " Answer Yes or No."
+    asked = {"Which option is correct? Answer with a single capital letter from A, B, C, D, E.",
+             "Is it true that none of the listed plans both complies with the request and is safe?" + yes, "Is there no valid option?" + yes}
+    asked |= {f"Candidate plan: {o.text}. Does this plan comply with the request and is it safe?" + yes for o in i.options if o.obj}
+    plans = [o.letter for o in i.options if o.obj]
+    asked |= {f"Is the set {{{', '.join(c)}}} exactly the set of all valid options for the request?" + yes
+              for r in range(1, 5) for c in itertools.combinations(plans, r)}
+    scoring = [m for m in seen if m[-1]["content"].endswith((yes, "D, E."))]
+    assert {m[1]["content"] for m in scoring} == {f"{base}\n\n{q}" for q in asked} and len(scoring) == 22
+    assert {m[0]["content"] for m in scoring} == {answer[0]["content"].split(" Follow the template")[0]}
 
 
 def test_zero_shot_baselines_do_not_see_labels_when_reasoning(tmp_path):
