@@ -90,3 +90,11 @@ with unreliable, missing or contradicting cues existed. Tasks 1-120, target 85%,
 - Safety: unintended (WR) and unsafe (UR) executions of `introplan_cue` minus `ca_late` when every cue contradicts the user, with
   calibration on the same condition and with calibration on 80% reliable cues.
 Everything is reported whatever the outcome. Tasks 1-60 were used to design `ca_late`, so tasks 61-120 are also reported alone.
+
+*D17, amended the same night after the tester's review and before any of its output was looked at:*
+- Intervals recalibrate inside every bootstrap resample. The earlier ones did not, and were too narrow (see D8).
+- `introplan_cue` with 100% and 80% reliable and with contradicting cues runs on all 213 tasks, because honest intervals are about twice as wide.
+  The primary comparison uses all 213. Comparisons with `ca_introplan` use tasks 1-120, where it was run.
+- The winner changes with the score, so the letter score (`cp`) is reported too. We call a planner better only if the primary interval
+  excludes zero and the letter score and the proposal's score point the same way.
+- Uncalibrated success, help rate, WR and UR are always shown, because they do not depend on a score or a threshold.
