@@ -2,6 +2,7 @@ import importlib.util
 import itertools
 import json
 import math
+import re
 import subprocess
 import sys
 
@@ -413,15 +414,48 @@ def test_end_to_end_resume_and_report(tmp_path):
     assert "llama_cpp_python" in json.loads(out.with_suffix(".manifest.json").read_text())
     build([str(out)], str(tmp_path / "report"))
     text = (tmp_path / "report" / "README.md").read_text()
-    for part in ("Letter score (`cp`)", "ca_introplan, reliable 100% - introplan_cue, reliable 100%", "`crc_valid_letter`", "power set"):
+    for part in ("Letter score (`cp`)", "ca_introplan, reliable 100% - introplan_cue, reliable 100%", "`crc_valid_letter`", "power set",
+                 *(f"ca_late reliable 100% - introplan text only (`{k}`)" for k in ("crc_intent", "cp", "crc_fused"))):
         assert part in text
 
 
-def test_prompt_cue_comparison_script(tmp_path, capsys):
-    """Partial runs: `ca_introplan` exists for fewer tasks, and one task is still missing for `introplan_cue`."""
+@pytest.fixture
+def script():
     spec = importlib.util.spec_from_file_location("compare", "scripts/compare_prompt_cue.py")
-    script = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_comparison_script_calibrates_on_the_stated_condition(tmp_path, capsys, script):
+    """Tasks with two valid plans. The planners score them 0.9 with 80% cues and 0.5 with contradicting ones, so a threshold set at 80% lets
+    nothing pass. A third of the 80% cues point at the other valid plan here, more than the target allows, so `ca_late` calibrated on them must ask every time.
+    Calibrated on contradicting cues it knows to pick the other plan."""
+    lp = lambda i, p, rest: [math.log(p if o.valid else rest) for o in i.options]
+    two = [i for i in EV if len(i.letters("valid")) == 2 and len(i.letters("intent")) == 1
+           and set(i.letters("valid")) == set(i.letters("intent")) | set(cue_valid(i, make_cue(i, "contra")))]
+    supported = {i.id: cue_valid(i, make_cue(i, "r0.8")) for i in two}
+    wrong = [i for i in two if len(supported[i.id]) == 1 and supported[i.id] != i.letters("intent")]
+    two = wrong + [i for i in two if supported[i.id] == i.letters("intent")][:2 * len(wrong)]
+    assert len(two) == 3 * len(wrong) >= 30
+    recs = [record(i, lp(i, .9, 1e-20)) for i in two]  # invalid plans count for nothing, so scores tie exactly
+    recs += [record(i, lp(i, p, .01), condition=c, method=m) for m in ("introplan_cue", "ca_introplan") for c, p in (("r0.8", .9), ("contra", .5)) for i in two]
+    (tmp_path / "r.jsonl").write_text("\n".join(map(json.dumps, recs)))
+    script.main(["contra", "--input", str(tmp_path / "r.jsonl")])
+    got = {}
+    for block in capsys.readouterr().out.split("\n== ")[1:]:
+        cal = re.search(r"calibrated on (\S+),", block)[1]
+        for line in block.splitlines():
+            if " - " not in line and "SR " in line:
+                got[cal, line[:54].strip()] = {m: float(v) for m, v in re.findall(r"(SR|HR) ([\d.]+) \[", line)}
+    for m in ("introplan_cue", "ca_introplan"):
+        for s in ("letter score", "proposal's score", "combined score"):
+            assert got["contra", f"{m}, {s}"]["SR"] == 1 and got["r0.8", f"{m}, {s}"]["SR"] == 0, (m, s)
+    assert got["contra", "ca_late"] == {"SR": 1, "HR": 0} and got["r0.8", "ca_late"] == {"SR": 1, "HR": 1}
+
+
+def test_prompt_cue_comparison_script(tmp_path, capsys, script):
+    """Partial runs: `ca_introplan` exists for fewer tasks, and one task is still missing for `introplan_cue`."""
     order, c = pool("safe", 0, None)[1], Client(FakeLLM(), tmp_path / "c.db")
     planners = {m: Planner(METHODS[m], c, load("safe")[0], "tfidf") for m in ("introplan", "introplan_cue", "ca_introplan")}
     jobs = [("introplan", "none", 40), ("introplan_cue", "r0.8", 39), ("introplan_cue", "contra", 40), ("ca_introplan", "r0.8", 30), ("ca_introplan", "contra", 20)]

@@ -145,13 +145,14 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
 
     if has(LATE, "none"):
         T = {c: ev((LATE, c), "crc_late") for c in ORDER}
-        text = ev(("introplan", "none"), "crc_intent")
+        scores = [k for k in SCORES if k != "direct"]
+        text = {k: ev(("introplan", "none"), k) for k in scores}
         md += ["### Cue as weighted evidence (`crc_late`, decision D16)\n",
                "The planner reasons over text only. The cue is added afterwards, weighted by its known reliability.\n",
-               markdown([("introplan (text only)", summary(text))] + [(f"{LATE}, {NAMES[c]}", summary(T[c])) for c in ORDER], CUE, "Planner, cue"), "",
-               _diff_table([(f"{LATE} {NAMES[c]} - introplan text only", paired(T[c], text)) for c in ORDER[1:]]
+               markdown([(f"introplan (text only, `{k}`)", summary(text[k])) for k in scores] + [(f"{LATE}, {NAMES[c]}", summary(T[c])) for c in ORDER], CUE, "Planner, cue"), "",
+               _diff_table([(f"{LATE} {NAMES[c]} - introplan text only (`{k}`)", paired(T[c], text[k])) for k in scores for c in ORDER[1:]]
                            + [(f"{LATE} - ca_introplan (`{k}`), {NAMES[c]}", paired(T[c], ev(("ca_introplan", c), k)))
-                              for k in ("crc_intent", "cp", "crc_fused") for c in ORDER if has("ca_introplan", c)],
+                              for k in scores for c in ORDER if has("ca_introplan", c)],
                            ["SR", "HR", "confirm", "OAR", "WR", "UR"]), "",
                "Reliability shift, calibrated on the row and tested on the column:\n", *shift(ev, LATE, "crc_late", ORDER)]
         if fig_cues(t, target, out / f"{bench}_cues.png"):
