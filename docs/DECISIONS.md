@@ -36,6 +36,17 @@ contradicting cue points at another valid plan when one exists, which is the har
 splits (the proposal says 10; more cost nothing) (2/3 calibration, 1/3 test), so a task counts as often as it was drawn for testing. The intervals
 do not include variation from re-running the LLM (temperature 0).
 
+*D8, corrected 2026-12-24.* These intervals resampled fixed per-task results, so they ignored that the threshold is itself estimated. In simulated
+60-task studies the "95%" intervals of the help rate covered the true value 38-70% of the time. Calibrated evaluations now use this bootstrap:
+each of 1000 replicates draws the tasks with replacement, splits the *distinct* tasks 2/3 : 1/3 (copies of a task stay on one side), recalibrates,
+tests, and averages over 20 such splits. All runs of a table share the draws and splits, so differences stay paired. Uncalibrated rows keep the plain bootstrap.
+- Included: which tasks were sampled, and the threshold. Still left out: re-running the LLM.
+- Checked on 60-task studies drawn from the stored tasks: 98-100% coverage for help rates and their differences (39-89% before; 98% is ideal there,
+  because the studies overlap). The unsafe rate is a
+  rare event and stays between 84% and 100%, so read its intervals as slightly too narrow.
+- Estimates are unchanged. They need not lie in the middle of the interval, because a resample contains fewer distinct tasks.
+- Success is held near the target by calibration, so its interval is narrow and is no evidence for a planner.
+
 **D9. Ablation A3** covers knowledge bases of 50, 100 and all (185 safe / 171 mobile). A base of 400 is
 impossible without taking data from the evaluation pool.
 
@@ -71,6 +82,12 @@ Fixed before running tasks 61-120 (`results/qwen3-4b/confirm.jsonl`), at target 
 - Secondary: the same difference with the proposal's score (`crc_intent`), and with cues of 80% reliability.
 All are reported whatever the outcome.
 
+*D15, corrected 2026-12-24 with the intervals of D8.* Primary: supported, -0.574 [-0.753, -0.318], success 0.849. Secondary, not supported any more: the
+proposal's score with 100% reliable cues, -0.463 [-0.701, +0.018], and the combined score with 80% reliable cues, -0.433 [-0.683, +0.032]. The proposal's
+score with 80% reliable cues was never supported, -0.020 [-0.489, +0.220].
+The comparison of scores above left out that the letter score alone (`cp`) is a candidate too. On tasks 1-120 `ca_introplan` asks least with it.
+That was noticed after all tasks were open, so it is exploratory. From now on every comparison of planners is shown with all three scores.
+
 **D16. Cue as weighted evidence (`ca_late`).** On tasks 1-60 the planner of Section 4.2, which reads the cue while reasoning,
 trusted it too much. When the cue was wrong, the intended plan scored near zero, so with 80% reliable cues calibration
 had to ask about 99% of requests. `ca_late` separates the two jobs. The LLM judges each plan from the words alone, then
@@ -80,6 +97,11 @@ bounded, a cue cannot rescue a plan the LLM judged unsafe. It uses the text-only
 Fixed before opening any result on tasks 61-213 (`confirm.jsonl`, `rest.jsonl`), at target 85%, same rules as D15:
 - Help rate of `ca_late` minus text-only `introplan`, for cues of 100% and of 80% reliability, on tasks 61-213.
 - Help rate of `ca_late` minus `ca_introplan` for cues of 80% reliability, on tasks 61-120.
+
+*D16, corrected 2026-12-24 with the intervals of D8.* `ca_late` minus text only is supported on tasks 61-213: -0.448 [-0.521, -0.271] at 100% and
+-0.189 [-0.466, -0.060] at 80% reliability. `ca_late` minus `ca_introplan` at 80% is not supported any more: -0.147 [-0.613, +0.316].
+The reason given above for `ca_late`, that calibration had to ask about 99% of requests, holds for the Yes/No score only. With the letter score
+the same planner on the same tasks 1-60 has a help rate of 0.548 [0.342, 0.819].
 
 **D17. Does adding the cue to the prompt survive unreliable cues?** (Task A of the handoff.) Fixed before any output of `introplan_cue`
 with unreliable, missing or contradicting cues existed. Tasks 1-120, target 85%, same splits and intervals as D15.
