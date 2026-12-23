@@ -8,13 +8,13 @@ import numpy as np
 import pytest
 
 from caintro.analysis import Table, read
-from caintro.calibration import cp_threshold, crc_threshold, predict
+from caintro.calibration import cp_threshold, crc_threshold, predict, thresholds
 from caintro.cues import CONDITIONS, cue_valid, make_cue
 from caintro.data import is_appliance, load, options_from_text
 from caintro.decision import decide
 from caintro.llm import Client, FakeLLM
 from caintro.methods import METHODS, Planner, parse_letters, scene_block
-from caintro.metrics import METRICS, Labels, Tally, paired, summary, terms
+from caintro.metrics import METRICS, RESPLITS, Labels, Tally, paired, summary, terms
 
 BENCH = ["safe", "mobile", "tabletop"]
 
@@ -120,6 +120,20 @@ def test_crc_matches_definition(loss):
         assert crc_threshold(s, y, a, loss) == brute(s, y, a, loss)
 
 
+def test_many_thresholds_match_the_single_ones():
+    rng = np.random.default_rng(3)
+    for trial in range(60):
+        n, digits = int(rng.integers(3, 40)), int(rng.integers(1, 4))
+        s = np.round(rng.random((n, 5)), digits)  # includes ties
+        y = rng.random((n, 5)) < .4
+        y[np.arange(n), rng.integers(0, 5, n)] = True
+        copies, a = rng.multinomial(n, np.full(n, 1 / n), size=20) * (rng.random((20, n)) < .7), float(rng.choice([.05, .15, .3]))
+        copies[:, 0] += 1
+        for loss in ("fraction", "any", "cp"):
+            one = lambda i: cp_threshold(s[i], y[i], a) if loss == "cp" else crc_threshold(s[i], y[i], a, loss)
+            assert np.allclose(thresholds(s, y, copies, a, loss), [one(np.repeat(np.arange(n), c)) for c in copies]), loss
+
+
 def test_crc_by_hand():
     s = np.arange(1, 10)[:, None] / 10.0
     y = np.ones((9, 1), bool)
@@ -196,6 +210,63 @@ def test_bootstrap():
     m, lo, hi = summary(a)["SR"]
     assert m == S[:, 0].mean() and .035 < hi - m < .055 and .035 < m - lo < .055
     assert paired(a, b)["SR"] == (0, 0, 0)
+
+
+# -- intervals: synthetic scores on real tasks ------------------------------------------------------
+EV = load("safe")[1]
+
+
+def record(i, option, letter=None, condition="none", method="introplan"):
+    """A stored record with given log-probabilities per letter."""
+    q = make_cue(i, condition)
+    return {"id": i.id, "seed": 0, "benchmark": "safe", "method": method, "condition": condition, "cue": q.text, "direct": i.letters("intent"),
+            "cue_supports": [o.letter for o in i.options if q.supports(o)], "cue_valid": cue_valid(i, q),
+            "option": dict(zip("ABCDE", option)), "letter": dict(zip("ABCDE", option if letter is None else letter))}
+
+
+def study(rng, n=60):
+    """Scores of a judge that misses the intended plan in about one task of six."""
+    recs = {}
+    for j in rng.permutation(len(EV))[:n]:
+        good = np.array([o.intent for o in EV[j].options]) & (rng.random() > .17)
+        recs[EV[j].id] = record(EV[j], np.minimum(np.where(good, -.1, -8) + rng.normal(size=5) * np.where(good, .1, 3), -1e-6))
+    return Table({("safe", "introplan", "none"): recs}, "safe")
+
+
+def test_intervals_include_the_uncertainty_of_the_threshold():
+    """Independent studies of 60 tasks. Resampling fixed results instead of recalibrating covers under a third of them."""
+    rng, run, rows = np.random.default_rng(0), ("introplan", "none"), []
+    for _ in range(80):
+        t = study(rng)
+        a, b = (t.evaluate(run, c, k=100) for c in ("crc_intent", "crc_valid"))
+        rows.append([summary(a)["HR"], paired(a, b)["HR"]])
+    for v in np.array(rows).transpose(1, 0, 2):
+        point, low, high = v.T
+        assert ((low <= point.mean()) & (point.mean() <= high)).mean() >= .9
+        assert .75 < (high - low).mean() / (2 * 1.96 * point.std()) < 1.6
+
+
+def test_bootstrap_splits_tasks_and_recalibrates_like_the_plain_functions():
+    t = study(np.random.default_rng(1))
+    run, (cal, test) = ("introplan", "none"), t.resamples
+    assert not ((cal > 0) & (test > 0)).any(), "copies of one task on both sides"
+    assert ((cal + test).sum(1) == t.n).all() and (cal + test > 0).sum(1).max() < t.n
+    assert np.allclose((cal > 0).sum(1) / (cal + test > 0).sum(1), 2 / 3, atol=.02)
+    x, L, boot = t.scores(run, "option"), t.labels(run), t.evaluate(run, "crc_intent").boot
+    for r in (0, 7):
+        num = 0
+        for c, e in zip(cal[r * RESPLITS:][:RESPLITS].astype(int), test[r * RESPLITS:][:RESPLITS].astype(int)):
+            c, e = np.repeat(np.arange(t.n), c), np.repeat(np.arange(t.n), e)
+            num += terms(predict(x[e], crc_threshold(x[c], L.intent[c], .15, "any")), L[e])[0].sum(1)
+        assert np.allclose(boot[0][r], num)
+
+
+def test_calibrated_and_uncalibrated_runs_share_their_resamples():
+    t, run = study(np.random.default_rng(2)), ("introplan", "none")
+    everything = t.evaluate(run, "crc_intent", .999)  # too few tasks for this target, so every option is returned
+    width = lambda v: v[2] - v[1]
+    d = paired(everything, t.evaluate(run, "always_ask"))["UCR"]
+    assert abs(d[0]) < .01 and 0 < width(d) < width(summary(everything)["UCR"]) / 2
 
 
 # -- pipeline (FakeLLM checks the plumbing only) ---------------------------------------------------

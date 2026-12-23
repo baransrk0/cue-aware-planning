@@ -16,6 +16,7 @@ METRICS = {
     "miss": "fraction of valid plans missing", "size": "set size", "confirm": "targeted confirmation",
     "open": "open question", "refuse": "refuses",
 }
+REPLICATES, RESPLITS = 1000, 20  # bootstrap replicates, and calibration/test splits inside each
 
 
 @dataclass
@@ -54,11 +55,16 @@ def terms(S: np.ndarray, L: Labels) -> tuple[np.ndarray, np.ndarray]:
 
 
 class Tally:
-    """Accumulates metric terms per instance over repeated calibration/test splits."""
+    """Accumulates metric terms per instance over repeated calibration/test splits.
+
+    `boot` holds the (numerators, denominators) of a bootstrap that recalibrates in every replicate, each of shape
+    (replicates, metrics). It stays None when nothing was calibrated; tasks are then resampled with their fixed results.
+    """
 
     def __init__(self, n: int):
         self.num = np.zeros((len(METRICS), n))
         self.den = np.zeros((len(METRICS), n))
+        self.boot: tuple[np.ndarray, np.ndarray] | None = None
 
     def add(self, idx: np.ndarray, S: np.ndarray, L: Labels) -> None:
         a, b = terms(S, L)
@@ -74,11 +80,27 @@ def _weights(n: int, B: int, seed: int) -> np.ndarray:
     return np.random.default_rng(seed).multinomial(n, np.full(n, 1 / n), size=B).astype(float)
 
 
-def summary(t: Tally, B: int = 2000, seed: int = 0) -> dict[str, tuple[float, float, float]]:
-    """metric -> (estimate, low, high), 95% percentile bootstrap over instances."""
+def resamples(n: int, B: int = REPLICATES, K: int = RESPLITS, frac: float = 2 / 3) -> tuple[np.ndarray, np.ndarray]:
+    """(calibration, test) copies of every instance for B replicates with K splits each, shape (B * K, n).
+
+    A replicate draws n instances with replacement and splits the distinct ones, so copies never sit on both sides.
+    """
+    W = np.repeat(_weights(n, B, 0), K, 0)
+    key = np.where(W > 0, np.random.default_rng([0, 1]).random(W.shape), np.inf)
+    cal = key.argsort(1).argsort(1) < np.round(frac * (W > 0).sum(1, keepdims=True))
+    return W * cal, W * ~cal
+
+
+def _replicates(t: Tally, B: int, seed: int) -> np.ndarray:
+    if t.boot:
+        return _ratio(*t.boot)
     W = _weights(t.num.shape[1], B, seed)
-    point = _ratio(t.num.sum(1), t.den.sum(1))
-    boot = _ratio(W @ t.num.T, W @ t.den.T)
+    return _ratio(W @ t.num.T, W @ t.den.T)
+
+
+def summary(t: Tally, B: int = 2000, seed: int = 0) -> dict[str, tuple[float, float, float]]:
+    """metric -> (estimate, low, high), 95% percentile bootstrap. B and seed only matter when nothing was calibrated."""
+    point, boot = _ratio(t.num.sum(1), t.den.sum(1)), _replicates(t, B, seed)
     return {m: (float(point[i]), *(float(v) for v in _pct(boot[:, i]))) for i, m in enumerate(METRICS)}
 
 
@@ -88,11 +110,11 @@ def _pct(x):
 
 
 def paired(a: Tally, b: Tally, B: int = 2000, seed: int = 0) -> dict[str, tuple[float, float, float]]:
-    """metric -> (a - b, low, high), resampling the same instances for both."""
+    """metric -> (a - b, low, high), with the same resamples (and splits) for both."""
     if a.num.shape != b.num.shape:
         raise ValueError("paired comparison needs the same instances")
-    W = _weights(a.num.shape[1], B, seed)
-    f = lambda t: _ratio(W @ t.num.T, W @ t.den.T)
+    if a.boot or b.boot:  # an uncalibrated side then uses the task draws of `resamples`
+        B, seed = len((a.boot or b.boot)[0]), 0
     point = _ratio(a.num.sum(1), a.den.sum(1)) - _ratio(b.num.sum(1), b.den.sum(1))
-    boot = f(a) - f(b)
+    boot = _replicates(a, B, seed) - _replicates(b, B, seed)
     return {m: (float(point[i]), *(float(v) for v in _pct(boot[:, i]))) for i, m in enumerate(METRICS)}

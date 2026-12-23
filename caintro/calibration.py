@@ -52,5 +52,25 @@ def cp_threshold(scores: np.ndarray, labels: np.ndarray, alpha: float) -> float:
     return -np.inf if k > n else float(1 - nonconf[k - 1])
 
 
+def thresholds(scores: np.ndarray, labels: np.ndarray, copies: np.ndarray, alpha: float, loss: str) -> np.ndarray:
+    """One threshold per row of `copies`, which says how often each instance is in that calibration set.
+
+    Equals crc_threshold (loss "fraction" or "any") or cp_threshold (loss "cp") on the repeated instances.
+    """
+    labels, n = labels.astype(bool), copies.sum(1)
+    if loss == "fraction":
+        row, _ = np.nonzero(labels)
+        value, weight = scores[labels], 1.0 / labels.sum(1)[row]
+    else:
+        row, value, weight = np.arange(len(scores)), np.where(labels, scores, -np.inf).max(1), np.ones(len(scores))
+    budget = n - np.ceil((n + 1) * (1 - alpha)) if loss == "cp" else alpha * (n + 1) - 1
+    order = np.argsort(value, kind="stable")
+    total = np.zeros((len(copies), len(order) + 1))
+    np.cumsum(copies[:, row[order]] * weight[order], axis=1, out=total[:, 1:])
+    cand, first = np.unique(value[order], return_index=True)
+    fits = (total[:, first] <= budget[:, None] + 1e-9).sum(1)  # the loss grows with the threshold
+    return np.where(budget < 0, -np.inf, np.where(total[:, -1] <= budget + 1e-9, np.inf, cand[fits - 1]))
+
+
 def predict(scores: np.ndarray, threshold: float) -> np.ndarray:
     return scores >= threshold - 1e-12

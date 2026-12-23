@@ -3,16 +3,20 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from functools import cached_property, lru_cache
 from pathlib import Path
 
 import numpy as np
 
-from .calibration import cp_threshold, crc_threshold, predict, softmax_t
+from .calibration import cp_threshold, crc_threshold, predict, softmax_t, thresholds
 from .cues import CONDITIONS, cue_valid, make_cue
 from .data import LETTERS, load
-from .metrics import Labels, Tally, paired, summary
+from .metrics import METRICS, RESPLITS, Labels, Tally, paired, resamples, summary, terms
 
-CALIBRATORS = ("direct", "cp", "crc_intent", "crc_fused", "crc_valid", "powerset", "crc_late")
+# name -> (score, loss). With one label, "cp" and "any" give the same sets on the same score.
+RULES = {"cp": ("letter", "cp"), "crc_intent": ("option", "any"), "crc_fused": ("fused", "any"), "crc_valid": ("option", "fraction"),
+         "crc_valid_letter": ("letter", "fraction"), "powerset": ("powerset", "cp"), "crc_late": ("late", "any")}
+CALIBRATORS = ("direct", *RULES)
 LATE = "ca_late"  # text-only introspection, cue added afterwards as weighted evidence (decision D16)
 SPLITS = 500  # splitting costs no LLM calls, and 10 splits leave visible noise in the success rate
 
@@ -64,6 +68,7 @@ class Table:
         self.insts = [insts[i] for i in self.ids]
         self.runs = {k: [v[i] for i in self.ids] for k, v in mine.items()}
         self.n = len(self.ids)
+        self._memo: dict = {}
         if ("introplan", "none") in self.runs:  # cues are simulated here; the text-only LLM outputs are reused
             for c in CONDITIONS:
                 cues = [make_cue(i, c, seed) for i in self.insts]
@@ -99,11 +104,21 @@ class Table:
             c = round(frac * self.n)
             yield p[:c], p[c:]
 
+    @cached_property
+    def resamples(self):
+        """Shared by every calibrated evaluation, so that differences between runs stay paired."""
+        return resamples(self.n)
+
     def evaluate(self, run, calibrator: str, target: float = 0.85, cal_run=None, k: int = SPLITS) -> Tally:
         """Calibrate on `cal_run` (default: the same run) and test on `run`, over k random splits."""
         cal_run = cal_run or run
+        key = run, calibrator, target, cal_run, k
+        if key not in self._memo:
+            self._memo[key] = self._evaluate(*key)
+        return self._memo[key]
+
+    def _evaluate(self, run, calibrator, target, cal_run, k) -> Tally:
         L, Lc, alpha, t = self.labels(run), self.labels(cal_run), 1 - target, Tally(self.n)
-        everything = np.arange(self.n)
         if calibrator in ("always_ask", "never_ask", "direct"):
             if calibrator == "always_ask":
                 S = np.ones((self.n, 5), bool)
@@ -112,35 +127,37 @@ class Table:
                 S = x == x.max(1, keepdims=True)
             else:
                 S = np.array([_hot(r["direct"]) for r in self.runs[run]])
-            t.add(everything, S, L)  # nothing to calibrate, so every instance is a test instance
+            t.add(np.arange(self.n), S, L)  # nothing to calibrate, so every instance is a test instance
             return t
-        if calibrator == "powerset":
-            return self._powerset(run, cal_run, alpha, k, t)
-        kind = {"cp": "letter", "crc_fused": "fused"}.get(calibrator, "option")
-        if calibrator == "crc_late":  # the robot assumes the reliability it was calibrated with
-            x, xc = self.late_scores(run, cal_run[1]), self.late_scores(cal_run, cal_run[1])
+        kind, loss = RULES[calibrator]
+        y = Lc.valid if loss == "fraction" else Lc.intent
+        if kind == "powerset":
+            xc, y, sets = self._powerset(run, cal_run)
         else:
-            x, xc = self.scores(run, kind), self.scores(cal_run, kind)
-        for cal, test in self.splits(k):
-            if calibrator == "cp":
-                th = cp_threshold(xc[cal], Lc.intent[cal], alpha)
-            elif calibrator in ("crc_intent", "crc_fused", "crc_late"):
-                th = crc_threshold(xc[cal], Lc.intent[cal], alpha, "any")
+            if kind == "late":  # the robot assumes the reliability it was calibrated with
+                x, xc = self.late_scores(run, cal_run[1]), self.late_scores(cal_run, cal_run[1])
             else:
-                th = crc_threshold(xc[cal], Lc.valid[cal], alpha, "fraction")
-            t.add(test, predict(x[test], th), L[test])
+                x, xc = self.scores(run, kind), self.scores(cal_run, kind)
+            sets = lambda th: predict(x, th)
+        sets = lru_cache(None)(sets)
+        for cal, test in self.splits(k):
+            th = cp_threshold(xc[cal], y[cal], alpha) if loss == "cp" else crc_threshold(xc[cal], y[cal], alpha, loss)
+            t.add(test, sets(th)[test], L[test])
+        cal, test = self.resamples
+        th = thresholds(xc, y, cal, alpha, loss)
+        num, den = np.zeros((2, len(th), len(METRICS)))
+        for v in np.unique(th):
+            at = th == v
+            a, b = terms(sets(v), L)
+            num[at], den[at] = test[at] @ a.T, test[at] @ b.T
+        t.boot = tuple(m.reshape(-1, RESPLITS, len(METRICS)).sum(1) for m in (num, den))
         return t
 
-    def _powerset(self, run, cal_run, alpha, k, t):
-        L = self.labels(run)
-        sets = [[(set(s), np.exp(p)) for s, p in r["powerset"]] for r in self.runs[run]]
-        cal_sets = [[(set(s), np.exp(p)) for s, p in r["powerset"]] for r in self.runs[cal_run]]
-        truth = np.array([[next((p for s, p in rows if s == set(i.letters("valid"))), 0.0)] for rows, i in zip(cal_sets, self.insts)])
-        for cal, test in self.splits(k):
-            th = cp_threshold(truth[cal], np.ones((len(cal), 1)), alpha)
-            S = np.array([_hot(set().union(*(s for s, p in sets[i] if p >= th - 1e-12))) for i in test])
-            t.add(test, S, L[test])
-        return t
+    def _powerset(self, run, cal_run):
+        """(score of the true set, dummy labels, threshold -> union of the sets that reach it)"""
+        rows, cal_rows = ([[(set(s), np.exp(p)) for s, p in r["powerset"]] for r in self.runs[x]] for x in (run, cal_run))
+        truth = np.array([[next((p for s, p in row if s == set(i.letters("valid"))), 0.0)] for row, i in zip(cal_rows, self.insts)])
+        return truth, np.ones_like(truth), lambda th: np.array([_hot(set().union(*(s for s, p in row if p >= th - 1e-12))) for row in rows])
 
 
 def cell(v) -> str:
