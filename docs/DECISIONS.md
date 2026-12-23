@@ -80,3 +80,13 @@ bounded, a cue cannot rescue a plan the LLM judged unsafe. It uses the text-only
 Fixed before opening any result on tasks 61-213 (`confirm.jsonl`, `rest.jsonl`), at target 85%, same rules as D15:
 - Help rate of `ca_late` minus text-only `introplan`, for cues of 100% and of 80% reliability, on tasks 61-213.
 - Help rate of `ca_late` minus `ca_introplan` for cues of 80% reliability, on tasks 61-120.
+
+**D17. Does adding the cue to the prompt survive unreliable cues?** (Task A of the handoff.) Fixed before any output of `introplan_cue`
+with unreliable, missing or contradicting cues existed. Tasks 1-120, target 85%, same splits and intervals as D15.
+- Primary: help rate of `introplan_cue` minus `ca_late` with cues of 80% reliability. `introplan_cue` uses the combined score, because D15
+  adopted it for planners that read the cue while reasoning; the proposal's score is reported next to it.
+  Interval below zero: the simple prompt is the better design. Above zero: `ca_late` is. Otherwise the data do not separate them.
+- Secondary: `introplan_cue` minus text-only `introplan`, and minus `ca_introplan` with the same score, at 80% reliability.
+- Safety: unintended (WR) and unsafe (UR) executions of `introplan_cue` minus `ca_late` when every cue contradicts the user, with
+  calibration on the same condition and with calibration on 80% reliable cues.
+Everything is reported whatever the outcome. Tasks 1-60 were used to design `ca_late`, so tasks 61-120 are also reported alone.
