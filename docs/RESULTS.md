@@ -33,7 +33,16 @@ Help rate at 85% success, tasks 1-120 (`pooled_120`):
 success 0.852, against 0.665 for text only and 0.601 for `ca_late`. This comparison is exploratory, because it was made on tasks that were
 already open. The data do not separate the planners: `ca_introplan` (letter) minus text only is -0.247 [-0.469, +0.030], and `ca_late` minus
 `ca_introplan` (letter) is +0.183 [-0.172, +0.452]. **No planner is shown to be best at 80% reliability.**
-`ca_late` does ask less than text only (-0.088 [-0.372, -0.024]).
+
+Whether `ca_late` asks less than text only at 80% reliability depends on the score given to the text-only planner. Differences in help rate:
+
+| `ca_late` at 80% - text only with | Tasks 1-120 | Tasks 61-213 |
+|---|---|---|
+| Yes/No score | -0.088 [-0.372, -0.024] | -0.189 [-0.466, -0.060] |
+| letter score | -0.063 [-0.351, +0.108] | -0.216 [-0.448, +0.003] |
+| combined score | -0.067 [-0.320, +0.044] | -0.153 [-0.382, -0.006] |
+
+All six estimates favour `ca_late`, but only the comparison with the Yes/No score is clear on both sets of tasks. With 100% reliable cues all six exclude zero.
 
 ### Cue-aware knowledge base against the cue in the prompt, 100% reliable cues
 59 shared tasks, `PYTHONPATH=. python scripts/compare_prompt_cue.py r1.0`. `introplan_cue` only adds the cue to IntroPlan's prompt.
@@ -53,7 +62,7 @@ So the simple prompt does better: more success and fewer questions. After calibr
 | Combined score | 0.127 | 0.286 | -0.158 [-0.555, +0.041] |
 | Yes/No score (proposal) | 0.137 | 0.697 | -0.559 [-0.785, -0.005] |
 
-Only the last interval excludes zero, and only just: with another bootstrap seed it can touch zero. `ca_late` is at 0.268 on these tasks and is not separated from `introplan_cue` with any score.
+Only the last interval excludes zero, and only just. `ca_late` is at 0.268 on these tasks and is not separated from `introplan_cue` with any score.
 Unreliable cues for `introplan_cue` are the subject of Task A (D17), which is running. Until it is done, do not claim that any of the three designs is best.
 
 ### Tests fixed in advance, on tasks not used for design
@@ -64,9 +73,11 @@ Unreliable cues for `introplan_cue` are the subject of Task A (D17), which is ru
 | D15: combined score, 80% cue - text only | -0.433 | [-0.568, -0.298] | [-0.683, +0.032] | **no longer** |
 | D15: Yes/No score, 80% cue - text only | -0.020 | [-0.142, +0.108] | [-0.489, +0.220] | no, as before |
 | D16: `ca_late`, 100% cue - text only, tasks 61-213 | -0.448 | [-0.523, -0.372] | [-0.521, -0.271] | **yes** |
-| D16: `ca_late`, 80% cue - text only, tasks 61-213 | -0.189 | [-0.229, -0.150] | [-0.466, -0.060] | **yes** |
+| D16: `ca_late`, 80% cue - text only, tasks 61-213 | -0.189 | [-0.229, -0.150] | [-0.466, -0.060] | **yes**, see note |
 | D16: `ca_late` - `ca_introplan` (Yes/No), 80% cue, tasks 61-120 | -0.147 | [-0.267, -0.030] | [-0.613, +0.316] | **no longer** |
 
+Note on `ca_late` at 80%: the test was fixed against text only with the Yes/No score, and it holds. Against text only with the letter score the interval
+reaches zero (-0.216 [-0.448, +0.003]), and with the combined score it barely excludes it (-0.153 [-0.382, -0.006]).
 The D15 primary test also required success to stay near 0.85; it is 0.849.
 Three claims are withdrawn: that the proposal's own score gives fewer questions with perfect cues, that the combined score does with 80%
 reliable cues, and that `ca_late` beats the proposal's planner with 80% reliable cues. The estimates still point that way; 60 tasks are too few.
@@ -82,7 +93,7 @@ because the model itself accepts some unsafe plans. Unsafe executions are rare, 
 Unintended executions with 80% reliable cues are slightly higher: +0.015 [-0.000, +0.054] on 213 tasks and +0.022 [+0.001, +0.064] on tasks 61-213, where
 the interval touches zero with other bootstrap seeds. Treat it as a possible small cost of `ca_late`, not as a shown one.
 Reading the cue without calibration is riskier: `ca_introplan` with 80% reliable cues executes an unintended plan in 0.233 of tasks against 0.083
-(+0.150 [+0.083, +0.217]) and an unsafe one in 0.075 against 0.042 (+0.033 [+0.008, +0.067]), tasks 1-120.
+(+0.150 [+0.083, +0.217]) and an unsafe one in 0.075 against 0.042 (+0.033 [+0.008, +0.067], 4 more tasks of 120), tasks 1-120.
 
 ## RQ3: does the guarantee survive noisy or shifted cues?
 - Same reliability in calibration and test: success is 0.85 in every condition, as it must be, and coverage follows the target from 0.70 to 0.95 within 0.01.
@@ -131,6 +142,7 @@ belongs to the letter score: on 213 tasks it is 0.732 against 0.418 with that sc
   is 0.752 on those and 0.705 on the rest. The difference (0.047, standard error 0.062) is within noise, but new instructions may be harder.
 - The baselines use 60 tasks, so only large differences are visible there. The ablations have not been run.
 - Tasks 1-60 were used to design D15 and D16. Quote tasks 61-213 for claims about those. The letter-score results for cues were looked at after all tasks were open.
-- Intervals for unsafe executions are still somewhat too narrow, because the event is rare (D8).
+- Intervals for the unsafe rate (UR) are still too narrow, because the event is rare (D8). For the paired difference `ca_late` - text only they cover about 80%
+  instead of 95%. A UR interval that barely excludes zero is inconclusive, and one that includes zero does not show that cues are safe.
 - The labels contain some errors (D11).
 - Mobile Manipulation and Tabletop are implemented and tested but have not been run on a real model.

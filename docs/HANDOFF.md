@@ -19,7 +19,7 @@ Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D15 and D16 matt
 ```bash
 git clone -b ca-introplan https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-python -m pytest -q            # expect: 49 passed
+python -m pytest -q            # expect: 50 passed
 scripts/make_reports.sh        # rebuilds results/ from stored outputs; git diff should show no changed numbers
 ```
 To run the local model as well:

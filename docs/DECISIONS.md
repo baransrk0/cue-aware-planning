@@ -41,9 +41,10 @@ do not include variation from re-running the LLM (temperature 0).
 each of 1000 replicates draws the tasks with replacement, splits the *distinct* tasks 2/3 : 1/3 (copies of a task stay on one side), recalibrates,
 tests, and averages over 20 such splits. All runs of a table share the draws and splits, so differences stay paired. Uncalibrated rows keep the plain bootstrap.
 - Included: which tasks were sampled, and the threshold. Still left out: re-running the LLM.
-- Checked on 60-task studies drawn from the stored tasks: 98-100% coverage for help rates and their differences (39-89% before; 98% is ideal there,
-  because the studies overlap). The unsafe rate is a
-  rare event and stays between 84% and 100%, so read its intervals as slightly too narrow.
+- Checked on 60-task studies drawn from the stored tasks: 97-100% coverage for help rates and their differences (39-89% before; 98% is ideal there,
+  because the studies overlap).
+- The unsafe rate (UR) is a rare event and is covered less well: 85-100% for single planners, and only 76-88% for the paired difference `ca_late` -
+  text only with the Yes/No score (the tester measured 78% and 84% at 80% reliability). A UR interval that barely excludes zero is therefore inconclusive.
 - Estimates are unchanged. They need not lie in the middle of the interval, because a resample contains fewer distinct tasks.
 - Success is held near the target by calibration, so its interval is narrow and is no evidence for a planner.
 
@@ -99,7 +100,8 @@ Fixed before opening any result on tasks 61-213 (`confirm.jsonl`, `rest.jsonl`),
 - Help rate of `ca_late` minus `ca_introplan` for cues of 80% reliability, on tasks 61-120.
 
 *D16, corrected 2026-12-24 with the intervals of D8.* `ca_late` minus text only is supported on tasks 61-213: -0.448 [-0.521, -0.271] at 100% and
--0.189 [-0.466, -0.060] at 80% reliability. `ca_late` minus `ca_introplan` at 80% is not supported any more: -0.147 [-0.613, +0.316].
+-0.189 [-0.466, -0.060] at 80% reliability. The second depends on the text-only score, which was fixed as Yes/No: with the letter score it is
+-0.216 [-0.448, +0.003], with the combined score -0.153 [-0.382, -0.006]. `ca_late` minus `ca_introplan` at 80% is not supported any more: -0.147 [-0.613, +0.316].
 The reason given above for `ca_late`, that calibration had to ask about 99% of requests, holds for the Yes/No score only. With the letter score
 the same planner on the same tasks 1-60 has a help rate of 0.548 [0.342, 0.819].
 
