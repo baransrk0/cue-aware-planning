@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 D=results/qwen3-4b
-python -m caintro report --input $D/run.jsonl --out $D/all_methods_60                                   # tasks 1-60, every planner
+COT=$D/cot.jsonl; [ -f $COT ] || COT=                                                                    # chain-of-thought baselines, once they are run
+python -m caintro report --input $D/run.jsonl $COT --out $D/all_methods_60                              # tasks 1-60, every planner
 python -m caintro report --input $D/confirm.jsonl --out $D/fresh_60                                     # tasks 61-120
 python -m caintro report --input $D/run.jsonl $D/confirm.jsonl --out $D/pooled_120                      # tasks 1-120
 python -m caintro report --input $D/confirm.jsonl $D/rest.jsonl --methods introplan --out $D/fresh_153  # tasks 61-213
@@ -16,3 +17,7 @@ for c in r1.0 r0.8 contra; do
 done
 for c in r0.8 contra; do PYTHONPATH=. python scripts/compare_prompt_cue.py $c --tasks 61-213 > $D/prompt_cue/${c}_tasks_61_213.txt; done
 PYTHONPATH=. python scripts/compare_prompt_cue.py r1.0 --tasks 1-60 > $D/prompt_cue/r1.0_tasks_1_60.txt
+# Decision D18: chain-of-thought baselines and ablations, as far as they are run
+if [ -f $D/cot.jsonl ] || [ -f $D/safety.jsonl ] || [ -f $D/ablations.jsonl ]; then
+  PYTHONPATH=. python scripts/ablations.py > $D/ablations.txt
+fi

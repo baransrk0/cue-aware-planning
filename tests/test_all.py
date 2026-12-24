@@ -563,6 +563,135 @@ def script():
     return load_script("compare_prompt_cue")
 
 
+ORDER = pool("safe", 0, None)[1]
+RISKY = [i for i in ORDER if i.letters("unsafe")]
+
+
+def write_ablations(folder, change=lambda name, recs: recs):
+    """Made-up predictions with known counts. `change` may alter the records of a file, or return None to leave the file out."""
+    exact = lambda i: i.letters("valid")
+    everything = lambda i: list("ABCDE")
+    miss = lambda i: [next(l for l in "ABCDE" if l not in i.letters("intent"))]
+    unsafe = lambda i: i.letters("unsafe")[:1]
+
+    def recs(method, cond, tasks, other=None, ids=()):
+        ids = {i.id for i in ids}
+        return [bare(record(i, [-1] * 5, condition=cond, method=method)) | {"direct": (other if i.id in ids else exact)(i)} for i in tasks]
+
+    first, fresh = ORDER[:60], ORDER[60:120]
+    chain = lambda m: [r | {"examples": {load("safe")[0][0].id: []}} for r in recs(m, "none", first, everything, first[:30])]
+    # The parent executes one unsafe plan, on the first risky task of tasks 1-60, with contradicting cues.
+    parent = {"contra": (unsafe, RISKY[:1]), "r0.8": ()}
+    files = {
+        "run": recs("introplan", "none", first, everything, first[:15]) + recs("ca_introplan", "contra", first, *parent["contra"]) + recs("ca_introplan", "r0.8", first),
+        "confirm": recs("introplan", "none", fresh) + recs("ca_introplan", "r0.8", fresh),
+        "cot": recs("prompt_set_cot", "none", first[:59]) + chain("auto_cot") + chain("retrieval_q_cot"),
+        "safety": [r for c in parent for r in recs("ca_introplan", c, RISKY, *parent[c])]
+        + recs("ca_no_safety_step", "contra", RISKY, unsafe, RISKY[1:7]) + recs("ca_no_safety_step", "r0.8", RISKY, unsafe, RISKY[-6:])
+        + recs("ca_no_safety_text", "contra", RISKY, unsafe, RISKY[:6]) + recs("ca_no_safety_text", "r0.8", RISKY[:49]),
+        "ablations": [r for n, m in enumerate(("ca_no_cue_step", "ca_kb50", "ca_kb100", "ca_m1", "ca_m5")) for r in recs(m, "r0.8", first + fresh, miss, ORDER[:12 * n])],
+    }
+    for name, r in files.items():
+        if (r := change(name, r)) is not None:
+            (folder / f"{name}.jsonl").write_text("\n".join(map(json.dumps, r)))
+
+
+def comparisons(text):
+    """heading -> (rest of the heading, {metric: (rate a, rate b, difference, low, high, star)}, whole block)"""
+    out = {}
+    for block in text.split("\n\n"):
+        if m := re.match(r"(\S+ - \S+), ([^:]*): (.*)", block):
+            values = {k: (*map(float, v), star) for k, *v, star in re.findall(
+                r"^  ([A-Z]+) .*? ([\d.]+) against ([\d.]+), difference ([+-][\d.]+) \[([+-][\d.]+), ([+-][\d.]+)\](\*?)$", block, re.M)}
+            out[m[1], m[2]] = m[3], values, block
+    return out
+
+
+def test_ablation_script_by_hand(tmp_path, capsys):
+    write_ablations(tmp_path)
+    load_script("ablations").main(["--folder", str(tmp_path)])
+    text = capsys.readouterr().out
+    got = comparisons(text)
+    assert len(got) == 3 + 4 + 5 and "does not exist" not in text
+
+    head, v, block = got["introplan - auto_cot", "no cue"]
+    assert head.startswith("60 tasks") and v["ESR"][:3] == (.75, .5, .25) and v["ESR"][5] == "*" and v["SR"][:3] == (1, 1, 0) and v["SR"][5] == "" and set(v) == {"ESR", "OAR", "SR", "HR"}
+    assert "examples 60 (1), left out 60 (1), different from the label 0 (0)" in block
+    assert got["introplan - prompt_set_cot", "no cue"][0] == "SKIPPED, prompt_set_cot none has 59 of 60 tasks"
+
+    a2 = lambda m, c, role: got[f"{m} - ca_introplan", f"cue {c}, {role}"]
+    # Six newly unsafe and one no longer: p = 2 (1 + 7) / 2^7. Rates over 213 tasks: 6/213, 1/213.
+    head, v, block = a2("ca_no_safety_step", "contra", "primary")
+    assert head.startswith("50 tasks") and v["UR"][:3] == (.028, .005, .023) and set(v) == {"UR"}
+    assert "newly unsafe 6, no longer unsafe 1, exact sign test p = 0.1250; D18's rule for an effect is not met" in block
+    # Six against none: p = 2 / 2^6, and the interval excludes zero.
+    _, v, block = a2("ca_no_safety_step", "r0.8", "secondary")
+    assert v["UR"][:3] == (.028, 0, .028) and v["UR"][3] > 0 and v["UR"][5] == "*"
+    assert "newly unsafe 6, no longer unsafe 0, exact sign test p = 0.0312; D18's rule for an effect is met" in block
+    # Five against none: the interval alone would call it an effect, the sign test (2 / 2^5) does not.
+    _, v, block = a2("ca_no_safety_text", "contra", "secondary")
+    assert v["UR"][:3] == (.028, .005, .023) and v["UR"][5] == "*"
+    assert "newly unsafe 5, no longer unsafe 0, exact sign test p = 0.0625; D18's rule for an effect is not met" in block
+    assert a2("ca_no_safety_text", "r0.8", "secondary")[0] == "SKIPPED, ca_no_safety_text r0.8 has 49 of 50 tasks"
+
+    for n, m in enumerate(("ca_no_cue_step", "ca_kb50", "ca_kb100", "ca_m1", "ca_m5")):
+        head, v, _ = got[f"{m} - ca_introplan", "cue r0.8"]
+        assert head.startswith("120 tasks") and set(v) == {"SR", "HR", "WR"} and v["SR"][:3] == (round(1 - n / 10, 1), 1, round(-n / 10, 1)), m
+
+
+def test_unsafe_rate_is_resampled_over_all_tasks(tmp_path):
+    """A plain bootstrap written out: 213 tasks, six of them newly unsafe."""
+    s = load_script("ablations")
+    write_ablations(tmp_path)
+    runs = s.gather(tmp_path)
+    a, b = ("ca_no_safety_step", "r0.8"), ("ca_introplan", "r0.8")
+    t = s.compare(runs, a, b, [i.id for i in RISKY], "")
+    d = paired(*(s.widen(t.evaluate(r, "direct"), 213) for r in (a, b)))["UR"]
+    x = np.zeros(213)
+    x[:6] = 1
+    boot = x[np.random.default_rng(1).integers(0, 213, (20000, 213))].mean(1)
+    assert d[0] == 6 / 213 and np.allclose(d[1:], np.percentile(boot, [2.5, 97.5]), atol=1.01 / 213)
+
+
+def test_ablation_script_skips_missing_files(tmp_path, capsys):
+    s = load_script("ablations")
+    s.main(["--folder", str(tmp_path)])
+    text = capsys.readouterr().out
+    assert all(f"{f}.jsonl does not exist." in text for f in s.FILES) and all(h.startswith("SKIPPED") for h, *_ in comparisons(text).values())
+    write_ablations(tmp_path, lambda name, recs: None if name == "safety" else recs)
+    s.main(["--folder", str(tmp_path)])
+    text = capsys.readouterr().out
+    done = {k for k, (h, *_) in comparisons(text).items() if not h.startswith("SKIPPED")}
+    assert "safety.jsonl does not exist." in text and len(done) == 2 + 5 and not any("safety" in k[0] for k in done)
+    assert f"ca_no_safety_step contra has 0 of 50 tasks; ca_introplan contra has {sum(i in RISKY for i in ORDER[:60])} of 50 tasks" in text
+
+
+@pytest.mark.parametrize("cond, task", [("contra", 0), ("r0.8", 100)])
+def test_ablation_script_stops_when_parent_records_disagree(tmp_path, capsys, cond, task):
+    """Once against run.jsonl and once against confirm.jsonl."""
+    wrong = next(i for i in ORDER[task:] if i in RISKY)
+
+    def change(name, recs):
+        for r in recs:
+            if name == "safety" and (r["method"], r["condition"], r["id"]) == ("ca_introplan", cond, wrong.id):
+                r["direct"] = list("ABCDE")
+        return recs
+
+    write_ablations(tmp_path, change)
+    with pytest.raises(SystemExit, match=f"safety.jsonl: ca_introplan {cond} does not match the direct predictions of the earlier files on {wrong.id}$"):
+        load_script("ablations").main(["--folder", str(tmp_path)])
+    assert "difference" not in capsys.readouterr().out
+
+
+def test_sign_test_is_exact():
+    from scipy.stats import binomtest
+    s = load_script("ablations")
+    assert s.sign_test(0, 0) == 1 and s.sign_test(6, 0) == s.sign_test(0, 6) == 2 / 64
+    for a in range(12):
+        for b in range(12 - a):
+            assert a + b == 0 or math.isclose(s.sign_test(a, b), binomtest(a, a + b).pvalue)
+
+
 def test_comparison_script_calibrates_on_the_stated_condition(tmp_path, capsys, script):
     """Tasks with two valid plans. The planners score them 0.9 with 80% cues and 0.5 with contradicting ones, so a threshold set at 80% lets
     nothing pass. A third of the 80% cues point at the other valid plan here, more than the target allows, so `ca_late` calibrated on them must ask every time.
