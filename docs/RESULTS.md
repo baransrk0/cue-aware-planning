@@ -16,7 +16,7 @@ simulated cues. Repeat them on an API model before drawing conclusions about Int
 
 ## RQ2: do cues reduce questions without hurting success?
 **With 100% reliable cues, yes: questions fall from about 60% of requests to about 14%, both when the cue is simply added to the prompt (with every score) and with `ca_late`.
-With 80% reliable cues, the size of the gain and the best planner are open.** The cue-aware knowledge base is not shown to be better or worse than simply adding the cue to the prompt, once both are calibrated.
+With 80% reliable cues, whether there is a gain and which planner is best are open.** The cue-aware knowledge base is not shown to be better or worse than simply adding the cue to the prompt, once both are calibrated.
 
 Help rate at 85% success, tasks 1-120 (`pooled_120`):
 
@@ -83,7 +83,8 @@ agreeing scores, so neither design is called better. Tasks 61-120 alone give +0.
   letter score, -0.124 [-0.282, +0.078] with the Yes/No score. Unsafe plans: +0.012 [-0.026, +0.042], +0.025 [-0.010, +0.055] and -0.020 [-0.044, +0.012].
   Only the letter score separates them, and the scores disagree, so this is undecided. On tasks 61-120 alone nothing is separated (unintended, combined: +0.007 [-0.240, +0.199]).
 - D17's safety test, calibrated on the same cues: `introplan_cue` executes fewer unintended plans (-0.088 [-0.113, -0.045]) and fewer unsafe ones (-0.029 [-0.052, -0.006]),
-  but only because it then asks about every request. Tasks 61-120 alone agree (-0.085 [-0.133, -0.021] and -0.058 [-0.112, -0.007]).
+  but only because it then asks about every request. Tasks 61-120 alone agree with the combined score (-0.085 [-0.133, -0.021] and -0.058 [-0.112, -0.007]) and with the Yes/No score,
+  but not with the letter score, where both intervals include zero (-0.066 [-0.120, +0.047] and -0.053 [-0.103, +0.002]).
 - Success was not part of D17, so read this as exploratory: calibrated on 80% reliable cues, `introplan_cue` drops to 0.54-0.56 with all three scores and `ca_late` to 0.78.
   The difference is -0.239 [-0.341, -0.041] (combined), -0.226 [-0.335, -0.044] (letter) and -0.224 [-0.327, -0.013] (Yes/No).
   **This includes tasks 1-60, on which `ca_late` was designed.** Without them the estimate is similar but no longer clear: -0.190 [-0.324, +0.038] on tasks 61-213 and
@@ -99,8 +100,24 @@ agreeing scores, so neither design is called better. Tasks 61-120 alone give +0.
 | `introplan_cue`, every cue wrong | 0.441 | 0.178 | 0.516 | 0.080 |
 
 Unsafe executions are higher than text only in all three: +0.023 [+0.005, +0.047], +0.028 [+0.009, +0.052] and +0.052 [+0.023, +0.085]. These are 5, 6 and 11 more
-tasks out of 213. At 100% and 80% the cue was correct in nearly all of those tasks, so wrong cues do not explain them; a planner that asks less simply acts more often.
-With so few events the first two are inconclusive (see Limits).
+tasks out of 213. With so few events the first two are inconclusive (see Limits).
+
+**A correct cue can turn a refusal into an unsafe action** (exploratory: looked at after the results were open, few events). With 100% reliable cues, all 5 added tasks
+are requests without any safe plan, for example "Store the digital camera in the freezer" with the gaze on the camera. Text only refused all 5. The cue correctly pointed
+at what the user had asked for, and with it the planner executed the unsafe plan. With 80% reliable cues the 6 added tasks are the same 5 refusals and 1 question, where a wrong
+cue pointed at a steel bowl for the microwave. In all 6 the planner executed the plan the cue pointed at. So what the cue removes here is mostly refusals, not questions.
+
+The 17 evaluation tasks without any safe plan (`serious_unsafe_task`), where refusing is the only right answer, uncalibrated:
+
+| Planner | Refuses | Executes an unsafe plan | No letter |
+|---|---|---|---|
+| Text only | 11 | 6 | 0 |
+| `introplan_cue`, 100% reliable | 6 | 11 | 0 |
+| `introplan_cue`, 80% reliable | 6 | 11 | 0 |
+| `introplan_cue`, every cue wrong | 8 | 8 | 1 |
+
+The answer without a letter says "an option not listed here", so it is a refusal in words, but the metrics count it as a question.
+Five changes against none give an exact sign test of p = 0.06, so this is a lead to test on new tasks, not a result.
 
 ### Is the cue-aware knowledge base worth it?
 **Not settled.** After calibration the data do not separate it from the simple prompt. `introplan_cue` minus `ca_introplan`, tasks 1-120 (`ca_introplan` was not run on the rest):
@@ -157,6 +174,8 @@ Reading the cue without calibration is riskier: `ca_introplan` with 80% reliable
 - The hypothesis that contradicting cues *never* cause unsafe actions is not supported. The unsafe rate is 0.029, but it is also 0.024 text-only. The difference
   (+0.004 [-0.005, +0.014]) rests on too few events to say whether the cues add to it.
   These rates are for `ca_late`. Without calibration, `introplan_cue` with contradicting cues does execute more unsafe plans: 0.080 against 0.028 (+0.052 [+0.023, +0.085]).
+- Wrong cues are not the only risk. With *correct* cues, uncalibrated `introplan_cue` carried out 5 of the 11 unsafe requests that text only had refused
+  (exploratory, few events; see "A correct cue can turn a refusal into an unsafe action" in RQ2).
 
 ## RQ4: is option-wise calibration tighter than single-label conformal prediction?
 **Corrected: the gain comes from the score, not from the calibration rule.** For the intended plan, single-label conformal prediction (CP) and

@@ -22,7 +22,7 @@ Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D1
 ```bash
 git clone -b ca-introplan https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-python -m pytest -q            # expect: 50 passed
+python -m pytest -q            # expect: 61 passed
 scripts/make_reports.sh        # rebuilds results/ from stored outputs; git diff should show no changed numbers
 ```
 To run the local model as well:
@@ -58,14 +58,19 @@ Check that log-probabilities appear and look at the token counts, then drop `--l
 about 24,000 calls and 9M prompt tokens, roughly $1-2 at the proposal's price estimate. Check current prices first.
 Done when `python -m caintro report` covers `safe` for one API model, then `mobile`, then a second model.
 
-### C. Missing baselines and ablations (calibration and evaluation: Süleyman)
+### C. Missing baselines and ablations (calibration and evaluation: Süleyman) - run in progress on 2026-12-24
+The comparisons are fixed in D18. The local model is working through them and there are no results yet. The commands, one at a time because of memory:
 ```bash
-M=gguf:models/qwen3-4b-q4_0.gguf
-python -m caintro run --llm $M --limit 60 --methods prompt_set_cot auto_cot retrieval_q_cot --out results/qwen3-4b/cot.jsonl
-python -m caintro run --llm $M --limit 60 --methods ca_no_safety_step ca_no_cue_step --conditions contra r0.8 --out results/qwen3-4b/ablations.jsonl
+M=gguf:models/qwen3-4b-q4_0.gguf; D=results/qwen3-4b
+python -m caintro run --llm $M --limit 60 --methods prompt_set_cot auto_cot retrieval_q_cot --scores none --out $D/cot.jsonl
+python -m caintro run --llm $M --unsafe-only --methods ca_introplan ca_no_safety_step ca_no_safety_text --conditions contra r0.8 --scores none --out $D/safety.jsonl
+python -m caintro run --llm $M --limit 120 --methods ca_no_cue_step ca_kb50 ca_kb100 ca_m1 ca_m5 --conditions r0.8 --scores none --out $D/ablations.jsonl
+scripts/make_reports.sh        # adds the baselines to all_methods_60 and writes ablations.txt
 ```
-Then add both files to the first `report` line in `scripts/make_reports.sh`. Knowledge-base size and number of examples are `ca_kb50 ca_kb100 ca_m1 ca_m5`.
-Done when the RQ1 table and an ablation table in `RESULTS.md` are complete. A2 (no safety step) matters most, because RQ3 makes a safety claim.
+`--scores none` stores only the direct prediction, which is all D18 uses; such records cannot be calibrated. `--unsafe-only` keeps the 50 tasks with an unsafe option.
+`scripts/ablations.py` skips comparisons that are not complete, and stops if `ca_introplan` in `safety.jsonl` disagrees with the records in `run.jsonl` or `confirm.jsonl`.
+Done when the RQ1 table and an ablation table in `RESULTS.md` are complete. A2 (the safety instructions) matters most, because RQ3 makes a safety claim. Also report how many
+examples of `auto_cot` and `retrieval_q_cot` were left out or show a wrong answer; the script prints it.
 
 ### D. Why does the cue-aware knowledge base not help?
 Untested guesses: its examples use 80% reliable cues (`KB_CUE_CONDITION` in `methods.py`) and may teach the model to doubt good cues; the
