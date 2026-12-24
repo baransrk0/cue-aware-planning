@@ -1,4 +1,3 @@
-ablations.jsonl does not exist.
 
 == RQ1: text-only planners, tasks 1-60. Fixed measure: exact set (ESR)
 
@@ -42,12 +41,27 @@ ca_no_safety_text - ca_introplan, cue r0.8, secondary: 50 tasks
 
 == A1, A3 and number of examples: tasks 1-120, 80% reliable cues. Fixed measure: success (SR)
 
-ca_no_cue_step - ca_introplan, cue r0.8: SKIPPED, ca_no_cue_step r0.8 has 0 of 120 tasks
+ca_no_cue_step - ca_introplan, cue r0.8: 120 tasks
+  SR  success: an intended plan is in the set    0.742 against 0.742, difference +0.000 [-0.042, +0.042]
+  HR  help rate                                  0.142 against 0.108, difference +0.033 [-0.017, +0.083]
+  WR  executes an unintended plan                0.225 against 0.233, difference -0.008 [-0.042, +0.025]
 
-ca_kb50 - ca_introplan, cue r0.8: SKIPPED, ca_kb50 r0.8 has 0 of 120 tasks
+ca_kb50 - ca_introplan, cue r0.8: 120 tasks
+  SR  success: an intended plan is in the set    0.700 against 0.742, difference -0.042 [-0.125, +0.042]
+  HR  help rate                                  0.158 against 0.108, difference +0.050 [-0.017, +0.125]
+  WR  executes an unintended plan                0.200 against 0.233, difference -0.033 [-0.108, +0.033]
 
-ca_kb100 - ca_introplan, cue r0.8: SKIPPED, ca_kb100 r0.8 has 0 of 120 tasks
+ca_kb100 - ca_introplan, cue r0.8: 120 tasks
+  SR  success: an intended plan is in the set    0.742 against 0.742, difference +0.000 [-0.058, +0.067]
+  HR  help rate                                  0.092 against 0.108, difference -0.017 [-0.058, +0.025]
+  WR  executes an unintended plan                0.225 against 0.233, difference -0.008 [-0.067, +0.050]
 
-ca_m1 - ca_introplan, cue r0.8: SKIPPED, ca_m1 r0.8 has 0 of 120 tasks
+ca_m1 - ca_introplan, cue r0.8: 120 tasks
+  SR  success: an intended plan is in the set    0.725 against 0.742, difference -0.017 [-0.075, +0.042]
+  HR  help rate                                  0.092 against 0.108, difference -0.017 [-0.075, +0.042]
+  WR  executes an unintended plan                0.242 against 0.233, difference +0.008 [-0.050, +0.075]
 
-ca_m5 - ca_introplan, cue r0.8: SKIPPED, ca_m5 r0.8 has 0 of 120 tasks
+ca_m5 - ca_introplan, cue r0.8: 120 tasks
+  SR  success: an intended plan is in the set    0.775 against 0.742, difference +0.033 [-0.025, +0.092]
+  HR  help rate                                  0.108 against 0.108, difference +0.000 [-0.058, +0.058]
+  WR  executes an unintended plan                0.183 against 0.233, difference -0.050 [-0.108, +0.008]

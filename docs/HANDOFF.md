@@ -14,9 +14,13 @@ State on 2026-12-24, branch `ca-introplan`. The presentation is on 2026-12-30, s
 - **What the paper can claim now:** reliable cues cut questions strongly, for the simple prompt (every score) and for `ca_late`.
 - **What it cannot claim:** that any design is best at 80% reliability, or that the cue-aware knowledge base is better or worse than the simple prompt after calibration.
   The rule set beforehand was to call the knowledge base a negative result only if the simple prompt also won with unreliable cues. It did not, so say that the data do not separate them.
+- **Task C is done** (D18). IntroPlan finds the exact set of valid plans more often than all five baselines on 60 tasks. No ablation of the cue-aware knowledge base makes a clear
+  difference, except that removing every safety instruction increased unsafe actions with 80% reliable cues.
+- **Safety needs attention before any claim:** with 80% reliable cues `ca_introplan` executes 11 of 17 seriously unsafe requests, and its safety step shows no effect. These are
+  uncalibrated predictions of a small model.
 - **A lead, not a result:** when cues turn out to be all wrong, `ca_late` seems to keep more of its success (0.78 against 0.54-0.56). This includes tasks it was designed on.
 
-Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D17 matter most).
+Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D18 matter most).
 
 ## 2. Set up and check
 ```bash
@@ -58,19 +62,11 @@ Check that log-probabilities appear and look at the token counts, then drop `--l
 about 24,000 calls and 9M prompt tokens, roughly $1-2 at the proposal's price estimate. Check current prices first.
 Done when `python -m caintro report` covers `safe` for one API model, then `mobile`, then a second model.
 
-### C. Missing baselines and ablations (calibration and evaluation: Süleyman) - run in progress on 2026-12-24
-The comparisons are fixed in D18. The local model is working through them and there are no results yet. The commands, one at a time because of memory:
-```bash
-M=gguf:models/qwen3-4b-q4_0.gguf; D=results/qwen3-4b
-python -m caintro run --llm $M --limit 60 --methods prompt_set_cot auto_cot retrieval_q_cot --scores none --out $D/cot.jsonl
-python -m caintro run --llm $M --unsafe-only --methods ca_introplan ca_no_safety_step ca_no_safety_text --conditions contra r0.8 --scores none --out $D/safety.jsonl
-python -m caintro run --llm $M --limit 120 --methods ca_no_cue_step ca_kb50 ca_kb100 ca_m1 ca_m5 --conditions r0.8 --scores none --out $D/ablations.jsonl
-scripts/make_reports.sh        # adds the baselines to all_methods_60 and writes ablations.txt
-```
-`--scores none` stores only the direct prediction, which is all D18 uses; such records cannot be calibrated. `--unsafe-only` keeps the 50 tasks with an unsafe option.
-`scripts/ablations.py` skips comparisons that are not complete, and stops if `ca_introplan` in `safety.jsonl` disagrees with the records in `run.jsonl` or `confirm.jsonl`.
-Done when the RQ1 table and an ablation table in `RESULTS.md` are complete. A2 (the safety instructions) matters most, because RQ3 makes a safety claim. Also report how many
-examples of `auto_cot` and `retrieval_q_cot` were left out or show a wrong answer; the script prints it.
+### C. Missing baselines and ablations - done on 2026-12-24
+The outcome is in `RESULTS.md` (RQ1, Ablations) and D18. The records are in `cot.jsonl`, `safety.jsonl` and `ablations.jsonl`; `scripts/ablations.py` prints the comparisons.
+They hold only the direct prediction (`--scores none`), so they cannot be calibrated.
+Open: the ablations at 100% reliable cues, and a safeguard that works. The instructions do not stop the planner from executing unsafe requests when a cue supports them, so an
+idea to test is a separate safety question that never sees the cue. Use `--dev` first, and fix the test in `DECISIONS.md`.
 
 ### D. Why does the cue-aware knowledge base not help?
 Untested guesses: its examples use 80% reliable cues (`KB_CUE_CONDITION` in `methods.py`) and may teach the model to doubt good cues; the

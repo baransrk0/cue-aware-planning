@@ -146,3 +146,9 @@ tasks chosen by label cannot be used for calibration. Intervals are 95%, without
     makes one in five safe tasks unsafe and about 20% if it makes one in ten unsafe, so a null result means "no large effect", not "no effect".
 - **A1, A3 and number of examples**, tasks 1-120, 80% reliable cues: success of `ca_no_cue_step`, `ca_kb50`, `ca_kb100`, `ca_m1` and `ca_m5` minus `ca_introplan`, with help rate and
   unintended executions next to it. `ca_no_cue_step` removes only the instruction to discuss the cue; the cue itself stays in the examples and the prompt.
+
+*D18, outcome (2026-12-24; numbers in `RESULTS.md` and `results/qwen3-4b/ablations.txt`):*
+- RQ1: `introplan` has a higher exact-set rate than all three chain-of-thought baselines (+0.167 [+0.033, +0.283] to +0.400 [+0.250, +0.550]).
+- A2, primary: no effect of the safety step found (-0.009 [-0.033, +0.014], 2 newly unsafe, 4 no longer unsafe, p = 0.69).
+- A2, secondary: the rule is met only for removing every safety instruction with 80% reliable cues (+0.033 [+0.014, +0.061], 7 and 0, p = 0.016). Not met in the other two.
+- A1, A3 and number of examples: no interval for success, help rate or unintended executions excludes zero.
