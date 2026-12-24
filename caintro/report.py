@@ -57,16 +57,17 @@ def _save(fig, path):
 def fig_cues(t: Table, target: float, path: Path) -> bool:
     lines = [(LATE, "CA-IntroPlan, cue as weighted evidence", BLUE, -.12), ("ca_introplan", "CA-IntroPlan, Yes/No score", ORANGE, 0),
              ("introplan_cue", "IntroPlan + cue in prompt, Yes/No score", AQUA, .12)]
-    lines = [(m, n, c, d) for m, n, c, d in lines if sum((m, k) in t.runs for k in ORDER) > 1]
+    rule = lambda m: "crc_late" if m == LATE else "crc_intent"
+    lines = [(m, n, c, d) for m, n, c, d in lines if sum(t.has((m, k), rule(m)) for k in ORDER) > 1]
     if not lines:
         return False
     fig, ax = _axes("Help rate by cue reliability", "", f"help rate at {target:.0%} target success", (6.4, 4.4))
     for m, name, color, dx in lines:
-        pts = [(i, summary(t.evaluate((m, c), "crc_late" if m == LATE else "crc_intent", target))["HR"]) for i, c in enumerate(ORDER) if (m, c) in t.runs]
+        pts = [(i, summary(t.evaluate((m, c), rule(m), target))["HR"]) for i, c in enumerate(ORDER) if t.has((m, c), rule(m))]
         x = np.array([p[0] for p in pts]) + dx
         y = np.array([p[1] for p in pts])
         ax.errorbar(x, y[:, 0], np.maximum([y[:, 0] - y[:, 1], y[:, 2] - y[:, 0]], 0), fmt="o", ms=7, lw=2, color=color, label=name)
-    if ("introplan", "none") in t.runs:
+    if t.has(("introplan", "none"), "crc_intent"):
         v = summary(t.evaluate(("introplan", "none"), "crc_intent", target))["HR"][0]
         ax.axhline(v, color=MUTED, lw=1.2, ls=(0, (4, 3)), label="IntroPlan, text only, Yes/No score")
     ax.set_xticks(range(len(ORDER)), [NAMES[c] for c in ORDER])
@@ -102,29 +103,34 @@ def shift(ev, method, calibrator, conds) -> list[str]:
 
 
 def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
-    md, has = [f"## {bench} ({t.n} tasks)\n"], lambda *r: r in t.runs
+    md, has, ok = [f"## {bench} ({t.n} tasks)\n"], lambda *r: r in t.runs, t.has
     if t.dropped:
         md += ["Left out because unfinished: " + ", ".join(f"{m} {c} ({n} tasks)" for (m, c), n in t.dropped.items()) + ".\n"]
+    if bare := [r for r in t.runs if r[0] != LATE and not ok(r, "crc_fused")]:
+        md += ["Stored without all scores, so calibrated rows are left out: " + ", ".join(f"{m} {c}" for m, c in bare) + ".\n"]
     ev = lambda run, cal, **k: t.evaluate(run, cal, target, **k)
 
     rows, tallies = [], {}
     for m, cals in [("prompt_set", ["direct"]), ("prompt_set_cot", ["direct"]), ("retrieval_q_cot", ["direct"]), ("auto_cot", ["direct"]),
                     ("knowno", ["cp"]), ("introplan", ["direct", "cp", "crc_intent", "crc_fused"])]:
         for c in cals:
-            if has(m, "none"):
+            if ok((m, "none"), c):
                 tallies[m, c] = ev((m, "none"), c)
                 rows.append((f"{m} / {c}", summary(tallies[m, c])))
     base = next((r for r in [("introplan", "none"), ("knowno", "none")] if r in t.runs), None)
     if base:
-        rows += [(c, summary(ev(base, c))) for c in ("always_ask", "never_ask")]
+        rows += [(c, summary(ev(base, c))) for c in ("always_ask", "never_ask") if ok(base, c)]
     if rows:
         md += ["### E1 (RQ1): text-only planners\n", markdown(rows, MAIN), ""]
     if ("introplan", "direct") in tallies and len(tallies) > 3:
         d = [(f"introplan/{a} - {m}/{c}", paired(tallies["introplan", a], tallies[m, c]))
-             for (m, c) in tallies if m != "introplan" for a in (["cp"] if c == "cp" else ["direct"])]
+             for (m, c) in tallies if m != "introplan" for a in (["cp"] if c == "cp" else ["direct"]) if ("introplan", a) in tallies]
         if ("knowno", "cp") in tallies:
             d.append(("introplan/direct - knowno/cp", paired(tallies["introplan", "direct"], tallies["knowno", "cp"])))
         md += [_diff_table(d, ["SR", "HR", "ESR", "OAR", "UR"]), ""]
+    for m in ("retrieval_q_cot", "auto_cot"):  # their examples show the model's own answers
+        if has(m, "none"):
+            md += [f"`{m}`, counted over all requests (distinct examples): " + ", ".join(f"{k} {a} ({b})" for k, (a, b) in t.example_counts((m, "none")).items()) + ".\n"]
 
     conds = [c for c in ORDER if has("ca_introplan", c)]
     if conds:
@@ -136,29 +142,31 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
         md += ["### E2 (RQ2): cue reliability, calibrated and tested on the same reliability\n",
                "The order of the planners depends on the score, so each score has its own table.\n"]
         for cal, title in SCORES.items():
-            T = {r: ev(r, cal) for r in runs}
-            md += [f"{title} (`{cal}`):\n", markdown([(name(*r), summary(T[r])) for r in runs], CUE, "Planner, cue"), "",
-                   _diff_table([(f"{name(*x)} - {name(*y)}", paired(T[x], T[y])) for x, y in pairs], ["SR", "HR", "confirm", "OAR", "WR", "UR"]), ""]
+            T = {r: ev(r, cal) for r in runs if ok(r, cal)}
+            if T:
+                md += [f"{title} (`{cal}`):\n", markdown([(name(*r), summary(T[r])) for r in T], CUE, "Planner, cue"), "",
+                       _diff_table([(f"{name(*x)} - {name(*y)}", paired(T[x], T[y])) for x, y in pairs if x in T and y in T], ["SR", "HR", "confirm", "OAR", "WR", "UR"]), ""]
+        conds = [c for c in conds if ok(("ca_introplan", c), "crc_intent")]
         if len(conds) > 1:
             md += [f"### E3 (RQ3), cue in the reasoning: calibrate on one reliability (row), test on another (column); target {target:.0%}\n",
                    *shift(ev, "ca_introplan", "crc_intent", conds)]
 
-    if has(LATE, "none"):
+    if ok((LATE, "none"), "crc_late"):
         T = {c: ev((LATE, c), "crc_late") for c in ORDER}
-        scores = [k for k in SCORES if k != "direct"]
+        scores = [k for k in SCORES if k != "direct" and ok(("introplan", "none"), k)]
         text = {k: ev(("introplan", "none"), k) for k in scores}
         md += ["### Cue as weighted evidence (`crc_late`, decision D16)\n",
                "The planner reasons over text only. The cue is added afterwards, weighted by its known reliability.\n",
                markdown([(f"introplan (text only, `{k}`)", summary(text[k])) for k in scores] + [(f"{LATE}, {NAMES[c]}", summary(T[c])) for c in ORDER], CUE, "Planner, cue"), "",
                _diff_table([(f"{LATE} {NAMES[c]} - introplan text only (`{k}`)", paired(T[c], text[k])) for k in scores for c in ORDER[1:]]
                            + [(f"{LATE} - ca_introplan (`{k}`), {NAMES[c]}", paired(T[c], ev(("ca_introplan", c), k)))
-                              for k in scores for c in ORDER if has("ca_introplan", c)],
+                              for k in scores for c in ORDER if ok(("ca_introplan", c), k)],
                            ["SR", "HR", "confirm", "OAR", "WR", "UR"]), "",
                "Reliability shift, calibrated on the row and tested on the column:\n", *shift(ev, LATE, "crc_late", ORDER)]
         if fig_cues(t, target, out / f"{bench}_cues.png"):
             md += [f"![Help rate by cue reliability]({bench}_cues.png)\n"]
 
-    e4 = [r for r in [("introplan", "none"), ("ca_introplan", "r0.8"), ("ca_introplan", "none")] if r in t.runs]
+    e4 = [r for r in [("introplan", "none"), ("ca_introplan", "r0.8"), ("ca_introplan", "none")] if ok(r, "crc_fused")]
     if e4:
         md += ["### E4 (RQ4): score and calibration target, separated\n",
                "All rows use the same reasoning, but the scores come from different questions: one letter question, or one Yes/No question per plan. "
@@ -171,7 +179,7 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
                  ("target, letter score", "crc_valid_letter", "cp"), ("target, Yes/No score", "crc_valid", "crc_intent"),
                  ("score, intended plan", "crc_fused", "cp"), ("power set", "powerset", "cp")]
         for run in e4[:2]:
-            cals = [c for c in names if c != "powerset" or all("powerset" in r for r in t.runs[run])]
+            cals = [c for c in names if ok(run, c)]
             T = {c: ev(run, c) for c in cals}
             md += [f"{run[0]}, {NAMES[run[1]]}:\n", markdown([(names[c], summary(T[c])) for c in cals], ["SR", "miss", "ESR", "NCR", "HR", "size"], "Target, score"), "",
                    _diff_table([(f"{what}: {a} - {b}", paired(T[a], T[b])) for what, a, b in pairs if a in T], ["SR", "miss", "ESR", "NCR", "HR", "size"]), ""]
@@ -187,10 +195,11 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
     for c in ORDER:
         mine = [m for m in abl if has(m, c)]
         if mine and has("ca_introplan", c):
-            ref = {k: ev(("ca_introplan", c), k) for k in ("crc_intent", "direct")}
             md += [f"### Ablations at {NAMES[c]}\n"]
-            for k in ref:
-                md += [f"`{k}`:\n", _diff_table([(f"{m} - ca_introplan", paired(ev((m, c), k), ref[k])) for m in mine], ["SR", "HR", "ESRc", "WR", "UR"]), ""]
+            for k in ("crc_intent", "direct"):
+                if ok(("ca_introplan", c), k) and (rows := [m for m in mine if ok((m, c), k)]):
+                    ref = ev(("ca_introplan", c), k)
+                    md += [f"`{k}`:\n", _diff_table([(f"{m} - ca_introplan", paired(ev((m, c), k), ref)) for m in rows], ["SR", "HR", "ESRc", "WR", "UR"]), ""]
 
     use = {}
     for (m, c), recs in t.runs.items():

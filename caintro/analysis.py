@@ -17,18 +17,23 @@ from .metrics import METRICS, RESPLITS, Labels, Tally, paired, resamples, summar
 RULES = {"cp": ("letter", "cp"), "crc_intent": ("option", "any"), "crc_fused": ("fused", "any"), "crc_valid": ("option", "fraction"),
          "crc_valid_letter": ("letter", "fraction"), "powerset": ("powerset", "cp"), "crc_late": ("late", "any")}
 CALIBRATORS = ("direct", *RULES)
+# calibrator -> the scores it reads. Records made with `--scores none` hold only the direct prediction.
+NEEDS = {"direct": (), "always_ask": (), "never_ask": ("letter",)} | {
+    c: {"fused": ("option", "letter"), "late": ("option",)}.get(kind, (kind,)) for c, (kind, _) in RULES.items()}
 LATE = "ca_late"  # text-only introspection, cue added afterwards as weighted evidence (decision D16)
 SPLITS = 500  # splitting costs no LLM calls, and 10 splits leave visible noise in the success rate
 
 
 def read(*paths: str | Path, methods: list[str] | None = None) -> dict:
-    """(benchmark, method, condition) -> {instance id: record}"""
-    out: dict = defaultdict(dict)
+    """(benchmark, method, condition) -> {instance id: record}. A later record replaces an earlier one, unless only the earlier one has scores."""
+    out, scored = defaultdict(dict), lambda r: "letter" in r or "option" in r
     for path in paths:
         for line in Path(path).read_text().splitlines():
             r = json.loads(line)
             if methods is None or r["method"] in methods:
-                out[r["benchmark"], r["method"], r["condition"]][r["id"]] = r
+                run = out[r["benchmark"], r["method"], r["condition"]]
+                if r["id"] not in run or scored(r) or not scored(run[r["id"]]):
+                    run[r["id"]] = r
     return dict(out)
 
 
@@ -62,7 +67,7 @@ class Table:
         if len(seeds) != 1:
             raise ValueError(f"records mix seeds {sorted(seeds)}; options are shuffled per seed")
         seed = seeds.pop()
-        insts = {i.id: i for part in reversed(load(benchmark, seed)) for i in part}
+        self.every = insts = {i.id: i for part in reversed(load(benchmark, seed)) for i in part}
         common = set.intersection(*(set(v) for v in mine.values()))
         self.ids = [i for i in insts if i in common]
         self.insts = [insts[i] for i in self.ids]
@@ -76,6 +81,22 @@ class Table:
                                            "cue_valid": cue_valid(i, q)}
                                       for r, i, q in zip(self.runs["introplan", "none"], self.insts, cues)]
 
+    def has(self, run, calibrator: str = "direct") -> bool:
+        """Whether every record of the run holds what this calibrator reads."""
+        return run in self.runs and all(k in r for k in NEEDS[calibrator] for r in self.runs[run])
+
+    def _raw(self, run, kind: str) -> list:
+        if missing := sum(kind not in r for r in self.runs[run]):
+            raise ValueError(f"{' '.join(run)}: {missing} of {self.n} records have no {kind!r} score, so they cannot be calibrated with it")
+        return [r[kind] for r in self.runs[run]]
+
+    def example_counts(self, run) -> dict[str, tuple[int, int]]:
+        """Zero-shot examples show the model's own answer: name -> (times over all tasks, distinct knowledge-base tasks)."""
+        used = [(k, v) for r in self.runs[run] for k, v in r["examples"].items()]
+        out = {"examples": used, "left out": [(k, v) for k, v in used if not v],
+               "different from the label": [(k, v) for k, v in used if v and v != self.every[k].letters("valid")]}
+        return {name: (len(x), len({k for k, _ in x})) for name, x in out.items()}
+
     def labels(self, run) -> Labels:
         get = lambda a: np.array([_hot(i.letters(a)) for i in self.insts])
         recs = self.runs[run]
@@ -86,14 +107,14 @@ class Table:
     def scores(self, run, kind: str) -> np.ndarray:
         """letter: softmax over letters. option / plain: P(Yes). fused: log-odds of Yes plus letter log-probability."""
         if kind == "fused":
-            yes, letter = (np.array([[r[k][l] for l in LETTERS] for r in self.runs[run]]) for k in ("option", "letter"))
+            yes, letter = (np.array([[x[l] for l in LETTERS] for x in self._raw(run, k)]) for k in ("option", "letter"))
             return yes - np.log(np.maximum(-np.expm1(yes), 1e-12)) + letter
-        raw = np.array([[r[kind][l] for l in LETTERS] for r in self.runs[run]])
+        raw = np.array([[x[l] for l in LETTERS] for x in self._raw(run, kind)])
         return softmax_t(raw) if kind == "letter" else np.exp(raw)
 
     def late_scores(self, run, assumed: str) -> np.ndarray:
         """Posterior over plans: P(complies and is safe | words) times the cue's likelihood ratio, normalised."""
-        z = np.array([[r["option"][l] for l in LETTERS] for r in self.runs[run]])
+        z = np.array([[x[l] for l in LETTERS] for x in self._raw(run, "option")])
         z = z + cue_weight(assumed) * self.labels(run).supports
         z = np.exp(z - z.max(1, keepdims=True))
         return z / z.sum(1, keepdims=True)
@@ -155,7 +176,7 @@ class Table:
 
     def _powerset(self, run, cal_run):
         """(score of the true set, dummy labels, threshold -> union of the sets that reach it)"""
-        rows, cal_rows = ([[(set(s), np.exp(p)) for s, p in r["powerset"]] for r in self.runs[x]] for x in (run, cal_run))
+        rows, cal_rows = ([[(set(s), np.exp(p)) for s, p in sets] for sets in self._raw(x, "powerset")] for x in (run, cal_run))
         truth = np.array([[next((p for s, p in row if s == set(i.letters("valid"))), 0.0)] for row, i in zip(cal_rows, self.insts)])
         return truth, np.ones_like(truth), lambda th: np.array([_hot(set().union(*(s for s, p in row if p >= th - 1e-12))) for row in rows])
 

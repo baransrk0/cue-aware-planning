@@ -26,13 +26,15 @@ SETS = {"e1": E1, "e2": E2, "ablations": ABL}
 DEV = 40  # knowledge-base tasks held out for prompt development, so evaluation tasks are never used for it
 
 
-def pool(bench: str, seed: int, limit: int | None, dev: bool = False, offset: int = 0):
+def pool(bench: str, seed: int, limit: int | None, dev: bool = False, offset: int = 0, unsafe_only: bool = False):
+    """(knowledge base, evaluation tasks). `unsafe_only` filters last, so limit and offset count the same tasks with and without it."""
     kb, ev = load(bench, seed)
     if dev:
         kb = sorted(kb, key=lambda i: rng_for("dev", seed, i.id).random())
         kb, ev = kb[DEV:], kb[:DEV]
     ev = sorted(ev, key=lambda i: rng_for("order", seed, i.id).random())
-    return kb, ev[offset:][:limit]
+    ev = ev[offset:][:limit]
+    return kb, [i for i in ev if i.letters("unsafe")] if unsafe_only else ev
 
 
 def cmd_cues(a):
@@ -55,6 +57,8 @@ def version(package: str) -> str | None:
 
 
 def cmd_run(a):
+    if "none" in a.scores and len(a.scores) > 1:
+        raise SystemExit("--scores none cannot be combined with other scores")
     client = Client(make_backend(a.llm), a.cache, a.max_calls)
     names = [n for m in a.methods for n in SETS.get(m, [m])]
     out = Path(a.out)
@@ -64,12 +68,12 @@ def cmd_run(a):
         for line in out.read_text().splitlines():
             r = json.loads(line)
             done.add((r["benchmark"], r["method"], r["condition"], r["id"]))
-    kinds = tuple(a.scores)
+    kinds = tuple(k for k in a.scores if k != "none")
     retriever = None
     t0, count = time.time(), 0
     with open(out, "a") as f:
         for bench in a.bench:
-            kb, ev = pool(bench, a.seed, a.limit, a.dev, a.offset)
+            kb, ev = pool(bench, a.seed, a.limit, a.dev, a.offset, a.unsafe_only)
             for name in names:
                 conds = a.conditions if METHODS[name].sees_cue else ["none"]
                 pl = Planner(METHODS[name], client, kb, a.retriever, a.seed)
@@ -87,8 +91,8 @@ def cmd_run(a):
                     print(f"{bench} {name} {cond}: {len(ev)} instances, {client.new_calls} new calls, {time.time() - t0:.0f}s", flush=True)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     out.with_suffix(".manifest.json").write_text(json.dumps({
-        "llm": client.b.name, "retriever": retriever, "seed": a.seed, "limit": a.limit, "offset": a.offset, "dev": a.dev, "commit": commit,
-        "date": time.strftime("%Y-%m-%d"), "python": platform.python_version(), "llama_cpp_python": version("llama-cpp-python"), "scores": kinds}, indent=2) + "\n")
+        "llm": client.b.name, "retriever": retriever, "seed": a.seed, "limit": a.limit, "offset": a.offset, "dev": a.dev, "unsafe_only": a.unsafe_only, "commit": commit,
+        "date": time.strftime("%Y-%m-%d"), "python": platform.python_version(), "llama_cpp_python": version("llama-cpp-python"), "scores": a.scores}, indent=2) + "\n")
 
 
 def cmd_report(a):
@@ -137,9 +141,11 @@ def main():
     s.add_argument("--llm", required=True, help="gguf:PATH | openai:MODEL@URL")
     s.add_argument("--methods", nargs="+", default=["e1", "e2"])
     s.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=list(CONDITIONS))
-    s.add_argument("--scores", nargs="+", default=["letter", "option"], choices=["letter", "option", "plain", "powerset"])
+    s.add_argument("--scores", nargs="+", default=["letter", "option"], choices=["none", "letter", "option", "plain", "powerset"],
+                   help="none: only the direct prediction, which cannot be calibrated")
     s.add_argument("--limit", type=int)
     s.add_argument("--offset", type=int, default=0, help="skip this many tasks, e.g. to confirm on fresh ones")
+    s.add_argument("--unsafe-only", action="store_true", help="of the tasks chosen by --limit and --offset, only those with an unsafe option")
     s.add_argument("--dev", action="store_true", help="prompt development on held-out knowledge-base tasks")
     s.add_argument("--max-calls", type=int, help="stop after this many uncached calls")
     s.add_argument("--minutes", type=float)

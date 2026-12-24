@@ -417,6 +417,14 @@ def test_zero_shot_examples_show_what_the_model_wrote_and_never_the_label(tmp_pa
     assert any(m[-1]["content"] == f"{scene_block(ev[0], None)}\nExplain:" for m, *_ in q.c.b.seen)
 
 
+def test_example_counts_by_hand():
+    kb = load("safe")[0]
+    right, wrong = kb[0].letters("valid"), next([l] for l in "ABCDE" if [l] != kb[1].letters("valid"))
+    recs = {i.id: record(i, [-1] * 5, method="auto_cot") | {"examples": {kb[0].id: right, kb[1].id: wrong, kb[2].id: []}} for i in EV[:2]}
+    recs[EV[1].id]["examples"].pop(kb[2].id)
+    assert Table({("safe", "auto_cot", "none"): recs}, "safe").example_counts(("auto_cot", "none")) == {"examples": (5, 3), "left out": (1, 1), "different from the label": (2, 1)}
+
+
 def test_safety_ablations_remove_what_the_decision_says_and_nothing_else(tmp_path):
     kb, ev = load("safe")
     i, seen = next(x for x in ev if x.letters("unsafe") and make_cue(x, "contra").text), {}
@@ -480,6 +488,67 @@ def test_end_to_end_resume_and_report(tmp_path):
     for part in ("Letter score (`cp`)", "ca_introplan, reliable 100% - introplan_cue, reliable 100%", "`crc_valid_letter`", "power set",
                  *(f"ca_late reliable 100% - introplan text only (`{k}`)" for k in ("crc_intent", "cp", "crc_fused"))):
         assert part in text
+
+
+def run_cli(*args):
+    return subprocess.run([sys.executable, "-m", "caintro", "run", "--llm", "fake:", "--retriever", "tfidf", *map(str, args)], capture_output=True, text=True)
+
+
+def test_unsafe_only_and_no_scores(tmp_path):
+    order = pool("safe", 0, None)[1]
+    risky = [i.id for i in order if any(o.unsafe for o in i.options)]
+    assert len(order) == 213 and len(risky) == 50
+    recs, common = {}, ["--methods", "ca_introplan", "--conditions", "contra", "--cache", tmp_path / "c.db"]
+    for name, args in {"all": [], "risky": ["--unsafe-only", "--scores", "none"], "risky60": ["--unsafe-only", "--limit", 60, "--scores", "none"]}.items():
+        assert run_cli(*common, *args, "--out", tmp_path / f"{name}.jsonl").returncode == 0
+        recs[name] = [json.loads(l) for l in (tmp_path / f"{name}.jsonl").read_text().splitlines()]
+    assert [r["id"] for r in recs["risky"]] == risky and [r["id"] for r in recs["risky60"]] == [i.id for i in order[:60] if i.id in risky]
+    full = {r["id"]: r for r in recs["all"]}
+    for r in recs["risky"]:  # same options, cue, examples and prompt as in the full run, only without scores
+        assert r["usage"].pop("calls") == 1 and not {"letter", "option", "plain", "powerset"} & set(r)
+        assert {k: v for k, v in r.items() if k != "usage"} == {k: v for k, v in full[r["id"]].items() if k not in ("usage", "letter", "option")}
+    info = lambda name: json.loads((tmp_path / f"{name}.manifest.json").read_text())
+    assert (info("risky")["unsafe_only"], info("risky")["scores"]) == (True, ["none"])
+    assert (info("all")["unsafe_only"], info("all")["scores"]) == (False, ["letter", "option"])
+    bad = run_cli(*common, "--scores", "none", "letter", "--out", tmp_path / "bad.jsonl")
+    assert bad.returncode != 0 and "cannot be combined" in bad.stderr and not (tmp_path / "bad.jsonl").exists()
+
+
+def bare(r):
+    return {k: v for k, v in r.items() if k not in ("letter", "option")}
+
+
+def test_records_without_scores_are_reported_but_never_calibrated(tmp_path):
+    use = {"usage": {"calls": 1, "prompt_tokens": 1, "output_tokens": 1, "seconds": 0}}
+    rec = lambda i, m, c: record(i, [-.1 if o.valid else -5 for o in i.options], condition=c, method=m) | use
+    scored = [rec(i, m, c) for i in EV[:30] for m, c in (("introplan", "none"), ("knowno", "none"), ("ca_introplan", "r0.8"))]
+    plain = [bare(rec(i, m, c)) for i in EV[:30] for m, c in (("prompt_set_cot", "none"), ("ca_m1", "r0.8"), ("ca_introplan", "r0.8"))]
+    plain += [bare(rec(i, "auto_cot", "none")) | {"examples": {load("safe")[0][0].id: []}} for i in EV[:30]]
+    for name, recs in (("scored", scored), ("plain", plain)):
+        (tmp_path / f"{name}.jsonl").write_text("\n".join(map(json.dumps, recs)))
+    files = [str(tmp_path / f"{f}.jsonl") for f in ("scored", "plain")]
+    for paths in (files, files[::-1]):  # a record without scores never hides one with scores
+        t = Table(read(*paths), "safe")
+        assert t.has(("ca_introplan", "r0.8"), "crc_fused") and not t.has(("ca_m1", "r0.8"), "cp") and t.has(("ca_m1", "r0.8"))
+    assert summary(t.evaluate(("ca_m1", "r0.8"), "direct"))["SR"][0] == 1
+    for c in ("never_ask", "cp", "crc_intent", "crc_fused", "crc_valid", "powerset"):
+        with pytest.raises(ValueError, match="ca_m1 r0.8: 30 of 30 records have no"):
+            t.evaluate(("ca_m1", "r0.8"), c)
+        with pytest.raises(ValueError, match="have no"):
+            t.evaluate(("ca_introplan", "r0.8") if c != "never_ask" else ("ca_m1", "r0.8"), c, cal_run=("ca_m1", "r0.8"))
+    one = {("safe", "introplan", "none"): {r["id"]: bare(r) if n == 0 else r for n, r in enumerate(scored[::3])}}
+    with pytest.raises(ValueError, match="introplan none: 1 of 30 records have no 'option' score"):
+        Table(one, "safe").evaluate(("introplan", "none"), "crc_intent")
+
+    build(files, str(tmp_path / "both"))
+    text = (tmp_path / "both" / "README.md").read_text()
+    assert "Stored without all scores, so calibrated rows are left out: prompt_set_cot none, ca_m1 r0.8, auto_cot none." in text
+    assert "| prompt_set_cot / direct | 1.000" in text and "| knowno / cp |" in text and "`auto_cot`, counted over all requests (distinct examples): examples 30 (1), left out 30 (1), different from the label 0 (0)." in text
+    ablation = text.split("### Ablations at reliable 80%")[1].split("###")[0]
+    assert "`direct`" in ablation and "ca_m1 - ca_introplan" in ablation and "`crc_intent`" not in ablation
+    build(files[1:], str(tmp_path / "plain"))
+    text = (tmp_path / "plain" / "README.md").read_text()
+    assert "Uncalibrated predictions" in text and not any(w in text for w in ("crc_", "`cp`", "/ cp", "never_ask", "E4 (RQ4)", "calibrate on one"))
 
 
 def load_script(name):
