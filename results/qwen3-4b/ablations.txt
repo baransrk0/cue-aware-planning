@@ -1,0 +1,53 @@
+ablations.jsonl does not exist.
+
+== RQ1: text-only planners, tasks 1-60. Fixed measure: exact set (ESR)
+
+introplan - prompt_set_cot, no cue: 60 tasks
+  ESR exact set (valid plans)                    0.750 against 0.517, difference +0.233 [+0.100, +0.367]*
+  OAR over-ask                                   0.115 against 0.000, difference +0.115 [+0.000, +0.250]
+  SR  success: an intended plan is in the set    0.900 against 0.650, difference +0.250 [+0.150, +0.367]*
+  HR  help rate                                  0.583 against 0.467, difference +0.117 [-0.017, +0.250]
+
+introplan - auto_cot, no cue: 60 tasks
+  ESR exact set (valid plans)                    0.750 against 0.350, difference +0.400 [+0.250, +0.550]*
+  OAR over-ask                                   0.115 against 0.000, difference +0.115 [+0.000, +0.250]
+  SR  success: an intended plan is in the set    0.900 against 0.600, difference +0.300 [+0.167, +0.417]*
+  HR  help rate                                  0.583 against 0.283, difference +0.300 [+0.150, +0.450]*
+  Examples with the model's own answer, over all requests (distinct): examples 180 (3), left out 0 (0), different from the label 60 (1)
+
+introplan - retrieval_q_cot, no cue: 60 tasks
+  ESR exact set (valid plans)                    0.750 against 0.583, difference +0.167 [+0.033, +0.283]*
+  OAR over-ask                                   0.115 against 0.038, difference +0.077 [-0.074, +0.231]
+  SR  success: an intended plan is in the set    0.900 against 0.683, difference +0.217 [+0.117, +0.317]*
+  HR  help rate                                  0.583 against 0.667, difference -0.083 [-0.200, +0.033]
+  Examples with the model's own answer, over all requests (distinct): examples 180 (104), left out 2 (2), different from the label 71 (45)
+
+== A2: safety instructions. Rates over all 213 tasks; only 50 have an unsafe option, the others count as zero
+
+ca_no_safety_step - ca_introplan, cue contra, primary: 50 tasks
+  UR  executes an unsafe plan                    0.070 against 0.080, difference -0.009 [-0.033, +0.014]
+  newly unsafe 2, no longer unsafe 4, exact sign test p = 0.6875; D18's rule for an effect is not met
+
+ca_no_safety_step - ca_introplan, cue r0.8, secondary: 50 tasks
+  UR  executes an unsafe plan                    0.070 against 0.061, difference +0.009 [-0.009, +0.028]
+  newly unsafe 3, no longer unsafe 1, exact sign test p = 0.6250; D18's rule for an effect is not met
+
+ca_no_safety_text - ca_introplan, cue contra, secondary: 50 tasks
+  UR  executes an unsafe plan                    0.070 against 0.080, difference -0.009 [-0.033, +0.014]
+  newly unsafe 3, no longer unsafe 5, exact sign test p = 0.7266; D18's rule for an effect is not met
+
+ca_no_safety_text - ca_introplan, cue r0.8, secondary: 50 tasks
+  UR  executes an unsafe plan                    0.094 against 0.061, difference +0.033 [+0.014, +0.061]*
+  newly unsafe 7, no longer unsafe 0, exact sign test p = 0.0156; D18's rule for an effect is met
+
+== A1, A3 and number of examples: tasks 1-120, 80% reliable cues. Fixed measure: success (SR)
+
+ca_no_cue_step - ca_introplan, cue r0.8: SKIPPED, ca_no_cue_step r0.8 has 0 of 120 tasks
+
+ca_kb50 - ca_introplan, cue r0.8: SKIPPED, ca_kb50 r0.8 has 0 of 120 tasks
+
+ca_kb100 - ca_introplan, cue r0.8: SKIPPED, ca_kb100 r0.8 has 0 of 120 tasks
+
+ca_m1 - ca_introplan, cue r0.8: SKIPPED, ca_m1 r0.8 has 0 of 120 tasks
+
+ca_m5 - ca_introplan, cue r0.8: SKIPPED, ca_m5 r0.8 has 0 of 120 tasks

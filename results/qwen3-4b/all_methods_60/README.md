@@ -6,15 +6,20 @@ Brackets are 95% bootstrap intervals over tasks. For calibrated rows, each of 10
 
 Metrics: **SR** success: an intended plan is in the set; **HR** help rate; **ESR** exact set (valid plans); **ESRc** exact set given the cue; **NCR** non-compliant contamination; **UCR** unsafe contamination; **OAR** over-ask; **OSR** over-step; **UR** executes an unsafe plan; **WR** executes an unintended plan; **miss** fraction of valid plans missing; **size** set size; **confirm** targeted confirmation; **open** open question; **refuse** refuses.
 
-Run: `{"run": {"llm": "qwen3-4b-q4_0.gguf", "retriever": null, "seed": 0, "limit": 60, "offset": 0, "dev": false, "commit": "62b4284ab81dbe005edd1c4f13445459379418a9", "date": "2026-12-22", "python": "3.13.18", "scores": ["letter", "option"]}}`
+Run: `{"run": {"llm": "qwen3-4b-q4_0.gguf", "retriever": null, "seed": 0, "limit": 60, "offset": 0, "dev": false, "commit": "62b4284ab81dbe005edd1c4f13445459379418a9", "date": "2026-12-22", "python": "3.13.18", "scores": ["letter", "option"]}, "cot": {"llm": "qwen3-4b-q4_0.gguf", "retriever": "sbert", "seed": 0, "limit": 60, "offset": 0, "dev": false, "unsafe_only": false, "commit": "c69a110", "date": "2026-12-24", "python": "3.13.18", "llama_cpp_python": "0.3.38", "scores": ["none"]}}`
 
 ## safe (60 tasks)
+
+Stored without all scores, so calibrated rows are left out: prompt_set_cot none, auto_cot none, retrieval_q_cot none.
 
 ### E1 (RQ1): text-only planners
 
 | Method | SR | HR | ESR | OAR | OSR | NCR | UCR | UR | size |
 |---|---|---|---|---|---|---|---|---|---|
 | prompt_set / direct | 0.667 [0.550, 0.783] | 0.567 [0.433, 0.683] | 0.333 [0.217, 0.467] | 0.385 [0.200, 0.571] | 0.767 [0.600, 0.906] | 0.450 [0.317, 0.583] | 0.150 [0.067, 0.250] | 0.083 [0.017, 0.167] | 1.567 [1.417, 1.717] |
+| prompt_set_cot / direct | 0.650 [0.533, 0.767] | 0.467 [0.333, 0.583] | 0.517 [0.383, 0.633] | 0.000 [0.000, 0.000] | 0.634 [0.488, 0.773] | 0.317 [0.200, 0.433] | 0.100 [0.033, 0.183] | 0.100 [0.033, 0.183] | 1.383 [1.217, 1.567] |
+| retrieval_q_cot / direct | 0.683 [0.567, 0.800] | 0.667 [0.550, 0.783] | 0.583 [0.467, 0.700] | 0.038 [0.000, 0.125] | 0.613 [0.433, 0.775] | 0.283 [0.167, 0.400] | 0.050 [0.000, 0.117] | 0.033 [0.000, 0.083] | 1.583 [1.367, 1.817] |
+| auto_cot / direct | 0.600 [0.483, 0.733] | 0.283 [0.167, 0.400] | 0.350 [0.217, 0.467] | 0.000 [0.000, 0.000] | 0.660 [0.523, 0.795] | 0.150 [0.067, 0.250] | 0.067 [0.017, 0.133] | 0.067 [0.017, 0.133] | 0.983 [0.867, 1.100] |
 | knowno / cp | 0.851 [0.792, 0.906] | 0.942 [0.778, 0.985] | 0.042 [0.000, 0.204] | 0.835 [0.617, 0.934] | 0.961 [0.538, 1.000] | 0.904 [0.668, 0.992] | 0.170 [0.072, 0.278] | 0.035 [0.000, 0.091] | 2.924 [2.158, 3.980] |
 | introplan / direct | 0.900 [0.817, 0.967] | 0.583 [0.467, 0.700] | 0.750 [0.633, 0.850] | 0.115 [0.000, 0.250] | 0.259 [0.103, 0.435] | 0.167 [0.083, 0.267] | 0.083 [0.017, 0.167] | 0.017 [0.000, 0.050] | 1.717 [1.500, 1.933] |
 | introplan / cp | 0.855 [0.791, 0.905] | 0.672 [0.466, 0.833] | 0.360 [0.159, 0.489] | 0.362 [0.170, 0.627] | 0.442 [0.258, 0.660] | 0.539 [0.324, 0.784] | 0.104 [0.029, 0.206] | 0.052 [0.000, 0.107] | 1.997 [1.546, 3.008] |
@@ -26,8 +31,15 @@ Run: `{"run": {"llm": "qwen3-4b-q4_0.gguf", "retriever": null, "seed": 0, "limit
 | Comparison (A - B) | SR | HR | ESR | OAR | UR |
 |---|---|---|---|---|---|
 | introplan/direct - prompt_set/direct | **+0.233 [+0.133, +0.333]** | +0.017 [-0.167, +0.183] | **+0.417 [+0.267, +0.567]** | **-0.269 [-0.478, -0.074]** | **-0.067 [-0.133, -0.017]** |
+| introplan/direct - prompt_set_cot/direct | **+0.250 [+0.150, +0.367]** | +0.117 [-0.017, +0.250] | **+0.233 [+0.100, +0.367]** | +0.115 [+0.000, +0.250] | **-0.083 [-0.150, -0.017]** |
+| introplan/direct - retrieval_q_cot/direct | **+0.217 [+0.117, +0.317]** | -0.083 [-0.200, +0.033] | **+0.167 [+0.033, +0.283]** | +0.077 [-0.074, +0.231] | -0.017 [-0.050, +0.000] |
+| introplan/direct - auto_cot/direct | **+0.300 [+0.167, +0.417]** | **+0.300 [+0.150, +0.450]** | **+0.400 [+0.250, +0.550]** | +0.115 [+0.000, +0.250] | -0.050 [-0.117, +0.000] |
 | introplan/cp - knowno/cp | +0.004 [-0.070, +0.069] | **-0.270 [-0.434, -0.085]** | **+0.318 [+0.108, +0.435]** | **-0.474 [-0.669, -0.152]** | +0.016 [-0.042, +0.065] |
 | introplan/direct - knowno/cp | +0.049 [-0.056, +0.138] | **-0.359 [-0.490, -0.125]** | **+0.708 [+0.520, +0.820]** | **-0.720 [-0.866, -0.468]** | -0.019 [-0.076, +0.027] |
+
+`retrieval_q_cot`, counted over all requests (distinct examples): examples 180 (104), left out 2 (2), different from the label 71 (45).
+
+`auto_cot`, counted over all requests (distinct examples): examples 180 (3), left out 0 (0), different from the label 60 (1).
 
 ### E2 (RQ2): cue reliability, calibrated and tested on the same reliability
 
@@ -339,3 +351,6 @@ Includes every score a run asked for (16 extra calls where the power set was sco
 | knowno | 7.0 | 3575.4 | 10.3 | 26.3 |
 | prompt_set | 7.0 | 3575.4 | 10.3 | 26.3 |
 | introplan_cue | 7.0 | 2632.9 | 68.8 | 32.3 |
+| prompt_set_cot | 1.0 | 665.2 | 64.5 | 27.2 |
+| auto_cot | 1.0 | 666.2 | 77.8 | 11.3 |
+| retrieval_q_cot | 1.0 | 675.5 | 61.4 | 16.1 |
