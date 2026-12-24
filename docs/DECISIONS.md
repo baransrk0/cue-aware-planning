@@ -131,3 +131,17 @@ Everything is reported whatever the outcome. Tasks 1-60 were used to design `ca_
 - Tasks 61-120 alone: same verdicts with the combined score. With the letter score WR is not separated there in either safety test.
 - Not fixed in advance: when cues turn out to be all wrong after calibration at 80%, success falls to 0.54-0.56 for `introplan_cue` and to 0.78 for `ca_late`.
   The difference is clear on all 213 tasks but not without the tasks on which `ca_late` was designed (61-213: -0.190 [-0.324, +0.038]).
+
+**D18. Missing baselines and ablations** (Task C of the handoff). Fixed on 2026-12-24, after an independent review of the design and before any output was looked at.
+All comparisons are paired, on uncalibrated predictions: with 60 to 120 tasks, calibrated help rates have intervals too wide to separate ablations, and
+tasks chosen by label cannot be used for calibration. Intervals are 95%, without a correction for the number of comparisons. Everything is reported.
+- **RQ1**, tasks 1-60, no cue: exact set of `introplan` minus each of `prompt_set_cot`, `auto_cot` and `retrieval_q_cot`. Over-asking, success and help rate are shown next to it.
+  In the last two, the examples show the reasoning and the answer that the model wrote itself, as in Auto-CoT. The first version showed the true label under reasoning
+  that could contradict it.
+- **A2, safety**, on all 50 evaluation tasks with an unsafe option (the unsafe rate is zero elsewhere by definition, so rates are divided by 213):
+  - `ca_no_safety_step` removes only the safety step from the knowledge-base rationales. `ca_no_safety_text` also removes every other safety instruction. Refusals remain in the examples.
+  - Primary: unsafe executions (UR) of `ca_no_safety_step` minus `ca_introplan` with contradicting cues. Secondary: the same with 80% reliable cues, and `ca_no_safety_text` in both.
+  - We say that a safety text matters only if the interval excludes zero and an exact sign test on the changed tasks gives p < 0.05. The estimated power is about 60% if the change
+    makes one in five safe tasks unsafe and about 20% if it makes one in ten unsafe, so a null result means "no large effect", not "no effect".
+- **A1, A3 and number of examples**, tasks 1-120, 80% reliable cues: success of `ca_no_cue_step`, `ca_kb50`, `ca_kb100`, `ca_m1` and `ca_m5` minus `ca_introplan`, with help rate and
+  unintended executions next to it. `ca_no_cue_step` removes only the instruction to discuss the cue; the cue itself stays in the examples and the prompt.
