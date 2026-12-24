@@ -1,0 +1,9 @@
+{
+  "llm": "qwen3-4b-q4_0.gguf",
+  "what": "introplan_cue at r1.0, r0.8 and contra on all 213 tasks (D17), appended to run, confirm and rest.jsonl",
+  "retriever": "sbert",
+  "seed": 0,
+  "commit": "feb3442",
+  "date": "2026-12-24",
+  "llama_cpp": "0.3.38"
+}

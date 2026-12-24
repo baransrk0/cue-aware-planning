@@ -8,3 +8,10 @@ python -m caintro report --input $D/confirm.jsonl --out $D/fresh_60             
 python -m caintro report --input $D/run.jsonl $D/confirm.jsonl --out $D/pooled_120                      # tasks 1-120
 python -m caintro report --input $D/confirm.jsonl $D/rest.jsonl --methods introplan --out $D/fresh_153  # tasks 61-213
 python -m caintro report --input $D/run.jsonl $D/confirm.jsonl $D/rest.jsonl --methods introplan --out $D/all_213
+# Decision D17: the cue in the prompt against weighted evidence and the cue-aware knowledge base
+mkdir -p $D/prompt_cue
+for c in r1.0 r0.8 contra; do
+  PYTHONPATH=. python scripts/compare_prompt_cue.py $c > $D/prompt_cue/$c.txt
+  PYTHONPATH=. python scripts/compare_prompt_cue.py $c --tasks 61-120 > $D/prompt_cue/${c}_tasks_61_120.txt
+done
+PYTHONPATH=. python scripts/compare_prompt_cue.py r0.8 --tasks 61-213 > $D/prompt_cue/r0.8_tasks_61_213.txt

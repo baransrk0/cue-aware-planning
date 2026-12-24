@@ -12,7 +12,7 @@ Status: ✅ done and tested, 🔶 done on a small local model only, ⬜ open.
 | 5 | Cue-aware knowledge base and CA-IntroPlan | RQ2 | `test_calibration_and_test_prompts_are_built_alike_and_hide_labels` | ✅ |
 | 6 | Calibration: single-label CP, option-wise CRC, power set | RQ3, RQ4 | `test_crc_matches_definition`, `test_guarantees_hold_in_simulation` | ✅ |
 | 7 | Decision rule, metrics, paired bootstrap | all | `test_metric_definitions`, `test_decision_agrees_with_metrics` | ✅ |
-| 8 | E1-E4 and ablations on a free local model | all | `scripts/make_reports.sh` rebuilds `results/` | 🔶 E2-E4 mostly done; chain-of-thought baselines, `introplan_cue` with unreliable cues and ablations open (see `HANDOFF.md`) |
+| 8 | E1-E4 and ablations on a free local model | all | `scripts/make_reports.sh` rebuilds `results/` | 🔶 E2-E4 done on Safe Mobile; chain-of-thought baselines and ablations open (see `HANDOFF.md`) |
 | 9 | E1-E4 on gpt-4.1-nano or gpt-4o-mini, plus a second model, on all tasks | all | same command with `--llm openai:...` | ⬜ needs a key |
 | 10 | PyBullet demonstration (optional) | video | | ⬜ |
 

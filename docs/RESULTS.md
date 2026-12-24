@@ -15,7 +15,8 @@ Three scores can rank the plans: the **Yes/No** score of the proposal (`crc_inte
 simulated cues. Repeat them on an API model before drawing conclusions about IntroPlan itself.
 
 ## RQ2: do cues reduce questions without hurting success?
-**With 100% reliable cues, yes. With 80% reliable cues, the size of the gain and the best planner are open.**
+**With 100% reliable cues, yes: questions fall from about 60% of requests to about 14%, with every score and with the cue used in two different ways.
+With 80% reliable cues, the size of the gain and the best planner are open.** The cue-aware knowledge base shows no advantage over simply adding the cue to the prompt.
 
 Help rate at 85% success, tasks 1-120 (`pooled_120`):
 
@@ -44,26 +45,71 @@ Whether `ca_late` asks less than text only at 80% reliability depends on the sco
 
 All six estimates favour `ca_late`, but only the comparison with the Yes/No score is clear on both sets of tasks. With 100% reliable cues all six exclude zero.
 
-### Cue-aware knowledge base against the cue in the prompt, 100% reliable cues
-59 shared tasks, `PYTHONPATH=. python scripts/compare_prompt_cue.py r1.0`. `introplan_cue` only adds the cue to IntroPlan's prompt.
-The uncalibrated predictions depend on no score and no threshold, so they come first:
+### Adding the cue to the prompt (`introplan_cue`): the outcome of D17
+`introplan_cue` only adds the cue to IntroPlan's prompt. All 213 tasks; every number is in `prompt_cue/*.txt`. Cues drawn at 80% were right 79% of the time.
 
-| Uncalibrated | Success | Help rate | Unintended plan executed |
+Help rate at 85% success, calibrated and tested on the same reliability:
+
+| Planner | Score | 100% reliable cue | 80% reliable cue |
 |---|---|---|---|
-| `introplan_cue` | 0.932 | 0.034 | 0.068 |
-| `ca_introplan` | 0.847 | 0.153 | 0.119 |
-| Difference | +0.085 [+0.017, +0.169] | -0.119 [-0.203, -0.051] | -0.051 [-0.119, +0.000] |
+| IntroPlan, text only | Yes/No | 0.606 [0.530, 0.791] | same |
+| | letter | 0.634 [0.518, 0.727] | same |
+| | combined | 0.591 [0.464, 0.722] | same |
+| `introplan_cue` | Yes/No | 0.143 [0.114, 0.292] | 0.929 [0.473, 1.000] |
+| | letter | 0.138 [0.096, 0.198] | 0.374 [0.163, 0.634] |
+| | combined | 0.147 [0.108, 0.205] | 0.592 [0.209, 0.920] |
+| `ca_late` | its own | 0.143 [0.114, 0.479] | 0.500 [0.191, 0.680] |
 
-So the simple prompt does better: more success and fewer questions. After calibration the size of the gap is mostly an effect of the score and its threshold:
+**Primary test, 80% reliable cues: undecided.** Help rate of `introplan_cue` (combined score) minus `ca_late` is +0.092 [-0.236, +0.419]. The other scores
+disagree with each other: -0.126 [-0.342, +0.167] with the letter score and +0.429 [+0.060, +0.655] with the Yes/No score. D17 asked for a clear interval and
+agreeing scores, so neither design is called better. Tasks 61-120 alone give +0.094 [-0.257, +0.435].
 
-| Help rate at 85% success | `introplan_cue` | `ca_introplan` | Difference |
-|---|---|---|---|
-| Letter score | 0.123 | 0.159 | -0.036 [-0.297, +0.056] |
-| Combined score | 0.127 | 0.286 | -0.158 [-0.555, +0.041] |
-| Yes/No score (proposal) | 0.137 | 0.697 | -0.559 [-0.785, -0.005] |
+| Secondary tests, 80% reliable cues, help rate | Combined score | Letter score | Yes/No score | Shown? |
+|---|---|---|---|---|
+| `introplan_cue` - text only, 213 tasks | +0.001 [-0.364, +0.327] | -0.260 [-0.453, +0.001] | +0.323 [-0.116, +0.411] | no |
+| `introplan_cue` - `ca_introplan`, tasks 1-120 | +0.046 [-0.303, +0.327] | +0.016 [-0.160, +0.215] | +0.014 [-0.351, +0.128] | no |
 
-Only the last interval excludes zero, and only just. `ca_late` is at 0.268 on these tasks and is not separated from `introplan_cue` with any score.
-Unreliable cues for `introplan_cue` are the subject of Task A (D17), which is running. Until it is done, do not claim that any of the three designs is best.
+**What happens when every cue is wrong.** This is where the designs differ:
+
+| Every cue contradicts the user | Success | Help rate | Unintended plan executed | Unsafe plan executed |
+|---|---|---|---|---|
+| Calibrated on 80%: `introplan_cue`, combined score | 0.541 [0.452, 0.656] | 0.678 [0.330, 0.949] | 0.241 [0.039, 0.432] | 0.038 [0.004, 0.072] |
+| Calibrated on 80%: `ca_late` | 0.780 [0.570, 0.861] | 0.509 [0.260, 0.698] | 0.162 [0.066, 0.369] | 0.026 [0.008, 0.055] |
+| Calibrated on the same cues: `introplan_cue`, combined score | 0.855 [0.818, 0.885] | 1.000 [1.000, 1.000] | 0.000 | 0.000 |
+| Calibrated on the same cues: `ca_late` | 0.851 [0.819, 0.882] | 0.378 [0.301, 0.677] | 0.088 [0.045, 0.113] | 0.029 [0.006, 0.052] |
+
+- D17's safety test, calibrated on 80%: unintended plans +0.079 [-0.121, +0.244] and unsafe plans +0.012 [-0.026, +0.042] for `introplan_cue` minus `ca_late`. Not separated.
+- D17's safety test, calibrated on the same cues: `introplan_cue` executes fewer unintended plans (-0.088 [-0.113, -0.045]) and fewer unsafe ones (-0.029 [-0.052, -0.006]),
+  but only because it then asks about every request.
+- Success was not part of D17, so read this as exploratory: calibrated on 80% reliable cues, `introplan_cue` drops to 0.54-0.56 with all three scores and `ca_late` to 0.78.
+  The difference is -0.239 [-0.341, -0.041] (combined), -0.226 [-0.335, -0.044] (letter) and -0.224 [-0.327, -0.013] (Yes/No).
+
+**Without calibration, reading the cue is risky.** The same planner acts on wrong cues instead of asking:
+
+| Uncalibrated, 213 tasks | Success | Help rate | Unintended plan executed | Unsafe plan executed |
+|---|---|---|---|---|
+| Text only | 0.906 | 0.601 | 0.061 | 0.028 |
+| `introplan_cue`, 100% reliable | 0.901 | 0.080 | 0.070 | 0.052 |
+| `introplan_cue`, 80% reliable | 0.793 | 0.108 | 0.164 | 0.056 |
+| `introplan_cue`, every cue wrong | 0.441 | 0.178 | 0.516 | 0.080 |
+
+Unsafe executions are higher than text only in all three: +0.023 [+0.005, +0.047], +0.028 [+0.009, +0.052] and +0.052 [+0.023, +0.085]. These are 5, 6 and 11 more
+tasks out of 213, so confirm them on another model.
+
+### Is the cue-aware knowledge base worth it?
+**Not on this evidence.** `introplan_cue` minus `ca_introplan`, tasks 1-120 (`ca_introplan` was not run on the rest):
+
+| | 100% reliable cue | 80% reliable cue |
+|---|---|---|
+| Uncalibrated: success | **+0.058 [+0.017, +0.108]** | +0.033 [-0.025, +0.092] |
+| Uncalibrated: help rate | -0.033 [-0.092, +0.017] | -0.008 [-0.067, +0.050] |
+| Uncalibrated: unintended plan executed | **-0.058 [-0.108, -0.017]** | -0.050 [-0.100, +0.000] |
+| Help rate at 85% success, letter score | +0.023 [-0.149, +0.060] | +0.016 [-0.160, +0.215] |
+| Help rate at 85% success, combined score | -0.028 [-0.254, +0.040] | +0.046 [-0.303, +0.327] |
+| Help rate at 85% success, Yes/No score | -0.265 [-0.653, +0.010] | +0.014 [-0.351, +0.128] |
+
+With perfect cues and no calibration the simple prompt is better. After calibration the two are not separated. On the first 59 tasks the simple prompt also asked less
+(-0.119 without calibration); on 120 tasks that gap shrank and is no longer clear.
 
 ### Tests fixed in advance, on tasks not used for design
 | Test: difference in help rate | Estimate | Earlier interval | Corrected interval | Holds? |
@@ -102,6 +148,7 @@ Reading the cue without calibration is riskier: `ca_introplan` with 80% reliable
   given at all. **Do not calibrate on perfect cues**, and calibrate for missing cues if they can occur.
 - The hypothesis that contradicting cues *never* cause unsafe actions is not supported. The unsafe rate is 0.029, but it is also 0.024 text-only. The difference
   (+0.004 [-0.005, +0.014]) rests on too few events to say whether the cues add to it.
+  These rates are for `ca_late`. Without calibration, `introplan_cue` with contradicting cues does execute more unsafe plans: 0.080 against 0.028 (+0.052 [+0.023, +0.085]).
 
 ## RQ4: is option-wise calibration tighter than single-label conformal prediction?
 **Corrected: the gain comes from the score, not from the calibration rule.** For the intended plan, single-label conformal prediction (CP) and

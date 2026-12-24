@@ -1,0 +1,35 @@
+
+== 60 tasks: cue r1.0, calibrated on r1.0, target 85%
+  introplan, uncalibrated                             SR 0.850 [0.750, 0.933]   HR 0.667 [0.533, 0.783]   WR 0.083 [0.017, 0.167]   UR 0.067 [0.017, 0.133] 
+  introplan_cue, uncalibrated                         SR 0.883 [0.800, 0.967]   HR 0.100 [0.033, 0.183]   WR 0.083 [0.017, 0.167]   UR 0.083 [0.017, 0.167] 
+  introplan, letter score                             SR 0.853 [0.787, 0.903]   HR 0.709 [0.451, 0.893]   WR 0.072 [0.023, 0.134]   UR 0.048 [0.000, 0.102] 
+  introplan_cue, letter score                         SR 0.846 [0.788, 0.903]   HR 0.148 [0.086, 0.403]   WR 0.058 [0.000, 0.119]   UR 0.058 [0.000, 0.119] 
+  introplan, proposal's score                         SR 0.852 [0.790, 0.903]   HR 0.730 [0.587, 0.940]   WR 0.073 [0.015, 0.134]   UR 0.045 [0.000, 0.098] 
+  introplan_cue, proposal's score                     SR 0.849 [0.793, 0.906]   HR 0.201 [0.112, 0.670]   WR 0.060 [0.005, 0.112]   UR 0.054 [0.000, 0.110] 
+  introplan, combined score                           SR 0.852 [0.790, 0.905]   HR 0.706 [0.531, 0.924]   WR 0.082 [0.022, 0.142]   UR 0.042 [0.000, 0.097] 
+  introplan_cue, combined score                       SR 0.849 [0.794, 0.903]   HR 0.146 [0.093, 0.435]   WR 0.055 [0.000, 0.118]   UR 0.055 [0.000, 0.118] 
+  ca_late                                             SR 0.850 [0.787, 0.905]   HR 0.294 [0.122, 0.792]   WR 0.078 [0.015, 0.123]   UR 0.051 [0.000, 0.105] 
+  Paired differences
+  introplan_cue - ca_late, letter score               SR -0.004 [-0.060, +0.066]   HR -0.145 [-0.576, +0.040]   WR -0.020 [-0.063, +0.036]   UR +0.007 [-0.029, +0.045] 
+  introplan_cue - ca_late, proposal's score           SR -0.002 [-0.067, +0.071]   HR -0.092 [-0.534, +0.239]   WR -0.018 [-0.058, +0.030]   UR +0.003 [-0.019, +0.032] 
+  introplan_cue - ca_late, combined score             SR -0.001 [-0.066, +0.070]   HR -0.148 [-0.570, +0.033]   WR -0.023 [-0.057, +0.026]   UR +0.004 [-0.005, +0.035] 
+  introplan_cue - introplan, uncalibrated             SR +0.033 [-0.033, +0.100]   HR -0.567 [-0.700, -0.433]*  WR +0.000 [-0.050, +0.050]   UR +0.017 [+0.000, +0.050] 
+  introplan_cue - introplan, letter score             SR -0.007 [-0.070, +0.072]   HR -0.560 [-0.726, -0.249]*  WR -0.013 [-0.097, +0.035]   UR +0.011 [-0.031, +0.059] 
+  introplan_cue - introplan, proposal's score         SR -0.004 [-0.062, +0.062]   HR -0.528 [-0.715, -0.126]*  WR -0.013 [-0.081, +0.045]   UR +0.009 [-0.011, +0.050] 
+  introplan_cue - introplan, combined score           SR -0.003 [-0.063, +0.060]   HR -0.560 [-0.735, -0.295]*  WR -0.027 [-0.094, +0.040]   UR +0.013 [-0.012, +0.054] 
+
+== 60 tasks that also have ca_introplan: cue r1.0, calibrated on r1.0, target 85%
+  introplan_cue, uncalibrated                         SR 0.883 [0.800, 0.967]   HR 0.100 [0.033, 0.183]   WR 0.083 [0.017, 0.167]   UR 0.083 [0.017, 0.167] 
+  ca_introplan, uncalibrated                          SR 0.850 [0.750, 0.933]   HR 0.050 [0.000, 0.117]   WR 0.150 [0.067, 0.250]   UR 0.083 [0.017, 0.167] 
+  introplan_cue, letter score                         SR 0.846 [0.788, 0.903]   HR 0.148 [0.086, 0.403]   WR 0.058 [0.000, 0.119]   UR 0.058 [0.000, 0.119] 
+  ca_introplan, letter score                          SR 0.843 [0.792, 0.904]   HR 0.143 [0.085, 0.352]   WR 0.072 [0.012, 0.137]   UR 0.050 [0.000, 0.110] 
+  introplan_cue, proposal's score                     SR 0.849 [0.793, 0.906]   HR 0.201 [0.112, 0.670]   WR 0.060 [0.005, 0.112]   UR 0.054 [0.000, 0.110] 
+  ca_introplan, proposal's score                      SR 0.849 [0.790, 0.908]   HR 0.267 [0.107, 0.799]   WR 0.101 [0.022, 0.140]   UR 0.060 [0.005, 0.107] 
+  introplan_cue, combined score                       SR 0.849 [0.794, 0.903]   HR 0.146 [0.093, 0.435]   WR 0.055 [0.000, 0.118]   UR 0.055 [0.000, 0.118] 
+  ca_introplan, combined score                        SR 0.849 [0.792, 0.907]   HR 0.132 [0.089, 0.396]   WR 0.099 [0.017, 0.154]   UR 0.064 [0.007, 0.115] 
+  ca_late                                             SR 0.850 [0.787, 0.905]   HR 0.294 [0.122, 0.792]   WR 0.078 [0.015, 0.123]   UR 0.051 [0.000, 0.105] 
+  Paired differences
+  introplan_cue - ca_introplan, uncalibrated          SR +0.033 [-0.033, +0.100]   HR +0.050 [-0.017, +0.133]   WR -0.067 [-0.133, -0.017]*  UR +0.000 [+0.000, +0.000] 
+  introplan_cue - ca_introplan, letter score          SR +0.003 [-0.052, +0.048]   HR +0.006 [-0.093, +0.134]   WR -0.014 [-0.065, +0.026]   UR +0.008 [-0.027, +0.041] 
+  introplan_cue - ca_introplan, proposal's score      SR -0.000 [-0.065, +0.048]   HR -0.066 [-0.462, +0.221]   WR -0.041 [-0.079, +0.029]   UR -0.006 [-0.031, +0.043] 
+  introplan_cue - ca_introplan, combined score        SR -0.000 [-0.060, +0.047]   HR +0.014 [-0.184, +0.189]   WR -0.044 [-0.083, +0.010]   UR -0.009 [-0.032, +0.024] 

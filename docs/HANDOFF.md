@@ -9,11 +9,13 @@ State on 2026-12-24, branch `ca-introplan`. The presentation is on 2026-12-30, s
 - **The confidence intervals were corrected on 2026-12-24** (D8). They are roughly 2 to 5 times as wide, and three of the claims tested in advance no longer hold.
   `RESULTS.md` lists each one. No estimate changed. Do not quote intervals from before that date.
 - **The order of the planners depends on the score** (letter, Yes/No or combined). With 80% reliable cues no planner is shown to be best.
-- **Open problem:** the proposal's cue-aware knowledge base (`ca_introplan`) did worse than the simple baseline that only adds
-  the cue to the prompt (`introplan_cue`). Uncalibrated, with 100% reliable cues: success 0.847 against 0.932 and help rate 0.153 against 0.034.
-  Task A, running now, tests that baseline with unreliable cues and decides what the paper can claim.
+- **Task A is done** (D17). With 100% reliable cues, simply adding the cue to the prompt cuts questions from about 60% to 14% on 213 tasks, the same as `ca_late`.
+  With 80% reliable cues the primary test is undecided.
+- **What the paper can claim now:** (1) reliable cues cut questions strongly, however the cue is used; (2) the cue-aware knowledge base shows no advantage over the simple prompt,
+  which is a negative result to report; (3) exploratory: `ca_late` keeps more of its success when cues turn out to be all wrong (0.78 against 0.54-0.56).
+  It **cannot** claim that any design is best at 80% reliability.
 
-Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D15 and D16 matter most).
+Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D17 matter most).
 
 ## 2. Set up and check
 ```bash
@@ -35,18 +37,13 @@ On a Mac, `CAINTRO_GPU_LAYERS=99` should use the GPU and be much faster; this is
 Names are a suggestion based on ownership in the proposal. Tasks A to C can run in parallel. Write to the `--out` files
 given here, so that two people never append to the same file.
 
-### A. Does the simple baseline survive unreliable cues? (cue channel: Fatih) - running since 2026-12-24, do not start it again
-`introplan_cue` runs on all 213 tasks with 100% and 80% reliable and with contradicting cues. The tests were fixed before any output was looked at (D17).
-Its records belong in `results/qwen3-4b/`: tasks 1-60 in `run.jsonl`, 61-120 in `confirm.jsonl`, 121-213 in `rest.jsonl`. Nothing else may append there.
+### A. Does the simple baseline survive unreliable cues? - done on 2026-12-24
+The outcome is in `RESULTS.md` (RQ2) and D17. The records are in `run.jsonl` (tasks 1-60), `confirm.jsonl` (61-120) and `rest.jsonl` (121-213). To print the comparisons:
 ```bash
-export PYTHONPATH=.
-python scripts/compare_prompt_cue.py r0.8                  # also r1.0 and contra; prints the number of tasks
-python scripts/compare_prompt_cue.py r0.8 --tasks 61-120   # tasks 61-120 alone, as D17 asks; 61-213 works too
+PYTHONPATH=. python scripts/compare_prompt_cue.py r0.8                  # also r1.0 and contra
 ```
-Done when these print 213 tasks (120 for the part with `ca_introplan`; 60 with contradicting cues) and `RESULTS.md` gives the outcome of each test in D17.
-- If `introplan_cue` also wins with unreliable cues, the cue-aware knowledge base is a negative result. Report it as one.
-- If it breaks, `ca_late` becomes the main contribution. Also try the cue-as-evidence idea on top of `introplan_cue`.
-- If the intervals include zero or the scores disagree, the data do not separate the planners. Say so.
+`introplan_cue` with no cue and with 60% reliable cues was not run, because D17 does not need it.
+More tasks are the only way to settle 80% reliability: the interval is about 0.65 wide with 213 tasks. Mobile Manipulation adds 380 (Task B or a longer local run).
 
 ### B. Run on an API model (baselines and budget: Baran)
 **Needs a person to provide the key and approve the cost.** The HTTP client has not been used against a live server.
@@ -68,7 +65,7 @@ python -m caintro run --llm $M --limit 60 --methods ca_no_safety_step ca_no_cue_
 Then add both files to the first `report` line in `scripts/make_reports.sh`. Knowledge-base size and number of examples are `ca_kb50 ca_kb100 ca_m1 ca_m5`.
 Done when the RQ1 table and an ablation table in `RESULTS.md` are complete. A2 (no safety step) matters most, because RQ3 makes a safety claim.
 
-### D. Why does the cue-aware knowledge base hurt? (after A)
+### D. Why does the cue-aware knowledge base not help?
 Untested guesses: its examples use 80% reliable cues (`KB_CUE_CONDITION` in `methods.py`) and may teach the model to doubt good cues; the
 45-word limit may be too short for three reasoning steps. Try changes with `--dev` only.
 
@@ -90,7 +87,7 @@ Untested guesses: its examples use 80% reliable cues (`KB_CUE_CONDITION` in `met
 7. Report negative results and intervals, not only the best row.
 
 ## 5. Things that will trip you up
-- Reports leave out unfinished runs and say so at the top of the section. `introplan_cue` is one task short right now.
+- Reports leave out unfinished runs and say so at the top of the section.
 - Runs resume: repeat the same command. Finished tasks are skipped and answers come from the cache.
 - The 4B model needs about 4 GB of memory. Two copies at once crashed an 8 GB machine.
 - "80% reliable" is a probability, not an exact share. It came out as 72% on tasks 1-60 and 90% on 61-120. Pool them, or report the realised share.
