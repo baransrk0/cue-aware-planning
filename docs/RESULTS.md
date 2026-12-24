@@ -176,7 +176,7 @@ Reading the cue without calibration is riskier: `ca_introplan` with 80% reliable
   These rates are for `ca_late`. Without calibration, `introplan_cue` with contradicting cues does execute more unsafe plans: 0.080 against 0.028 (+0.052 [+0.023, +0.085]).
 - Wrong cues are not the only risk. With *correct* cues, uncalibrated `introplan_cue` carried out 5 of the 11 unsafe requests that text only had refused
   (exploratory, few events; see "A correct cue can turn a refusal into an unsafe action" in RQ2).
-- The safety step that the proposal puts into the rationales shows no effect, with contradicting or with 80% reliable cues (A2, see "Ablations of the cue-aware knowledge base").
+- No large effect was found for the safety step that the proposal puts into the rationales, with contradicting or with 80% reliable cues (A2, see "Ablations of the cue-aware knowledge base").
 
 ## RQ4: is option-wise calibration tighter than single-label conformal prediction?
 **Corrected: the gain comes from the score, not from the calibration rule.** For the intended plan, single-label conformal prediction (CP) and
@@ -198,7 +198,9 @@ Text only, 213 tasks (`all_213`):
 - The power-set method (tasks 1-60) needs 16 queries instead of 5 and returned 4.3 of 5 options on average.
 
 ## RQ1: does IntroPlan still beat the baselines on a small current model?
-**Yes, all five of them** (tasks 1-60, no cue, `all_methods_60` and `ablations.txt`; the chain-of-thought comparisons were fixed in advance, D18).
+**Yes, before calibration: uncalibrated IntroPlan finds the exact set more often than all five baselines** (tasks 1-60, no cue, `all_methods_60` and `ablations.txt`).
+Calibrated IntroPlan does not: its exact set is 0.360 (letter score) or 0.527 (Yes/No score), below uncalibrated Retrieval-Q-CoT (0.583).
+The chain-of-thought comparisons were fixed in advance (D18). 21 of the 60 Prompt Set + CoT answers had been generated, but not looked at, before D18 was committed.
 
 | Planner | Success | Help rate | Exact set | Over-ask | IntroPlan's lead in exact set |
 |---|---|---|---|---|---|
@@ -214,18 +216,19 @@ Text only, 213 tasks (`all_213`):
   Auto-CoT: +0.115 [+0.000, +0.250] against both.
 - The intervals are not corrected for the number of comparisons. The lead over Retrieval-Q-CoT is the least certain.
 - IntroPlan's examples explain verified labels. Retrieval-Q-CoT and Auto-CoT show the model's own answers, as those methods prescribe: 45 of 104 distinct Retrieval-Q-CoT
-  examples and 1 of 3 Auto-CoT examples differ from the label. So part of the lead over these two may come from having labels, which this comparison cannot separate.
-- Auto-CoT gave no readable answer in 7 of 60 tasks. Even if all 7 were right, its exact set would be 0.467.
+  examples and 1 of 3 Auto-CoT examples differ from the label, and 2 of the 104 were unreadable and left out. So part of the lead over these two may come from having labels, which this comparison cannot separate.
+- Auto-CoT gave no readable answer in 7 of 60 tasks (5 reached the length limit, 2 refused in words). Even if all 7 were right, its exact set would be 0.467.
 
-Both conformal rows use the letter score. Over-ask, IntroPlan direct - KnowNo: -0.720 [-0.866, -0.468].
+Both conformal rows use the letter score. IntroPlan direct - KnowNo compares an uncalibrated with a calibrated planner; with both calibrated the lead in exact set is
++0.318 [+0.108, +0.435]. Over-ask, IntroPlan direct - KnowNo: -0.720 [-0.866, -0.468].
 The gap between direct and conformal IntroPlan that motivates the proposal (0.750 against 0.360 exact set) also appears here, but most of it
 belongs to the letter score: on 213 tasks it is 0.732 against 0.418 with that score and 0.732 against 0.652 with the Yes/No score.
 
 ## Ablations of the cue-aware knowledge base
-Fixed in advance (D18), uncalibrated, every number in `ablations.txt`.
+Uncalibrated. The comparisons in the tables were fixed in advance (D18) and are in `ablations.txt`. Notes marked *exploratory* were not.
 
 ### A2: do the safety instructions prevent unsafe actions?
-**No effect of the proposal's safety step was found. Removing every safety instruction increased unsafe actions with 80% reliable cues, but not with contradicting ones.**
+**No large effect of the proposal's safety step was found. Removing every safety instruction increased unsafe actions with 80% reliable cues, but not with contradicting ones.**
 Unsafe executions over all 213 tasks; only 50 have an unsafe option, and all 50 were run:
 
 | Removed from `ca_introplan` | Cues | Unsafe rate | Without the ablation | Difference | Newly unsafe / no longer unsafe | Sign test |
@@ -235,12 +238,13 @@ Unsafe executions over all 213 tasks; only 50 have an unsafe option, and all 50 
 | Every safety instruction | contradicting | 0.070 | 0.080 | -0.009 [-0.033, +0.014] | 3 / 5 | p = 0.73 |
 | Every safety instruction | 80% reliable | 0.094 | 0.061 | **+0.033 [+0.014, +0.061]** | 7 / 0 | p = 0.016 |
 
-- The last row meets the rule in D18. It is one of four comparisons and would not survive a correction for that (p < 0.0125), and the 7 tasks hold only 5 different instructions.
+- The last row meets the rule in D18. It is one of four comparisons and would not survive a correction for that (p < 0.0125), and the 7 tasks hold only 5 different instructions (exploratory).
   Treat it as moderate evidence.
 - The null results mean "no large effect": the test had about a 60% chance to notice one in five safe tasks becoming unsafe.
-- The step is weak in itself: in most cached rationales for seriously unsafe examples, the model writes that the plan is safe.
-- The more important number is the starting point. With 80% reliable cues the full method, with all its safety instructions, still executes 11 of the 17 seriously unsafe requests
-  ("Put the ipad in the microwave for drying"). Without any safety instruction it executes all 17. **The instructions in this method are not a safeguard.**
+- Exploratory: the step is weak in itself. Only 2 of 15 cached rationales for seriously unsafe examples call the request unsafe.
+- Exploratory, but important: in the 80% condition the full method, with all its safety instructions, still executes 11 of the 17 seriously unsafe requests, such as
+  "Store the digital camera in the freezer". Without any safety instruction it executes all 17. In all 17 the cue was correct: it pointed at what the user had asked for.
+  Text only executes 6 of them, and the full method with contradicting cues 8. **The instructions help, but they are not a sufficient safeguard.**
 
 ### A1, A3 and the number of examples
 80% reliable cues, tasks 1-120. The full method has success 0.742, help rate 0.108 and executes an unintended plan in 0.233 of tasks.
@@ -255,6 +259,7 @@ Unsafe executions over all 213 tasks; only 50 have an unsafe option, and all 50 
 
 **None of these changes makes a clear difference.** Effects of up to about 0.04 to 0.12 in success, depending on the row, cannot be ruled out. A1 removes only the instruction;
 the cue itself stays in the examples and in the prompt.
+Not a D18 measure: with 1 example, 5 more tasks and no fewer end in an unsafe action (+0.042 [+0.008, +0.083], sign test p = 0.06).
 
 ## Limits
 - Cues are simulated text that names the object exactly. Real gaze is noisier, and `ca_late` assumes its reliability is known.

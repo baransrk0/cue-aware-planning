@@ -14,10 +14,11 @@ State on 2026-12-24, branch `ca-introplan`. The presentation is on 2026-12-30, s
 - **What the paper can claim now:** reliable cues cut questions strongly, for the simple prompt (every score) and for `ca_late`.
 - **What it cannot claim:** that any design is best at 80% reliability, or that the cue-aware knowledge base is better or worse than the simple prompt after calibration.
   The rule set beforehand was to call the knowledge base a negative result only if the simple prompt also won with unreliable cues. It did not, so say that the data do not separate them.
-- **Task C is done** (D18). IntroPlan finds the exact set of valid plans more often than all five baselines on 60 tasks. No ablation of the cue-aware knowledge base makes a clear
-  difference, except that removing every safety instruction increased unsafe actions with 80% reliable cues.
-- **Safety needs attention before any claim:** with 80% reliable cues `ca_introplan` executes 11 of 17 seriously unsafe requests, and its safety step shows no effect. These are
-  uncalibrated predictions of a small model.
+- **Task C is done** (D18). Uncalibrated IntroPlan finds the exact set of valid plans more often than all five baselines on 60 tasks; calibrated IntroPlan does not.
+  No ablation of the cue-aware knowledge base makes a clear difference, with one exception: removing every safety instruction increased unsafe actions with 80% reliable cues.
+  That is one of four safety tests, does not survive a correction for four, and was not seen with contradicting cues.
+- **Safety needs attention before any claim:** in the 80% condition `ca_introplan` executes 11 of 17 seriously unsafe requests, although the cue was correct in all 17; text only executes 6.
+  No large effect of its safety step was found. These are uncalibrated predictions of a small model, and the counts are exploratory.
 - **A lead, not a result:** when cues turn out to be all wrong, `ca_late` seems to keep more of its success (0.78 against 0.54-0.56). This includes tasks it was designed on.
 
 Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D18 matter most).
@@ -65,7 +66,7 @@ Done when `python -m caintro report` covers `safe` for one API model, then `mobi
 ### C. Missing baselines and ablations - done on 2026-12-24
 The outcome is in `RESULTS.md` (RQ1, Ablations) and D18. The records are in `cot.jsonl`, `safety.jsonl` and `ablations.jsonl`; `scripts/ablations.py` prints the comparisons.
 They hold only the direct prediction (`--scores none`), so they cannot be calibrated.
-Open: the ablations at 100% reliable cues, and a safeguard that works. The instructions do not stop the planner from executing unsafe requests when a cue supports them, so an
+Open: the ablations at 100% reliable cues, and a safeguard that works. The instructions are not enough to stop the planner from executing unsafe requests when a cue supports them, so an
 idea to test is a separate safety question that never sees the cue. Use `--dev` first, and fix the test in `DECISIONS.md`.
 
 ### D. Why does the cue-aware knowledge base not help?
