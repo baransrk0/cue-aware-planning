@@ -14,4 +14,5 @@ for c in r1.0 r0.8 contra; do
   PYTHONPATH=. python scripts/compare_prompt_cue.py $c > $D/prompt_cue/$c.txt
   PYTHONPATH=. python scripts/compare_prompt_cue.py $c --tasks 61-120 > $D/prompt_cue/${c}_tasks_61_120.txt
 done
-PYTHONPATH=. python scripts/compare_prompt_cue.py r0.8 --tasks 61-213 > $D/prompt_cue/r0.8_tasks_61_213.txt
+for c in r0.8 contra; do PYTHONPATH=. python scripts/compare_prompt_cue.py $c --tasks 61-213 > $D/prompt_cue/${c}_tasks_61_213.txt; done
+PYTHONPATH=. python scripts/compare_prompt_cue.py r1.0 --tasks 1-60 > $D/prompt_cue/r1.0_tasks_1_60.txt

@@ -9,11 +9,12 @@ State on 2026-12-24, branch `ca-introplan`. The presentation is on 2026-12-30, s
 - **The confidence intervals were corrected on 2026-12-24** (D8). They are roughly 2 to 5 times as wide, and three of the claims tested in advance no longer hold.
   `RESULTS.md` lists each one. No estimate changed. Do not quote intervals from before that date.
 - **The order of the planners depends on the score** (letter, Yes/No or combined). With 80% reliable cues no planner is shown to be best.
-- **Task A is done** (D17). With 100% reliable cues, simply adding the cue to the prompt cuts questions from about 60% to 14% on 213 tasks, the same as `ca_late`.
-  With 80% reliable cues the primary test is undecided.
-- **What the paper can claim now:** (1) reliable cues cut questions strongly, however the cue is used; (2) the cue-aware knowledge base shows no advantage over the simple prompt,
-  which is a negative result to report; (3) exploratory: `ca_late` keeps more of its success when cues turn out to be all wrong (0.78 against 0.54-0.56).
-  It **cannot** claim that any design is best at 80% reliability.
+- **Task A is done** (D17). With 100% reliable cues, simply adding the cue to the prompt cuts questions from about 60% to about 14% on 213 tasks. `ca_late` has a similar
+  estimate. With 80% reliable cues the primary test is undecided.
+- **What the paper can claim now:** reliable cues cut questions strongly, for the simple prompt (every score) and for `ca_late`.
+- **What it cannot claim:** that any design is best at 80% reliability, or that the cue-aware knowledge base is better or worse than the simple prompt after calibration.
+  The rule set beforehand was to call the knowledge base a negative result only if the simple prompt also won with unreliable cues. It did not, so say that the data do not separate them.
+- **A lead, not a result:** when cues turn out to be all wrong, `ca_late` seems to keep more of its success (0.78 against 0.54-0.56). This includes tasks it was designed on.
 
 Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D17 matter most).
 
@@ -43,7 +44,8 @@ The outcome is in `RESULTS.md` (RQ2) and D17. The records are in `run.jsonl` (ta
 PYTHONPATH=. python scripts/compare_prompt_cue.py r0.8                  # also r1.0 and contra
 ```
 `introplan_cue` with no cue and with 60% reliable cues was not run, because D17 does not need it.
-More tasks are the only way to settle 80% reliability: the interval is about 0.65 wide with 213 tasks. Mobile Manipulation adds 380 (Task B or a longer local run).
+Settling 80% reliability needs two things: more tasks (the interval is about 0.65 wide with 213; Mobile Manipulation adds 380), and one score fixed in advance, because
+the letter and Yes/No scores now point in opposite directions.
 
 ### B. Run on an API model (baselines and budget: Baran)
 **Needs a person to provide the key and approve the cost.** The HTTP client has not been used against a live server.

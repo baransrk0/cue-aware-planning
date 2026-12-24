@@ -126,5 +126,8 @@ Everything is reported whatever the outcome. Tasks 1-60 were used to design `ca_
 *D17, outcome (2026-12-24; numbers in `RESULTS.md` and `results/qwen3-4b/prompt_cue/`):*
 - Primary: +0.092 [-0.236, +0.419], and the letter and Yes/No scores point in opposite directions. **Undecided.** Neither design is called better at 80% reliability.
 - Secondary: `introplan_cue` is not shown to ask less than text only, nor to differ from `ca_introplan`, with any score.
-- Safety, calibrated on 80%: WR and UR not separated. Calibrated on the same contradicting cues: both lower for `introplan_cue`, because it asks about every request.
+- Safety, calibrated on 80%: UR is not separated. WR is higher for `introplan_cue` with the letter score (+0.200 [+0.014, +0.318]) but not with the other two, which disagree. Undecided.
+  Calibrated on the same contradicting cues: both lower for `introplan_cue`, because it asks about every request.
+- Tasks 61-120 alone: same verdicts with the combined score. With the letter score WR is not separated there in either safety test.
 - Not fixed in advance: when cues turn out to be all wrong after calibration at 80%, success falls to 0.54-0.56 for `introplan_cue` and to 0.78 for `ca_late`.
+  The difference is clear on all 213 tasks but not without the tasks on which `ca_late` was designed (61-213: -0.190 [-0.324, +0.038]).
