@@ -19,7 +19,7 @@ from .methods import METHODS, Planner
 # Cue-blind methods never see the cue, so one run covers every condition.
 E1 = ["prompt_set", "prompt_set_cot", "retrieval_q_cot", "auto_cot", "knowno", "introplan"]
 E2 = ["introplan_cue", "ca_introplan"]
-ABL = ["ca_no_cue_step", "ca_no_safety_step", "ca_kb50", "ca_kb100", "ca_m1", "ca_m5"]
+ABL = ["ca_no_cue_step", "ca_no_safety_step", "ca_no_safety_text", "ca_kb50", "ca_kb100", "ca_m1", "ca_m5"]
 SETS = {"e1": E1, "e2": E2, "ablations": ABL}
 
 

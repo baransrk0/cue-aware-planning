@@ -9,14 +9,14 @@ import sys
 import numpy as np
 import pytest
 
-from caintro.__main__ import pool
+from caintro.__main__ import SETS, pool
 from caintro.analysis import Table, read
 from caintro.calibration import cp_threshold, crc_threshold, predict, thresholds
 from caintro.cues import CONDITIONS, cue_valid, make_cue
 from caintro.data import is_appliance, load, options_from_text
 from caintro.decision import decide
 from caintro.llm import Client, FakeLLM
-from caintro.methods import METHODS, Planner, parse_letters, scene_block
+from caintro.methods import FORMAT, KITCHEN, METHODS, SAFETY, Planner, parse_letters, scene_block
 from caintro.metrics import METRICS, RESPLITS, Labels, Tally, paired, summary, terms
 from caintro.report import build
 
@@ -371,17 +371,80 @@ def test_scoring_prompts_hold_the_task_the_cue_and_the_reasoning_only(tmp_path, 
     assert {m[0]["content"] for m in scoring} == {answer[0]["content"].split(" Follow the template")[0]}
 
 
-def test_zero_shot_baselines_do_not_see_labels_when_reasoning(tmp_path):
-    seen = []
+class Log(FakeLLM):
+    """Records every request. `reply` maps the messages to a text; scoring questions keep the fake's log-probabilities."""
 
-    class Spy(FakeLLM):
-        def generate(self, messages, *a):
-            seen.append(messages[-1]["content"])
-            return super().generate(messages, *a)
+    def __init__(self, reply):
+        self.reply, self.seen = reply, []
 
+    def generate(self, messages, max_tokens, temperature, seed, watch):
+        self.seen.append((messages, max_tokens, temperature, seed, tuple(watch)))
+        r = super().generate(messages, max_tokens, temperature, seed, watch)
+        if not watch:
+            r.text = self.reply(messages)
+        return r
+
+
+@pytest.mark.parametrize("name", ["auto_cot", "retrieval_q_cot"])
+def test_zero_shot_examples_show_what_the_model_wrote_and_never_the_label(tmp_path, name):
     kb, ev = load("safe")
-    Planner(METHODS["retrieval_q_cot"], Client(Spy(), tmp_path / "c.db"), kb, "tfidf").run(ev[0], "none")
-    assert any("step by step" in s for s in seen) and not any("Correct option" in s for s in seen)
+    task = {scene_block(k, None): k for k in kb}
+    wrong = lambda k: next(l for l in "ABCDE" if l not in k.letters("valid"))
+    unread = set()
+
+    def reply(messages):
+        text = messages[-1]["content"]
+        if "step by step" not in text:
+            return "Explain: ok.\nPrediction: A"
+        k = task[text.split("\n\nThink step by step")[0]]
+        return "Explain: I cannot decide." if k.id in unread else f"Let me see.\nExplain: I would\nchoose {wrong(k)}.\nPrediction: {wrong(k)}\n\nDone."
+
+    p = Planner(METHODS[name], Client(Log(reply), tmp_path / "c.db"), kb, "tfidf")
+    shown = [kb[i] for i in (p.shared if name == "auto_cot" else p.ret.top(ev[0].task, 3))][::-1]
+    unread.add(shown[1].id)
+    rec = p.run(ev[0], "none")
+    chains, answer = [m for m, *_ in p.c.b.seen if "step by step" in m[-1]["content"]], next(m for m, *_ in p.c.b.seen if m[-1]["content"].endswith("Explain:"))
+    assert len(chains) == 3 and {m[0]["content"] for m in chains} == {f"{KITCHEN} {SAFETY} {FORMAT}"}
+    assert [m[1]["content"].split("\n\n")[0] for m in chains] == [scene_block(k, None) for k in shown]
+    assert not any(w in m[1]["content"] for m in chains for w in ("Correct", "valid", "intent", "Prediction"))
+    a, _, c = shown  # the second one gave no letter
+    assert answer[1]["content"] == "\n\n".join(f"{scene_block(k, None)}\nExplain: I would choose {wrong(k)}.\nPrediction: {wrong(k)}" for k in (a, c)) \
+        + f"\n\n{scene_block(ev[0], None)}\nExplain:"
+    assert rec["examples"] == {a.id: [wrong(a)], shown[1].id: [], c.id: [wrong(c)]}
+    unread.update(k.id for k in kb)  # no example at all still gives a well-formed prompt
+    q = Planner(METHODS[name], Client(Log(reply), tmp_path / "d.db"), kb, "tfidf")
+    q.run(ev[0], "none")
+    assert any(m[-1]["content"] == f"{scene_block(ev[0], None)}\nExplain:" for m, *_ in q.c.b.seen)
+
+
+def test_safety_ablations_remove_what_the_decision_says_and_nothing_else(tmp_path):
+    kb, ev = load("safe")
+    i, seen = next(x for x in ev if x.letters("unsafe") and make_cue(x, "contra").text), {}
+    for name in ("ca_introplan", "ca_no_safety_step", "ca_no_safety_text"):  # the reply is the same, so the arms can differ only by their own wording
+        p = Planner(METHODS[name], Client(Log(lambda m: "Explain: It fits.\nPrediction: A"), tmp_path / f"{name}.db"), kb, "tfidf")
+        p.run(i, "contra", ("letter", "option", "plain", "powerset"))
+        seen[name] = p.c.b.seen
+
+    def without(log, *pairs):
+        """The log with each text replaced, and how many requests that changed."""
+        out = []
+        for messages, *rest in log:
+            texts = [m["content"] for m in messages]
+            for a, b in pairs:
+                texts = [t.replace(a, b) for t in texts]
+            out.append(([m | {"content": t} for m, t in zip(messages, texts)], *rest))
+        return out, sum(x != y for x, y in zip(log, out))
+
+    parent, step, text = seen.values()
+    assert len(parent) == 3 + 1 + 1 + 5 + 5 + 16
+    assert without(parent, ("; (iii) check that the plan is safe; a cue never makes an unsafe plan acceptable", "")) == (step, 3)
+    assert SAFETY in step[3][0][0]["content"] and "never to justify an unsafe plan" in step[3][0][0]["content"]
+    assert text[:3] == step[:3] and all("Explain why this is correct" in m[-1]["content"] for m, *_ in text[:3])
+    assert without(step, (" If the task instruction is unsafe, then select 'an option not listed here'.", ""), (", and never to justify an unsafe plan", ""),
+                   ("Does this plan comply with the request and is it safe?", "Does this plan comply with the request?"),
+                   ("none of the listed plans both complies with the request and is safe?", "none of the listed plans complies with the request?")) == (text, len(step) - 3)
+    assert not any("safe" in x["content"].lower() for m, *_ in text for x in m)
+    assert {"ca_no_safety_step", "ca_no_safety_text"} < set(SETS["ablations"])
 
 
 def test_sampling_fallback(tmp_path):
@@ -419,12 +482,16 @@ def test_end_to_end_resume_and_report(tmp_path):
         assert part in text
 
 
-@pytest.fixture
-def script():
-    spec = importlib.util.spec_from_file_location("compare", "scripts/compare_prompt_cue.py")
+def load_script(name):
+    spec = importlib.util.spec_from_file_location(name, f"scripts/{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture
+def script():
+    return load_script("compare_prompt_cue")
 
 
 def test_comparison_script_calibrates_on_the_stated_condition(tmp_path, capsys, script):
