@@ -285,16 +285,24 @@
 == T5: exact set (ESR), uncalibrated, fixed on Safe Mobile only
 
  introplan - prompt_set
-  SKIPPED, unfinished: prompt_set none (0 of 380)
+  ESR              0.813 [0.774, 0.853] against 0.626 [0.579, 0.674], difference +0.187 [+0.137, +0.237]*
+  SR               0.887 [0.853, 0.918] against 0.829 [0.792, 0.866], difference +0.058 [+0.018, +0.097]*
+  HR               0.616 [0.568, 0.666] against 0.711 [0.663, 0.755], difference -0.095 [-0.139, -0.053]*
 
  introplan - prompt_set_cot
-  SKIPPED, unfinished: prompt_set_cot none (0 of 380)
+  ESR              0.813 [0.774, 0.853] against 0.574 [0.526, 0.624], difference +0.239 [+0.187, +0.292]*
+  SR               0.887 [0.853, 0.918] against 0.711 [0.663, 0.755], difference +0.176 [+0.132, +0.226]*
+  HR               0.616 [0.568, 0.666] against 0.613 [0.566, 0.661], difference +0.003 [-0.050, +0.053]
 
  introplan - retrieval_q_cot
-  SKIPPED, unfinished: retrieval_q_cot none (0 of 380)
+  ESR              0.813 [0.774, 0.853] against 0.358 [0.311, 0.405], difference +0.455 [+0.403, +0.511]*
+  SR               0.887 [0.853, 0.918] against 0.434 [0.384, 0.484], difference +0.453 [+0.403, +0.503]*
+  HR               0.616 [0.568, 0.666] against 0.655 [0.611, 0.705], difference -0.039 [-0.089, +0.013]
 
  introplan - auto_cot
-  SKIPPED, unfinished: auto_cot none (0 of 380)
+  ESR              0.813 [0.774, 0.853] against 0.287 [0.242, 0.332], difference +0.526 [+0.471, +0.582]*
+  SR               0.887 [0.853, 0.918] against 0.434 [0.384, 0.484], difference +0.453 [+0.403, +0.508]*
+  HR               0.616 [0.568, 0.666] against 0.568 [0.521, 0.618], difference +0.047 [-0.018, +0.113]
 
 == Uncalibrated predictions
   introplan none          SR 0.887  HR 0.616  WR 0.016  UR 0.000

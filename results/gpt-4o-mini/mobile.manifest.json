@@ -6,7 +6,7 @@
   "offset": 0,
   "dev": false,
   "unsafe_only": false,
-  "commit": "4c0332f280cff3cee9d43d4efb74d994d5c5fa72",
+  "commit": "831358250a61f162ec72c32aff130865a0e3dd81",
   "date": "2026-12-26",
   "python": "3.12.14",
   "llama_cpp_python": "0.3.38",

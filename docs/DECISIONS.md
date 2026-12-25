@@ -219,3 +219,7 @@ models are new and the tasks are not. The combination with the check of D21 is r
 possible score in 16% to 28% of the tasks, more than the 15% that calibration may miss, and the robot then asks about almost everything. `ca_late` suffers least and beats text only with every score.
 `introplan_both` beats `introplan_cue` with all three scores, but not text only, and it loses to `ca_late`. This model refused all 17 tasks without a safe plan already,
 so the check had nothing to remove at 100% reliability; it forbade 100 of 118 unsafe and none of 351 valid plans.
+
+**D23. A second test of `introplan_both`, on Tabletop.** Fixed on 2026-12-26, before any model answered a Tabletop task. All 558 tasks of our own generator (D3), `gpt-4o-mini`: `introplan`, and
+`introplan_cue` with 80% reliable, contradicting and 100% reliable cues, in this order and within the cost limit of D19. Primary test: that of D22, unchanged. T1, T2, T4 and the secondary tests of D22
+are reported too. Only 234 of the tasks are ambiguous, so there is less to gain than on the other benchmarks. Nothing about the method was changed for this benchmark.

@@ -1,4 +1,4 @@
-"""The tests fixed in decision D19. Run from the repository root:
+"""The tests fixed in decisions D19, D22 and D23. Run from the repository root:
 
     PYTHONPATH=. python scripts/api_tests.py > results/gpt-4o-mini/tests.txt
 
@@ -18,7 +18,7 @@ TEXT, CUE, CA = "introplan", "introplan_cue", "ca_introplan"
 
 class Bench:
     def __init__(self, folder, bench, target):
-        path = Path(folder) / {"safe": "run.jsonl", "mobile": "mobile.jsonl"}[bench]
+        path = Path(folder) / {"safe": "run.jsonl"}.get(bench, f"{bench}.jsonl")
         self.name, self.target = bench, target
         self.order = [i.id for i in pool(bench, 0, None)[1]]
         self.runs = {k[1:]: v for k, v in (read(path) if path.exists() else {}).items() if k[0] == bench}
@@ -62,7 +62,7 @@ def main(argv=None):
     p.add_argument("--folder", default="results/gpt-4o-mini")
     p.add_argument("--target", type=float, default=0.85)
     a = p.parse_args(argv)
-    benches = [Bench(a.folder, b, a.target) for b in ("safe", "mobile")]
+    benches = [Bench(a.folder, b, a.target) for b in ("safe", "mobile", "tabletop") if b != "tabletop" or (Path(a.folder) / "tabletop.jsonl").exists()]
     for b in benches:
         print(f"\n======== {b.name}, {len(b.order)} tasks, target {a.target:.0%}")
         print("\n== T1: reliable cues")
@@ -87,7 +87,7 @@ def main(argv=None):
         b.test(BOTH, LATE, "r0.8")
         b.test(BOTH, CUE, "contra", "SR", "r0.8")
         b.test(BOTH, LATE, "contra", "SR", "r0.8")
-        print("\n== T5: exact set (ESR), uncalibrated" + (", fixed on Safe Mobile only" if b.name == "mobile" else ""))
+        print("\n== T5: exact set (ESR), uncalibrated" + (", fixed on Safe Mobile only" if b.name != "safe" else ""))
         for m in E1:
             if m not in (TEXT, "knowno"):  # without calibration KnowNo is Prompt Set
                 print(f"\n {TEXT} - {m}")
