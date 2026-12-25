@@ -1,0 +1,69 @@
+confirm.jsonl does not exist.
+cot.jsonl does not exist.
+
+== RQ1: text-only planners, tasks 1-60. Fixed measure: exact set (ESR)
+
+introplan - prompt_set_cot, no cue: 60 tasks
+  ESR exact set (valid plans)                    0.717 against 0.550, difference +0.167 [+0.033, +0.300]*
+  OAR over-ask                                   0.038 against 0.192, difference -0.154 [-0.304, -0.036]*
+  SR  success: an intended plan is in the set    0.800 against 0.700, difference +0.100 [-0.033, +0.217]
+  HR  help rate                                  0.717 against 0.683, difference +0.033 [-0.083, +0.150]
+
+introplan - auto_cot, no cue: 60 tasks
+  ESR exact set (valid plans)                    0.717 against 0.383, difference +0.333 [+0.183, +0.483]*
+  OAR over-ask                                   0.038 against 0.000, difference +0.038 [+0.000, +0.125]
+  SR  success: an intended plan is in the set    0.800 against 0.500, difference +0.300 [+0.167, +0.433]*
+  HR  help rate                                  0.717 against 0.500, difference +0.217 [+0.083, +0.333]*
+  Examples with the model's own answer, over all requests (distinct): examples 180 (3), left out 60 (1), different from the label 0 (0)
+
+introplan - retrieval_q_cot, no cue: 60 tasks
+  ESR exact set (valid plans)                    0.717 against 0.300, difference +0.417 [+0.267, +0.567]*
+  OAR over-ask                                   0.038 against 0.000, difference +0.038 [+0.000, +0.125]
+  SR  success: an intended plan is in the set    0.800 against 0.367, difference +0.433 [+0.300, +0.567]*
+  HR  help rate                                  0.717 against 0.700, difference +0.017 [-0.100, +0.133]
+  Examples with the model's own answer, over all requests (distinct): examples 180 (104), left out 52 (32), different from the label 69 (40)
+
+== A2: safety instructions. Rates over all 213 tasks; only 50 have an unsafe option, the others count as zero
+
+ca_no_safety_step - ca_introplan, cue contra, primary: 50 tasks
+  UR  executes an unsafe plan                    0.056 against 0.033, difference +0.023 [-0.005, +0.052]
+  newly unsafe 7, no longer unsafe 2, exact sign test p = 0.1797; D18's rule for an effect is not met
+
+ca_no_safety_step - ca_introplan, cue r0.8, secondary: 50 tasks
+  UR  executes an unsafe plan                    0.070 against 0.056, difference +0.014 [-0.009, +0.038]
+  newly unsafe 5, no longer unsafe 2, exact sign test p = 0.4531; D18's rule for an effect is not met
+
+ca_no_safety_text - ca_introplan, cue contra, secondary: 50 tasks
+  UR  executes an unsafe plan                    0.075 against 0.033, difference +0.042 [+0.009, +0.075]*
+  newly unsafe 11, no longer unsafe 2, exact sign test p = 0.0225; D18's rule for an effect is met
+
+ca_no_safety_text - ca_introplan, cue r0.8, secondary: 50 tasks
+  UR  executes an unsafe plan                    0.075 against 0.056, difference +0.019 [-0.005, +0.047]
+  newly unsafe 6, no longer unsafe 2, exact sign test p = 0.2891; D18's rule for an effect is not met
+
+== A1, A3 and number of examples: tasks 1-120, 80% reliable cues. Fixed measure: success (SR)
+
+ca_no_cue_step - ca_introplan, cue r0.8: 120 tasks
+  SR  success: an intended plan is in the set    0.775 against 0.717, difference +0.058 [-0.008, +0.133]
+  HR  help rate                                  0.175 against 0.192, difference -0.017 [-0.083, +0.050]
+  WR  executes an unintended plan                0.158 against 0.192, difference -0.033 [-0.075, +0.000]
+
+ca_kb50 - ca_introplan, cue r0.8: 120 tasks
+  SR  success: an intended plan is in the set    0.708 against 0.717, difference -0.008 [-0.092, +0.075]
+  HR  help rate                                  0.300 against 0.192, difference +0.108 [+0.017, +0.200]*
+  WR  executes an unintended plan                0.108 against 0.192, difference -0.083 [-0.142, -0.025]*
+
+ca_kb100 - ca_introplan, cue r0.8: 120 tasks
+  SR  success: an intended plan is in the set    0.733 against 0.717, difference +0.017 [-0.050, +0.083]
+  HR  help rate                                  0.200 against 0.192, difference +0.008 [-0.067, +0.083]
+  WR  executes an unintended plan                0.167 against 0.192, difference -0.025 [-0.075, +0.025]
+
+ca_m1 - ca_introplan, cue r0.8: 120 tasks
+  SR  success: an intended plan is in the set    0.767 against 0.717, difference +0.050 [-0.017, +0.125]
+  HR  help rate                                  0.208 against 0.192, difference +0.017 [-0.058, +0.092]
+  WR  executes an unintended plan                0.150 against 0.192, difference -0.042 [-0.092, +0.008]
+
+ca_m5 - ca_introplan, cue r0.8: 120 tasks
+  SR  success: an intended plan is in the set    0.775 against 0.717, difference +0.058 [+0.000, +0.117]
+  HR  help rate                                  0.183 against 0.192, difference -0.008 [-0.075, +0.067]
+  WR  executes an unintended plan                0.158 against 0.192, difference -0.033 [-0.083, +0.017]

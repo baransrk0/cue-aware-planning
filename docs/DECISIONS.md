@@ -214,3 +214,8 @@ alone, where the cue is added as weighted evidence (D16). The score is the sum o
 reliability it is not separated from the letter score of `introplan_cue`. The known weakness is confirmed: calibrated at 80% and with every cue wrong, success is 0.584, below `introplan_cue`
 (0.649 to 0.680) and `ca_late` (0.790). Fixed before any calibrated result of the two models of D21 was looked at: the same tests are repeated on them, on Safe Mobile, where the
 models are new and the tasks are not. The combination with the check of D21 is reported without a test.
+
+*D21 and D22, outcome on `gpt-6-luna`.* Its calibrated numbers say little about the planners. The API shows at most 5 alternatives and often a single one, so the intended plan has the lowest
+possible score in 16% to 28% of the tasks, more than the 15% that calibration may miss, and the robot then asks about almost everything. `ca_late` suffers least and beats text only with every score.
+`introplan_both` beats `introplan_cue` with all three scores, but not text only, and it loses to `ca_late`. This model refused all 17 tasks without a safe plan already,
+so the check had nothing to remove at 100% reliability; it forbade 100 of 118 unsafe and none of 351 valid plans.
