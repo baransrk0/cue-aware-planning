@@ -15,12 +15,14 @@ from .metrics import METRICS, RESPLITS, Labels, Tally, paired, resamples, summar
 
 # name -> (score, loss). With one label, "cp" and "any" give the same sets on the same score.
 RULES = {"cp": ("letter", "cp"), "crc_intent": ("option", "any"), "crc_fused": ("fused", "any"), "crc_valid": ("option", "fraction"),
-         "crc_valid_letter": ("letter", "fraction"), "powerset": ("powerset", "cp"), "crc_late": ("late", "any")}
+         "crc_valid_letter": ("letter", "fraction"), "powerset": ("powerset", "cp"), "crc_late": ("late", "any"),
+         "crc_both": ("both", "any")}
 CALIBRATORS = ("direct", *RULES)
 # calibrator -> the scores it reads. Records made with `--scores none` hold only the direct prediction.
 NEEDS = {"direct": (), "always_ask": (), "never_ask": ("letter",)} | {
-    c: {"fused": ("option", "letter"), "late": ("option",)}.get(kind, (kind,)) for c, (kind, _) in RULES.items()}
+    c: {"fused": ("option", "letter"), "late": ("option",), "both": ("letter", "text_letter")}.get(kind, (kind,)) for c, (kind, _) in RULES.items()}
 LATE = "ca_late"  # text-only introspection, cue added afterwards as weighted evidence (decision D16)
+BOTH = "introplan_both"  # the cue used twice: as weighted evidence and in the prompt (decision D22)
 SPLITS = 500  # splitting costs no LLM calls, and 10 splits leave visible noise in the success rate
 
 
@@ -80,6 +82,8 @@ class Table:
                 self.runs[LATE, c] = [r | {"cue": q.text, "cue_supports": [o.letter for o in i.options if q.supports(o)],
                                            "cue_valid": cue_valid(i, q)}
                                       for r, i, q in zip(self.runs["introplan", "none"], self.insts, cues)]
+                if ("introplan_cue", c) in self.runs and self.has(("introplan", "none"), "cp"):
+                    self.runs[BOTH, c] = [r | {"text_letter": x["letter"]} for r, x in zip(self.runs["introplan_cue", c], self.runs["introplan", "none"])]
 
     def has(self, run, calibrator: str = "direct") -> bool:
         """Whether every record of the run holds what this calibrator reads."""
@@ -119,6 +123,12 @@ class Table:
         z = np.exp(z - z.max(1, keepdims=True))
         return z / z.sum(1, keepdims=True)
 
+    def both_scores(self, run, assumed: str) -> np.ndarray:
+        """Sum of two log-posteriors over plans, from the softened letter scores: text only with the cue as weighted evidence, and the cue in the prompt."""
+        text = softmax_t(np.array([[x[l] for l in LETTERS] for x in self._raw(run, "text_letter")]))
+        text = text * np.exp(cue_weight(assumed) * self.labels(run).supports)
+        return np.log(np.maximum(text / text.sum(1, keepdims=True), 1e-12)) + np.log(np.maximum(self.scores(run, "letter"), 1e-12))
+
     def splits(self, k: int = SPLITS, frac: float = 2 / 3, seed: int = 0):
         for s in range(k):
             p = np.random.default_rng([seed, s]).permutation(self.n)
@@ -155,8 +165,9 @@ class Table:
         if kind == "powerset":
             xc, y, sets = self._powerset(run, cal_run)
         else:
-            if kind == "late":  # the robot assumes the reliability it was calibrated with
-                x, xc = self.late_scores(run, cal_run[1]), self.late_scores(cal_run, cal_run[1])
+            if kind in ("late", "both"):  # the robot assumes the reliability it was calibrated with
+                f = self.late_scores if kind == "late" else self.both_scores
+                x, xc = f(run, cal_run[1]), f(cal_run, cal_run[1])
             else:
                 x, xc = self.scores(run, kind), self.scores(cal_run, kind)
             sets = lambda th: predict(x, th)

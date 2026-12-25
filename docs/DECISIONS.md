@@ -198,3 +198,14 @@ falls by 0.103. It forbids 102 of 118 unsafe and 48 of 351 valid plans, for exam
   `ca_introplan` with 100% reliable, 80% reliable and contradicting cues, and the check with precedents asked of the same model. Tests T1 to T4 and T6 of D19 and the primary test above, unchanged.
   They are new models on tasks already used with others. `gpt-6-luna` returns 5 alternatives per token, so letters outside them get the lowest score.
 - **Order.** `gpt-6-luna` runs before the other text-only planners on Mobile, which D19 put last. They follow if money is left.
+
+*D21, outcome on `gpt-4o-mini`.* Primary test met: UR of `introplan_cue` at 100% falls from 0.042 to 0.000 (9 tasks, p = 0.004) and success rises by 0.033. The check forbids 98 of 118
+unsafe and none of 351 valid plans; of the plans no knowledge-base task lists, 37 of 46 and none of 36. Most of these tasks share plans with the knowledge base, so it is easy for the check.
+
+**D22. Using the cue twice (`introplan_both`).** Fixed on 2026-12-26, before any result on Mobile was looked at. The LLM reads the cue in the prompt, and separately judges the plan from the words
+alone, where the cue is added as weighted evidence (D16). The score is the sum of the two log-posteriors from the letter question, both with the temperature of the letter score (5). It needs no extra answers beyond the two planners.
+- **Design.** Ten scores were compared on Safe Mobile with the stored answers of `gpt-4o-mini` and Qwen3-4B (point estimates only). This one asked least at 80% reliability on both.
+  Its known weakness: when every cue is wrong, success falls to about 0.6, as with every planner that trusts the prompt cue.
+- **Primary test**, Mobile, 380 tasks, 80% reliable cues, target 85%: help rate of `introplan_both` minus `introplan_cue`. Shown only if the interval excludes zero with all three scores
+  of `introplan_cue`, because the design was picked for its low help rate.
+- **Secondary:** the same at 100% reliability; minus text only; minus `ca_late`; unintended executions; success when every cue is wrong. Safe Mobile numbers are the design set and are no evidence.

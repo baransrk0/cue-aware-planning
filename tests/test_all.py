@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from caintro.__main__ import SETS, pool
-from caintro.analysis import Table, read
+from caintro.analysis import BOTH, Table, read
 from caintro.calibration import cp_threshold, crc_threshold, predict, thresholds
 from caintro.cues import CONDITIONS, cue_valid, make_cue
 from caintro.data import is_appliance, load, options_from_text
@@ -889,3 +889,18 @@ def test_settings_of_openai_models(monkeypatch):
         assert make_backend(f"openai:{model}").generate([], 1, 0, 0, ["A"]).first == {"A": -.1}
     assert sent[0]["top_k"] == 7 and sent[0]["max_tokens"] == 1 and sent[0]["top_logprobs"] == 20 and "reasoning_effort" not in sent[0]
     assert sent[1]["max_completion_tokens"] == 16 and sent[1]["top_logprobs"] == 5 and sent[1]["reasoning_effort"] == "none" and "max_tokens" not in sent[1]
+
+
+def test_both_scores_by_hand(tmp_path):
+    out = tmp_path / "r.jsonl"
+    run_cli("--limit", 30, "--methods", "introplan", "introplan_cue", "--conditions", "r0.8", "contra", "--cache", tmp_path / "c.db", "--out", out).check_returncode()
+    t = Table(read(out), "safe")
+    run, raw = (BOTH, "contra"), read(out)
+    x, i = t.both_scores(run, "r0.8"), 3
+    text, cue = (raw["safe", m, c][t.ids[i]]["letter"] for m, c in (("introplan", "none"), ("introplan_cue", "contra")))
+    sup = raw["safe", "introplan_cue", "contra"][t.ids[i]]["cue_supports"]
+    z = {l: math.exp(text[l] / 5) * (8 if l in sup else 1) for l in "ABCDE"}  # 0.8 * 2 / 0.2; letter scores have temperature 5
+    q = {l: math.exp(cue[l] / 5) for l in "ABCDE"}
+    assert x[i] == pytest.approx([math.log(z[l] / sum(z.values())) + math.log(q[l] / sum(q.values())) for l in "ABCDE"])
+    s = summary(t.evaluate(run, "crc_both", cal_run=(BOTH, "r0.8")), B=50)
+    assert 0 <= s["SR"][0] <= 1 and (BOTH, "r1.0") not in t.runs

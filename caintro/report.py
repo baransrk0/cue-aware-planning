@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .analysis import LATE, SPLITS, Table, markdown, paired, read, summary
+from .analysis import BOTH, LATE, SPLITS, Table, markdown, paired, read, summary
 from .cues import CONDITIONS
 from .metrics import METRICS, REPLICATES, RESPLITS
 
@@ -106,7 +106,7 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
     md, has, ok = [f"## {bench} ({t.n} tasks)\n"], lambda *r: r in t.runs, t.has
     if t.dropped:
         md += ["Left out because unfinished: " + ", ".join(f"{m} {c} ({n} tasks)" for (m, c), n in t.dropped.items()) + ".\n"]
-    if bare := [r for r in t.runs if r[0] != LATE and not ok(r, "crc_fused")]:
+    if bare := [r for r in t.runs if r[0] not in (LATE, BOTH) and not ok(r, "crc_fused")]:
         md += ["Stored without all scores, so calibrated rows are left out: " + ", ".join(f"{m} {c}" for m, c in bare) + ".\n"]
     ev = lambda run, cal, **k: t.evaluate(run, cal, target, **k)
 
@@ -203,7 +203,7 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
 
     use = {}
     for (m, c), recs in t.runs.items():
-        if m == LATE:  # same calls as introplan
+        if m in (LATE, BOTH):  # no calls of their own
             continue
         use.setdefault(m, []).extend(r["usage"] for r in recs)
     md += ["### Cost per request\n", "Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included.\n", "| Planner | calls | prompt tokens | output tokens | seconds (this machine) |", "|---|---|---|---|---|"]

@@ -9,7 +9,7 @@ import argparse
 from pathlib import Path
 
 from caintro.__main__ import E1, pool
-from caintro.analysis import LATE, Table, paired, read, summary
+from caintro.analysis import BOTH, LATE, Table, paired, read, summary
 from caintro.metrics import METRICS
 
 SCORES = {"combined": "crc_fused", "letter": "cp", "Yes/No": "crc_intent"}
@@ -25,7 +25,7 @@ class Bench:
 
     def table(self, *wanted):
         """The runs in `wanted` on all tasks, or None if one is unfinished. `ca_late` reuses the text-only answers."""
-        need = {(TEXT, "none") if m == LATE else (m, c) for m, c in wanted}
+        need = {(TEXT, "none") if m == LATE else (CUE if m == BOTH else m, c) for m, c in wanted} | {(TEXT, "none") for m, _ in wanted if m == BOTH}
         if short := [f"{m} {c} ({len(self.runs.get((m, c), ()))} of {len(self.order)})" for m, c in sorted(need) if len(self.runs.get((m, c), ())) < len(self.order)]:
             print(f"  SKIPPED, unfinished: {', '.join(short)}")
             return None
@@ -33,7 +33,7 @@ class Bench:
 
     def calibrated(self, t, m, c, score, cal=None):
         c = "none" if m == TEXT else c
-        return t.evaluate((m, c), "crc_late" if m == LATE else SCORES[score], self.target, (m, cal or c))
+        return t.evaluate((m, c), {LATE: "crc_late", BOTH: "crc_both"}.get(m) or SCORES[score], self.target, (m, cal or c))
 
     def test(self, a, b, c, metric="HR", cal=None):
         print(f"\n {a} - {b}, cue {c}" + (f", calibrated on {cal}" if cal else "") + f": {METRICS[metric]} ({metric})")
@@ -44,7 +44,8 @@ class Bench:
         for score in SCORES:
             A, B = (self.calibrated(t, m, c, score, cal) for m in (a, b))
             d.append(line(f"{score} score", A, B, metric))
-        shown = (d[0][1] > 0 or d[0][2] < 0) and all(x[0] * d[0][0] > 0 for x in d)
+        clear = [x[1] > 0 or x[2] < 0 for x in d]
+        shown = (all(clear) if BOTH in (a, b) else clear[0]) and all(x[0] * d[0][0] > 0 for x in d)
         print(f"  {'SHOWN' if shown else 'not shown'}")
 
 
@@ -78,6 +79,14 @@ def main(argv=None):
         b.test(CUE, LATE, "contra", "SR", "r0.8")
         for m in ("HR", "WR", "UR"):  # not tests, but needed to read the success rate
             b.test(CUE, LATE, "contra", m, "r0.8")
+        print("\n== D22: the cue used twice; it has only its own score")
+        for c in ("r0.8", "r1.0"):
+            b.test(BOTH, CUE, c)
+            b.test(BOTH, CUE, c, "WR")
+        b.test(BOTH, TEXT, "r0.8")
+        b.test(BOTH, LATE, "r0.8")
+        b.test(BOTH, CUE, "contra", "SR", "r0.8")
+        b.test(BOTH, LATE, "contra", "SR", "r0.8")
         print("\n== T5: exact set (ESR), uncalibrated" + (", fixed on Safe Mobile only" if b.name == "mobile" else ""))
         for m in E1:
             if m not in (TEXT, "knowno"):  # without calibration KnowNo is Prompt Set
