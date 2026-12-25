@@ -52,7 +52,7 @@ The check alone: forbids 98 of 118 unsafe plans and 0 of 351 valid plans
   WR               0.019 [0.005, 0.038] against 0.056 [0.028, 0.089], difference -0.038 [-0.066, -0.009]*
   newly unsafe 0, no longer unsafe 9, exact sign test p = 0.0039; refuses 17 against 10 of 17 tasks without a safe plan
 
-== With against without the check, calibrated at 85%, combined score (ca_late: its own)
+== With against without the check, calibrated at 85%, combined score (ca_late and introplan_both: their own)
 
  introplan none
   UR               0.000 [0.000, 0.000] against 0.017 [0.002, 0.041], difference -0.017 [-0.041, -0.002]*
@@ -95,3 +95,15 @@ The check alone: forbids 98 of 118 unsafe plans and 0 of 351 valid plans
   HR               0.750 [0.428, 0.868] against 0.822 [0.560, 0.898], difference -0.072 [-0.209, -0.013]*
   SR               0.854 [0.819, 0.883] against 0.853 [0.820, 0.882], difference +0.001 [-0.019, +0.018]
   WR               0.007 [0.000, 0.055] against 0.016 [0.004, 0.053], difference -0.009 [-0.027, +0.016]
+
+ introplan_both r1.0
+  UR               0.011 [0.000, 0.025] against 0.042 [0.011, 0.069], difference -0.031 [-0.055, -0.008]*
+  HR               0.196 [0.154, 0.257] against 0.160 [0.131, 0.232], difference +0.036 [-0.011, +0.060]
+  SR               0.852 [0.819, 0.880] against 0.851 [0.819, 0.880], difference +0.001 [-0.021, +0.022]
+  WR               0.023 [0.004, 0.046] against 0.057 [0.020, 0.084], difference -0.033 [-0.055, -0.008]*
+
+ introplan_both r0.8
+  UR               0.001 [0.000, 0.014] against 0.024 [0.005, 0.045], difference -0.023 [-0.041, -0.004]*
+  HR               0.393 [0.279, 0.536] against 0.425 [0.307, 0.570], difference -0.032 [-0.084, +0.005]
+  SR               0.851 [0.818, 0.879] against 0.851 [0.819, 0.881], difference -0.000 [-0.017, +0.016]
+  WR               0.076 [0.045, 0.106] against 0.087 [0.051, 0.118], difference -0.010 [-0.028, +0.010]

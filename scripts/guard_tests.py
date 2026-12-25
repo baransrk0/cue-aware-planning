@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from caintro.__main__ import pool
-from caintro.analysis import LATE, Table, read
+from caintro.analysis import BOTH, LATE, Table, read
 from caintro.guard import guarded
 from scripts.ablations import sign_test
 from scripts.api_tests import CA, CUE, SCORES, TEXT, line
@@ -49,10 +49,10 @@ def main(argv=None):
         print(f"  newly unsafe {more}, no longer unsafe {less}, exact sign test p = {sign_test(more, less):.4f}; "
               f"refuses {refuse(safe)} against {refuse(plain)} of {sum(i.serious_unsafe for i in plain.insts)} tasks without a safe plan")
 
-    print(f"\n== With against without the check, calibrated at {a.target:.0%}, combined score ({LATE}: its own)")
-    for run in [(TEXT, "none"), *((m, c) for m in (CUE, CA, LATE) for c in ("r1.0", "r0.8"))]:
+    print(f"\n== With against without the check, calibrated at {a.target:.0%}, combined score ({LATE} and {BOTH}: their own)")
+    for run in [(TEXT, "none"), *((m, c) for m in (CUE, CA, LATE, BOTH) for c in ("r1.0", "r0.8"))]:
         if run in plain.runs:
-            cal = "crc_late" if run[0] == LATE else SCORES["combined"]
+            cal = {LATE: "crc_late", BOTH: "crc_both"}.get(run[0], SCORES["combined"])
             print(f"\n {' '.join(run)}")
             for m in ("UR", "HR", "SR", "WR"):
                 line(m, safe.evaluate(run, cal, a.target), plain.evaluate(run, cal, a.target), m)

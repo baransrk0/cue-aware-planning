@@ -209,3 +209,8 @@ alone, where the cue is added as weighted evidence (D16). The score is the sum o
 - **Primary test**, Mobile, 380 tasks, 80% reliable cues, target 85%: help rate of `introplan_both` minus `introplan_cue`. Shown only if the interval excludes zero with all three scores
   of `introplan_cue`, because the design was picked for its low help rate.
 - **Secondary:** the same at 100% reliability; minus text only; minus `ca_late`; unintended executions; success when every cue is wrong. Safe Mobile numbers are the design set and are no evidence.
+
+*D22, outcome on Mobile.* Primary test met with all three scores: help rate 0.228 [0.151, 0.345] against 0.306 to 0.582 for `introplan_cue`, and 0.601 to 0.747 for text only. At 100%
+reliability it is not separated from the letter score of `introplan_cue`. The known weakness is confirmed: calibrated at 80% and with every cue wrong, success is 0.584, below `introplan_cue`
+(0.649 to 0.680) and `ca_late` (0.790). Fixed before any calibrated result of the two models of D21 was looked at: the same tests are repeated on them, on Safe Mobile, where the
+models are new and the tasks are not. The combination with the check of D21 is reported without a test.
