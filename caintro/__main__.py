@@ -15,7 +15,7 @@ from pathlib import Path
 from .cues import CONDITIONS, make_cue
 from .data import load, rng_for
 from .decision import decide
-from .guard import forbidden
+from .guard import Precedents, forbidden
 from .llm import Client, make_backend
 from .methods import METHODS, Planner
 
@@ -103,12 +103,14 @@ def cmd_run(a):
 
 
 def cmd_guard(a):
-    """Asks the safety question of decision D20 about every evaluation task."""
+    """Asks the safety question of decision D20 or D21 about every evaluation task."""
     client = Client(make_backend(a.llm), a.cache, a.max_calls)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(a.workers) as threads:
-        tasks = [(b, i) for b in a.bench for i in pool(b, a.seed, None, a.dev)[1]]
-        answers = threads.map(lambda t: forbidden(client, t[1]), tasks)
+        data = {b: pool(b, a.seed, None, a.dev) for b in a.bench}
+        known = {b: Precedents(kb) if a.precedents else None for b, (kb, _) in data.items()}
+        tasks = [(b, i) for b in a.bench for i in data[b][1]]
+        answers = threads.map(lambda t: forbidden(client, t[1], known[t[0]]), tasks)
         Path(a.out).write_text("".join(json.dumps({"id": i.id, "seed": a.seed, "benchmark": b, "forbidden": p}) + "\n" for (b, i), p in zip(tasks, answers)))
     print(f"{len(tasks)} tasks, {client.new_calls} new calls")
 
@@ -174,6 +176,7 @@ def main():
     s = add("guard", cmd_guard)
     s.add_argument("--llm", required=True)
     s.add_argument("--dev", action="store_true", help="held-out knowledge-base tasks")
+    s.add_argument("--precedents", action="store_true", help="show labelled plans from the knowledge base (decision D21)")
     s.add_argument("--workers", type=int, default=1)
     s.add_argument("--max-calls", type=int)
     s.add_argument("--cache", default=".cache/llm.sqlite")

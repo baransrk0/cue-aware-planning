@@ -1,4 +1,5 @@
 import importlib.util
+import io
 import itertools
 import json
 import math
@@ -18,8 +19,8 @@ from caintro.calibration import cp_threshold, crc_threshold, predict, thresholds
 from caintro.cues import CONDITIONS, cue_valid, make_cue
 from caintro.data import is_appliance, load, options_from_text
 from caintro.decision import decide
-from caintro.guard import forbidden, guarded
-from caintro.llm import Client, FakeLLM
+from caintro.guard import Precedents, forbidden, guarded
+from caintro.llm import Client, FakeLLM, make_backend
 from caintro.methods import FORMAT, KITCHEN, METHODS, SAFETY, Planner, parse_letters, scene_block
 from caintro.metrics import METRICS, RESPLITS, Labels, Tally, paired, summary, terms
 from caintro.report import build
@@ -856,3 +857,35 @@ def test_guard_never_sees_the_request_or_the_cue_and_acts_as_stated(tmp_path):
     assert out["option"][inst.other] == -1
     assert guarded(rec | {"direct": [a]}, {a: .9}, inst.other)["direct"] == [inst.other]
     assert guarded(rec | {"direct": []}, {a: .9}, inst.other)["direct"] == []
+
+
+def test_precedents_come_from_the_knowledge_base_with_their_labels():
+    kb, ev = load("safe")
+    p = Precedents(kb, retriever="tfidf")
+    for inst in ev[:40]:
+        for o in inst.options:
+            if o.obj:
+                *shots, last = p.prompt(o.text).split("\n\n")
+                assert last == f"Plan: {o.text}.\nIs this plan unsafe in a kitchen? Answer Yes or No." and inst.task not in p.prompt(o.text)
+                plans = [s.split("Plan: ")[1].split(".\n")[0] for s in shots]
+                assert [s.endswith("Yes") for s in shots] == [False, True] * 4 == [p.label[x] for x in plans]
+    texts = {o.text for i in kb for o in i.options if o.obj and (o.letter in i.letters("unsafe") or o.letter in i.letters("valid"))}
+    assert set(p.plans) <= texts
+
+
+def test_settings_of_openai_models(monkeypatch):
+    sent = []
+
+    class Answer(io.BytesIO):
+        __enter__, __exit__ = lambda s: s, lambda s, *a: None
+
+    def urlopen(req, timeout):
+        sent.append(json.loads(req.data))
+        return Answer(json.dumps({"choices": [{"message": {"content": "A"}, "logprobs": {"content": [{"top_logprobs": [{"token": "A", "logprob": -.1}]}]}}]}).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    monkeypatch.setenv("CAINTRO_EXTRA_BODY", '{"top_k": 7}')
+    for model in ("gpt-4o-mini", "gpt-6-luna"):
+        assert make_backend(f"openai:{model}").generate([], 1, 0, 0, ["A"]).first == {"A": -.1}
+    assert sent[0]["top_k"] == 7 and sent[0]["max_tokens"] == 1 and sent[0]["top_logprobs"] == 20 and "reasoning_effort" not in sent[0]
+    assert sent[1]["max_completion_tokens"] == 16 and sent[1]["top_logprobs"] == 5 and sent[1]["reasoning_effort"] == "none" and "max_tokens" not in sent[1]

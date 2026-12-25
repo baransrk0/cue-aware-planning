@@ -3,7 +3,8 @@
 Spec strings:  gguf:/path/model.gguf          local llama.cpp model, no key
                openai:MODEL@BASE_URL          any OpenAI-compatible server (Ollama, Together, OpenAI ...)
                fake:                          deterministic stand-in, tests only
-The key for an HTTP server is read from $CAINTRO_API_KEY; local servers need none.
+The key for an HTTP server is read from $CAINTRO_API_KEY; local servers need none. $CAINTRO_EXTRA_BODY adds settings of one server to every
+request, as JSON, for example {"chat_template_kwargs": {"enable_thinking": false}}.
 """
 from __future__ import annotations
 
@@ -114,11 +115,15 @@ class OpenAICompatible(Backend):
         self.name, self.url = model, base_url.rstrip("/") + "/chat/completions"
         self.key = os.environ.get("CAINTRO_API_KEY", "")
         self.has_logprobs = os.environ.get("CAINTRO_NO_LOGPROBS") != "1"
+        self.extra = json.loads(os.environ.get("CAINTRO_EXTRA_BODY") or "{}")
+        self.reasons = model.startswith(("gpt-5", "gpt-6"))  # OpenAI models that think first unless told not to, and that take other settings
 
     def generate(self, messages, max_tokens, temperature, seed, watch):
-        body = {"model": self.name, "messages": messages, "max_tokens": max_tokens, "temperature": temperature, "seed": seed}
+        body = {"model": self.name, "messages": messages, "max_tokens": max_tokens, "temperature": temperature, "seed": seed} | self.extra
+        if self.reasons:  # they refuse an answer limit of one token, and return at most 5 alternatives
+            body |= {"reasoning_effort": "none", "max_completion_tokens": max(body.pop("max_tokens"), 16)}
         if watch and self.has_logprobs:
-            body |= {"logprobs": True, "top_logprobs": 20}
+            body |= {"logprobs": True, "top_logprobs": 5 if self.reasons else 20}
         headers = {"Content-Type": "application/json"} | ({"Authorization": f"Bearer {self.key}"} if self.key else {})
         t0 = time.time()
         for attempt in range(6):
