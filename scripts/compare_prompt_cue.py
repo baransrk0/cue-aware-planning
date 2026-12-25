@@ -15,12 +15,12 @@ METRICS = ("SR", "HR", "WR", "UR")
 CUE, CA, TEXT = "introplan_cue", "ca_introplan", "introplan"
 
 
-def table(runs, wanted, ids):
+def table(runs, wanted, ids, bench="safe"):
     """The runs in `wanted`, on the tasks that all of them have."""
-    if any(("safe", *k) not in runs for k in wanted):
+    if any((bench, *k) not in runs for k in wanted):
         return None
-    both = ids.intersection(*(runs["safe", *k] for k in wanted))
-    return Table({("safe", *k): {i: runs["safe", *k][i] for i in both} for k in wanted}, "safe") if both else None
+    both = ids.intersection(*(runs[bench, *k] for k in wanted))
+    return Table({(bench, *k): {i: runs[bench, *k][i] for i in both} for k in wanted}, bench) if both else None
 
 
 def show(name, s, sign=""):
@@ -55,18 +55,19 @@ def main(argv=None):
     p.add_argument("--tasks", default="all", help="all, or a range in evaluation order such as 1-60, 61-120, 61-213")
     p.add_argument("--input", nargs="+", default=[f"results/qwen3-4b/{f}.jsonl" for f in ("run", "confirm", "rest")])
     p.add_argument("--target", type=float, default=0.85)
+    p.add_argument("--bench", default="safe", choices=["safe", "mobile", "tabletop"])
     a = p.parse_args(argv)
     first, last = (1, None) if a.tasks == "all" else map(int, a.tasks.split("-"))
-    ids, runs = {i.id for i in pool("safe", 0, None)[1][first - 1:last]}, read(*a.input)
+    ids, runs = {i.id for i in pool(a.bench, 0, None)[1][first - 1:last]}, read(*a.input)
     c, text = a.condition, (TEXT, "none")
     cals = [c] + ["r0.8"] * (c == "contra")
     for cal in cals:
         how = f"cue {c}, calibrated on {cal}, target {a.target:.0%}"
-        t = table(runs, {text, (CUE, c), (CUE, cal)}, ids)
+        t = table(runs, {text, (CUE, c), (CUE, cal)}, ids, a.bench)
         print(f"\n== {t.n if t else 0} tasks: {how}")
         if t:
             compare(t, [TEXT, CUE, LATE], c, cal, a.target, [(CUE, LATE), (CUE, TEXT)])
-        t = table(runs, {text, (CUE, c), (CUE, cal), (CA, c), (CA, cal)}, ids)
+        t = table(runs, {text, (CUE, c), (CUE, cal), (CA, c), (CA, cal)}, ids, a.bench)
         print(f"\n== {t.n if t else 0} tasks that also have {CA}: {how}")
         if t:
             compare(t, [CUE, CA, LATE], c, cal, a.target, [(CUE, CA)])

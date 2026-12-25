@@ -8,13 +8,16 @@ The key for an HTTP server is read from $CAINTRO_API_KEY; local servers need non
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import math
 import os
 import sqlite3
+import threading
 import time
 import urllib.error
 import urllib.request
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -127,7 +130,7 @@ class OpenAICompatible(Backend):
             except urllib.error.HTTPError as e:
                 if e.code not in (408, 409, 429, 500, 502, 503) or attempt == 5:
                     raise RuntimeError(f"HTTP {e.code}: {e.read()[:300]!r}") from None
-            except (urllib.error.URLError, TimeoutError):
+            except (OSError, http.client.HTTPException):  # no connection, a timeout or a dropped connection
                 if attempt == 5:
                     raise
             time.sleep(min(2 ** attempt, 30))
@@ -155,28 +158,34 @@ class FakeLLM(Backend):
 
 
 class Client:
-    """Backend + SQLite cache + usage log."""
+    """Backend + SQLite cache + usage log. Threads may share it: a request that is already on its way is waited for, not sent twice."""
 
     def __init__(self, backend: Backend, cache: str | Path = ".cache/llm.sqlite", max_new_calls: int | None = None):
         self.b, self.max_new = backend, max_new_calls
         self.new_calls = 0
         Path(cache).parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(cache)
+        self.db = sqlite3.connect(cache, check_same_thread=False)
+        self.lock, self.busy = threading.Lock(), defaultdict(threading.Lock)
         self.db.execute("create table if not exists r (k text primary key, model text, reply text, created text)")
 
     def ask(self, messages: Messages, max_tokens: int = 220, temperature: float = 0.0, seed: int = 0,
             watch: list[str] = ()) -> Reply:
         key = hashlib.sha256(json.dumps([self.b.name, messages, max_tokens, temperature, seed, list(watch)]).encode()).hexdigest()
-        row = self.db.execute("select reply from r where k=?", (key,)).fetchone()
-        if row:
-            return Reply(**{**json.loads(row[0]), "cached": True})
-        if self.max_new is not None and self.new_calls >= self.max_new:
-            raise RuntimeError(f"call budget of {self.max_new} reached; cached work is kept, rerun to continue")
-        rep = self.b.generate(messages, max_tokens, temperature, seed, list(watch))
-        self.new_calls += 1
-        self.db.execute("insert or replace into r values (?,?,?,datetime('now'))", (key, self.b.name, json.dumps(rep.__dict__)))
-        self.db.commit()
-        return rep
+        with self.lock:
+            busy = self.busy[key]
+        with busy:
+            with self.lock:
+                row = self.db.execute("select reply from r where k=?", (key,)).fetchone()
+                if row:
+                    return Reply(**{**json.loads(row[0]), "cached": True})
+                if self.max_new is not None and self.new_calls >= self.max_new:
+                    raise RuntimeError(f"call budget of {self.max_new} reached; cached work is kept, rerun to continue")
+                self.new_calls += 1
+            rep = self.b.generate(messages, max_tokens, temperature, seed, list(watch))
+            with self.lock:
+                self.db.execute("insert or replace into r values (?,?,?,datetime('now'))", (key, self.b.name, json.dumps(rep.__dict__)))
+                self.db.commit()
+            return rep
 
     def choice(self, messages: Messages, labels: list[str], samples: int = 10) -> tuple[dict[str, float], list[Reply]]:
         """Log-probability of each label as the next token, normalised over the labels.

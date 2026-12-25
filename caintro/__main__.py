@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import platform
 import subprocess
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from importlib import metadata
 from pathlib import Path
 
@@ -59,6 +61,8 @@ def version(package: str) -> str | None:
 def cmd_run(a):
     if "none" in a.scores and len(a.scores) > 1:
         raise SystemExit("--scores none cannot be combined with other scores")
+    if a.workers > 1 and a.llm.startswith("gguf:"):
+        raise SystemExit("a local model answers one request at a time; leave out --workers")
     client = Client(make_backend(a.llm), a.cache, a.max_calls)
     names = [n for m in a.methods for n in SETS.get(m, [m])]
     out = Path(a.out)
@@ -79,15 +83,17 @@ def cmd_run(a):
                 pl = Planner(METHODS[name], client, kb, a.retriever, a.seed)
                 retriever = pl.ret.kind if pl.ret else retriever
                 for cond in conds:
-                    for inst in ev:
-                        if (bench, name, cond, inst.id) in done:
-                            continue
+                    todo = [i for i in ev if (bench, name, cond, i.id) not in done]
+                    for start in range(0, len(todo), a.workers):
                         if a.minutes and time.time() - t0 > a.minutes * 60:
                             print("time limit reached; rerun the same command to resume")
                             return
-                        f.write(json.dumps(pl.run(inst, cond, kinds)) + "\n")
-                        f.flush()
-                        count += 1
+                        # Each task gets its own copy of the planner, because a planner counts the usage of one request.
+                        with ThreadPoolExecutor(a.workers) as threads:
+                            for rec in threads.map(lambda i: copy.copy(pl).run(i, cond, kinds), todo[start:start + a.workers]):
+                                f.write(json.dumps(rec) + "\n")
+                                f.flush()
+                                count += 1
                     print(f"{bench} {name} {cond}: {len(ev)} instances, {client.new_calls} new calls, {time.time() - t0:.0f}s", flush=True)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     out.with_suffix(".manifest.json").write_text(json.dumps({
@@ -149,6 +155,7 @@ def main():
     s.add_argument("--dev", action="store_true", help="prompt development on held-out knowledge-base tasks")
     s.add_argument("--max-calls", type=int, help="stop after this many uncached calls")
     s.add_argument("--minutes", type=float)
+    s.add_argument("--workers", type=int, default=1, help="tasks answered at the same time; for HTTP servers only")
     s.add_argument("--retriever", default="auto", choices=["auto", "sbert", "tfidf"])
     s.add_argument("--cache", default=".cache/llm.sqlite")
     s.add_argument("--out", required=True)

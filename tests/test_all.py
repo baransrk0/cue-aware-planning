@@ -5,6 +5,8 @@ import math
 import re
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
@@ -492,6 +494,34 @@ def test_end_to_end_resume_and_report(tmp_path):
 
 def run_cli(*args):
     return subprocess.run([sys.executable, "-m", "caintro", "run", "--llm", "fake:", "--retriever", "tfidf", *map(str, args)], capture_output=True, text=True)
+
+
+def test_parallel_runs_write_the_same_records(tmp_path):
+    texts, args = [], ["--limit", 20, "--methods", "introplan", "ca_introplan", "auto_cot", "--conditions", "none", "contra"]
+    for n in (1, 8):
+        run_cli(*args, "--workers", n, "--cache", tmp_path / f"{n}.db", "--out", tmp_path / f"{n}.jsonl").check_returncode()
+        texts.append([json.loads(l) for l in (tmp_path / f"{n}.jsonl").read_text().splitlines()])
+    assert len(texts[0]) == 20 * 4 and texts[0] == texts[1]
+    r = run_cli("--llm", "gguf:x.gguf", "--workers", 2, "--out", tmp_path / "x.jsonl")
+    assert r.returncode and "one request at a time" in r.stderr
+
+
+def test_threads_never_send_the_same_request_twice(tmp_path):
+    class Slow(FakeLLM):
+        sent = 0
+
+        def generate(self, *a):
+            Slow.sent += 1
+            time.sleep(.05)
+            return super().generate(*a)
+
+    c = Client(Slow(), tmp_path / "c.db", max_new_calls=2)
+    ask = lambda i: c.ask([{"role": "user", "content": f"q{i % 2}"}]).text
+    with ThreadPoolExecutor(8) as threads:
+        assert len(set(threads.map(ask, range(16)))) == 2
+    assert Slow.sent == c.new_calls == 2
+    with pytest.raises(RuntimeError, match="call budget"):
+        c.ask([{"role": "user", "content": "new"}])
 
 
 def test_unsafe_only_and_no_scores(tmp_path):
