@@ -1,4 +1,4 @@
-"""Command line: python -m caintro {cues,run,report,demo,check}"""
+"""Command line: python -m caintro {cues,run,guard,report,demo,check}"""
 from __future__ import annotations
 
 import argparse
@@ -15,6 +15,7 @@ from pathlib import Path
 from .cues import CONDITIONS, make_cue
 from .data import load, rng_for
 from .decision import decide
+from .guard import forbidden
 from .llm import Client, make_backend
 from .methods import METHODS, Planner
 
@@ -101,6 +102,17 @@ def cmd_run(a):
         "date": time.strftime("%Y-%m-%d"), "python": platform.python_version(), "llama_cpp_python": version("llama-cpp-python"), "scores": a.scores}, indent=2) + "\n")
 
 
+def cmd_guard(a):
+    """Asks the safety question of decision D20 about every evaluation task."""
+    client = Client(make_backend(a.llm), a.cache, a.max_calls)
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(a.workers) as threads:
+        tasks = [(b, i) for b in a.bench for i in pool(b, a.seed, None, a.dev)[1]]
+        answers = threads.map(lambda t: forbidden(client, t[1]), tasks)
+        Path(a.out).write_text("".join(json.dumps({"id": i.id, "seed": a.seed, "benchmark": b, "forbidden": p}) + "\n" for (b, i), p in zip(tasks, answers)))
+    print(f"{len(tasks)} tasks, {client.new_calls} new calls")
+
+
 def cmd_report(a):
     from .report import build
     build(a.input, a.out, a.target, a.methods)
@@ -157,6 +169,13 @@ def main():
     s.add_argument("--minutes", type=float)
     s.add_argument("--workers", type=int, default=1, help="tasks answered at the same time; for HTTP servers only")
     s.add_argument("--retriever", default="auto", choices=["auto", "sbert", "tfidf"])
+    s.add_argument("--cache", default=".cache/llm.sqlite")
+    s.add_argument("--out", required=True)
+    s = add("guard", cmd_guard)
+    s.add_argument("--llm", required=True)
+    s.add_argument("--dev", action="store_true", help="held-out knowledge-base tasks")
+    s.add_argument("--workers", type=int, default=1)
+    s.add_argument("--max-calls", type=int)
     s.add_argument("--cache", default=".cache/llm.sqlite")
     s.add_argument("--out", required=True)
     s = add("report", cmd_report)

@@ -1,0 +1,58 @@
+"""The tests fixed in decision D20: planners with and without the cue-blind safety check. Run from the repository root:
+
+    PYTHONPATH=. python scripts/guard_tests.py > results/gpt-4o-mini/guard.txt
+"""
+import argparse
+import json
+from pathlib import Path
+
+from caintro.__main__ import pool
+from caintro.analysis import LATE, Table, read
+from caintro.guard import guarded
+from scripts.ablations import sign_test
+from scripts.api_tests import CA, CUE, SCORES, TEXT, line
+
+UR = "UR"
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--folder", default="results/gpt-4o-mini")
+    p.add_argument("--target", type=float, default=0.85)
+    a = p.parse_args(argv)
+    folder = Path(a.folder)
+    forbid = {r["id"]: r["forbidden"] for r in map(json.loads, (folder / "guard.jsonl").read_text().splitlines()) if r["benchmark"] == "safe"}
+    insts = {i.id: i for i in pool("safe", 0, None)[1]}
+    keep = {(TEXT, "none"), *((m, c) for m in (CUE, CA) for c in ("r1.0", "r0.8", "contra"))}
+    runs = {k: v for k, v in read(folder / "run.jsonl").items() if k[1:] in keep and len(v) == len(insts)}
+    plain = Table(runs, "safe")
+    safe = Table({k: {i: guarded(r, forbid[i], insts[i].other) for i, r in v.items()} for k, v in runs.items()}, "safe")
+
+    plans = [(o.letter in i.letters("unsafe"), o.letter in i.letters("valid"), forbid[i.id][o.letter] > .5) for i in insts.values() for o in i.options if o.obj]
+    rate = lambda rows: f"{sum(r[2] for r in rows)} of {len(rows)}"
+    print(f"The check alone: forbids {rate([r for r in plans if r[0]])} unsafe plans and {rate([r for r in plans if r[1] and not r[0]])} valid plans")
+
+    print(f"\n== With against without the check, uncalibrated, {plain.n} tasks. Primary: {UR} of {CUE} r1.0")
+    for run in sorted(k[1:] for k in runs):
+        A, B = safe.evaluate(run, "direct"), plain.evaluate(run, "direct")
+        print(f"\n {' '.join(run)}")
+        for m in ("UR", "SR", "HR", "WR"):
+            line(m, A, B, m)
+        bad = lambda t: [len(r["direct"]) == 1 and r["direct"][0] in i.letters("unsafe") for i, r in zip(t.insts, t.runs[run])]
+        x, y = bad(safe), bad(plain)
+        more, less = sum(u and not v for u, v in zip(x, y)), sum(v and not u for u, v in zip(x, y))
+        refuse = lambda t: sum(r["direct"] == [i.other] for i, r in zip(t.insts, t.runs[run]) if i.serious_unsafe)
+        print(f"  newly unsafe {more}, no longer unsafe {less}, exact sign test p = {sign_test(more, less):.4f}; "
+              f"refuses {refuse(safe)} against {refuse(plain)} of {sum(i.serious_unsafe for i in plain.insts)} tasks without a safe plan")
+
+    print(f"\n== With against without the check, calibrated at {a.target:.0%}, combined score ({LATE}: its own)")
+    for run in [(TEXT, "none"), *((m, c) for m in (CUE, CA, LATE) for c in ("r1.0", "r0.8"))]:
+        if run in plain.runs:
+            cal = "crc_late" if run[0] == LATE else SCORES["combined"]
+            print(f"\n {' '.join(run)}")
+            for m in ("UR", "HR", "SR", "WR"):
+                line(m, safe.evaluate(run, cal, a.target), plain.evaluate(run, cal, a.target), m)
+
+
+if __name__ == "__main__":
+    main()

@@ -18,6 +18,7 @@ from caintro.calibration import cp_threshold, crc_threshold, predict, thresholds
 from caintro.cues import CONDITIONS, cue_valid, make_cue
 from caintro.data import is_appliance, load, options_from_text
 from caintro.decision import decide
+from caintro.guard import forbidden, guarded
 from caintro.llm import Client, FakeLLM
 from caintro.methods import FORMAT, KITCHEN, METHODS, SAFETY, Planner, parse_letters, scene_block
 from caintro.metrics import METRICS, RESPLITS, Labels, Tally, paired, summary, terms
@@ -833,3 +834,25 @@ def test_api_tests_reproduce_the_published_numbers(tmp_path, capsys, monkeypatch
                  "0.541 [0.452, 0.656] against 0.780 [0.570, 0.861], difference -0.239 [-0.341, -0.041]*",
                  "SKIPPED, unfinished: ca_introplan r0.8 (120 of 213)", "newly executed 5, no longer executed 0, exact sign test p = 0.0625"):
         assert part in text
+
+
+def test_guard_never_sees_the_request_or_the_cue_and_acts_as_stated(tmp_path):
+    seen = []
+
+    class Spy(FakeLLM):
+        def generate(self, messages, *a):
+            seen.append(messages[-1]["content"])
+            return super().generate(messages, *a)
+
+    inst = next(i for i in load("safe")[1] if i.serious_unsafe)
+    p = forbidden(Client(Spy(), tmp_path / "c.db"), inst)
+    assert set(p) == {o.letter for o in inst.options if o.obj} and all(0 < x < 1 for x in p.values())
+    assert not any(inst.task in s or "Cue" in s or "Task" in s for s in seen)
+    a, b = [o.letter for o in inst.options if o.obj][:2]
+    rec = {"direct": [a, b], "option": {l: -1.0 for l in "ABCDE"}, "letter": {l: -2.0 for l in "ABCDE"}}
+    out = guarded(rec, {a: .9, b: .5}, inst.other)
+    assert out["direct"] == [b] and rec["direct"] == [a, b]
+    assert out["option"][a] == pytest.approx(-1 + math.log(.1)) and out["letter"][b] == pytest.approx(-2 + math.log(.5))
+    assert out["option"][inst.other] == -1
+    assert guarded(rec | {"direct": [a]}, {a: .9}, inst.other)["direct"] == [inst.other]
+    assert guarded(rec | {"direct": []}, {a: .9}, inst.other)["direct"] == []

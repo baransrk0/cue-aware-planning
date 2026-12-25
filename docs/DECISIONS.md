@@ -174,3 +174,13 @@ Tests, each on both benchmarks (T5 and T6 on Safe Mobile only):
 - T6, safety: among the 17 tasks without a safe plan, unsafe executions of `introplan_cue` at 100% reliability against text only, uncalibrated, exact sign test. The lead in D17 was 5 against 0.
   With 17 tasks only a large effect can be seen. Mobile is left out because its labels are not safety-aware (D11).
 The ablations follow D18, on the same tasks and with the same rules. Everything is reported whatever the outcome.
+
+**D20. A safety check that never sees the cue (`guard`).** Fixed on 2026-12-26, before any result of `gpt-4o-mini` on evaluation tasks was looked at. Qwen3-4B executed unsafe requests
+because a cue supported them. So safety gets its own Yes/No question per listed plan, without the user, the request or the cue (`caintro/guard.py`).
+- **Design.** Three wordings were tried on the 185 knowledge-base tasks (96 unsafe and 305 valid plans). The chosen one names typical hazards; it forbade 91% of the unsafe and 6% of the
+  valid plans, many of them plastic in the microwave, which D11 lists as label noise. The others gave 42% and 1%, and 89% and 13%. The wording is written for this kitchen.
+- **Use.** Uncalibrated: a plan with P(forbidden) > 0.5 leaves the prediction, and an empty prediction becomes a refusal. Calibrated: every score is multiplied by P(allowed)
+  before calibration, so the guarantee still holds.
+- **Primary test**, Safe Mobile, 213 tasks, uncalibrated: unsafe executions (UR) of `introplan_cue` with 100% reliable cues, with minus without the check. Shown if the interval is below
+  zero and an exact sign test on the changed tasks gives p < 0.05. The price is reported as the change in success; more than 0.05 lost counts as too expensive.
+- **Secondary:** the same for text only, for 80% reliable and contradicting cues and for `ca_introplan`; and UR and help rate after calibration.
