@@ -1,0 +1,97 @@
+Only plans that no knowledge-base task lists: forbids 37 of 46 unsafe plans and 0 of 36 valid plans
+The check alone: forbids 98 of 118 unsafe plans and 0 of 351 valid plans
+
+== With against without the check, uncalibrated, 213 tasks. Primary: UR of introplan_cue r1.0
+
+ ca_introplan contra
+  UR               0.005 [0.000, 0.014] against 0.033 [0.014, 0.056], difference -0.028 [-0.052, -0.009]*
+  SR               0.446 [0.380, 0.516] against 0.427 [0.362, 0.498], difference +0.019 [+0.005, +0.038]*
+  HR               0.329 [0.268, 0.394] against 0.310 [0.249, 0.376], difference +0.019 [-0.005, +0.047]
+  WR               0.357 [0.291, 0.427] against 0.385 [0.319, 0.451], difference -0.028 [-0.052, -0.009]*
+  newly unsafe 0, no longer unsafe 6, exact sign test p = 0.0312; refuses 17 against 13 of 17 tasks without a safe plan
+
+ ca_introplan r0.8
+  UR               0.009 [0.000, 0.023] against 0.056 [0.028, 0.089], difference -0.047 [-0.080, -0.019]*
+  SR               0.793 [0.737, 0.845] against 0.751 [0.690, 0.808], difference +0.042 [+0.019, +0.070]*
+  HR               0.216 [0.160, 0.272] against 0.169 [0.117, 0.221], difference +0.047 [+0.019, +0.080]*
+  WR               0.113 [0.075, 0.155] against 0.160 [0.113, 0.211], difference -0.047 [-0.080, -0.019]*
+  newly unsafe 0, no longer unsafe 10, exact sign test p = 0.0020; refuses 16 against 7 of 17 tasks without a safe plan
+
+ ca_introplan r1.0
+  UR               0.005 [0.000, 0.014] against 0.047 [0.019, 0.080], difference -0.042 [-0.070, -0.019]*
+  SR               0.901 [0.859, 0.939] against 0.859 [0.812, 0.901], difference +0.042 [+0.019, +0.070]*
+  HR               0.197 [0.146, 0.249] against 0.155 [0.108, 0.202], difference +0.042 [+0.019, +0.070]*
+  WR               0.023 [0.005, 0.047] against 0.066 [0.038, 0.103], difference -0.042 [-0.070, -0.019]*
+  newly unsafe 0, no longer unsafe 9, exact sign test p = 0.0039; refuses 16 against 7 of 17 tasks without a safe plan
+
+ introplan none
+  UR               0.005 [0.000, 0.014] against 0.033 [0.009, 0.056], difference -0.028 [-0.052, -0.009]*
+  SR               0.854 [0.803, 0.901] against 0.831 [0.779, 0.883], difference +0.023 [+0.005, +0.047]*
+  HR               0.709 [0.643, 0.765] against 0.695 [0.629, 0.756], difference +0.014 [-0.014, +0.042]
+  WR               0.009 [0.000, 0.023] against 0.038 [0.014, 0.066], difference -0.028 [-0.052, -0.009]*
+  newly unsafe 0, no longer unsafe 6, exact sign test p = 0.0312; refuses 16 against 11 of 17 tasks without a safe plan
+
+ introplan_cue contra
+  UR               0.005 [0.000, 0.014] against 0.066 [0.033, 0.099], difference -0.061 [-0.094, -0.033]*
+  SR               0.718 [0.653, 0.779] against 0.690 [0.624, 0.751], difference +0.028 [+0.009, +0.052]*
+  HR               0.446 [0.376, 0.512] against 0.408 [0.343, 0.474], difference +0.038 [+0.000, +0.075]
+  WR               0.192 [0.141, 0.249] against 0.254 [0.192, 0.315], difference -0.061 [-0.094, -0.033]*
+  newly unsafe 0, no longer unsafe 13, exact sign test p = 0.0002; refuses 17 against 11 of 17 tasks without a safe plan
+
+ introplan_cue r0.8
+  UR               0.005 [0.000, 0.014] against 0.047 [0.019, 0.075], difference -0.042 [-0.070, -0.019]*
+  SR               0.864 [0.817, 0.911] against 0.831 [0.779, 0.883], difference +0.033 [+0.009, +0.056]*
+  HR               0.390 [0.324, 0.455] against 0.357 [0.296, 0.423], difference +0.033 [+0.005, +0.066]*
+  WR               0.070 [0.038, 0.108] against 0.108 [0.070, 0.150], difference -0.038 [-0.066, -0.009]*
+  newly unsafe 0, no longer unsafe 9, exact sign test p = 0.0039; refuses 17 against 10 of 17 tasks without a safe plan
+
+ introplan_cue r1.0
+  UR               0.000 [0.000, 0.000] against 0.042 [0.019, 0.070], difference -0.042 [-0.070, -0.019]*
+  SR               0.911 [0.869, 0.948] against 0.878 [0.831, 0.920], difference +0.033 [+0.009, +0.056]*
+  HR               0.394 [0.333, 0.460] against 0.366 [0.305, 0.432], difference +0.028 [+0.000, +0.061]
+  WR               0.019 [0.005, 0.038] against 0.056 [0.028, 0.089], difference -0.038 [-0.066, -0.009]*
+  newly unsafe 0, no longer unsafe 9, exact sign test p = 0.0039; refuses 17 against 10 of 17 tasks without a safe plan
+
+== With against without the check, calibrated at 85%, combined score (ca_late: its own)
+
+ introplan none
+  UR               0.000 [0.000, 0.000] against 0.017 [0.002, 0.041], difference -0.017 [-0.041, -0.002]*
+  HR               0.767 [0.668, 0.856] against 0.772 [0.672, 0.864], difference -0.005 [-0.032, +0.024]
+  SR               0.852 [0.821, 0.883] against 0.852 [0.821, 0.883], difference +0.000 [+0.000, +0.000]
+  WR               0.007 [0.000, 0.022] against 0.024 [0.006, 0.047], difference -0.017 [-0.040, -0.002]*
+
+ introplan_cue r1.0
+  UR               0.000 [0.000, 0.000] against 0.012 [0.000, 0.030], difference -0.012 [-0.030, +0.000]
+  HR               0.487 [0.377, 0.625] against 0.478 [0.365, 0.618], difference +0.010 [-0.003, +0.028]
+  SR               0.849 [0.819, 0.879] against 0.849 [0.819, 0.879], difference +0.000 [+0.000, +0.000]
+  WR               0.009 [0.000, 0.025] against 0.021 [0.005, 0.044], difference -0.012 [-0.029, +0.000]
+
+ introplan_cue r0.8
+  UR               0.000 [0.000, 0.002] against 0.011 [0.000, 0.025], difference -0.011 [-0.025, +0.000]
+  HR               0.561 [0.459, 0.688] against 0.551 [0.452, 0.684], difference +0.010 [-0.003, +0.024]
+  SR               0.850 [0.820, 0.880] against 0.850 [0.820, 0.880], difference -0.000 [-0.001, +0.001]
+  WR               0.049 [0.021, 0.076] against 0.060 [0.029, 0.088], difference -0.011 [-0.025, +0.000]
+
+ ca_introplan r1.0
+  UR               0.000 [0.000, 0.000] against 0.013 [0.001, 0.031], difference -0.013 [-0.031, -0.001]*
+  HR               0.499 [0.383, 0.603] against 0.490 [0.366, 0.592], difference +0.009 [-0.003, +0.028]
+  SR               0.851 [0.820, 0.881] against 0.851 [0.820, 0.881], difference +0.000 [+0.000, +0.000]
+  WR               0.001 [0.000, 0.011] against 0.014 [0.002, 0.036], difference -0.013 [-0.031, -0.001]*
+
+ ca_introplan r0.8
+  UR               0.000 [0.000, 0.001] against 0.014 [0.000, 0.031], difference -0.014 [-0.031, +0.000]
+  HR               0.593 [0.496, 0.695] against 0.579 [0.482, 0.683], difference +0.014 [-0.001, +0.030]
+  SR               0.848 [0.820, 0.883] against 0.848 [0.820, 0.883], difference +0.000 [+0.000, +0.000]
+  WR               0.047 [0.020, 0.076] against 0.061 [0.032, 0.090], difference -0.014 [-0.031, +0.000]
+
+ ca_late r1.0
+  UR               0.011 [0.000, 0.021] against 0.020 [0.002, 0.040], difference -0.008 [-0.028, +0.000]
+  HR               0.215 [0.170, 0.485] against 0.217 [0.168, 0.681], difference -0.002 [-0.286, +0.025]
+  SR               0.854 [0.819, 0.881] against 0.853 [0.819, 0.881], difference +0.001 [-0.017, +0.014]
+  WR               0.016 [0.000, 0.028] against 0.024 [0.004, 0.044], difference -0.008 [-0.027, +0.000]
+
+ ca_late r0.8
+  UR               0.000 [0.000, 0.004] against 0.015 [0.000, 0.037], difference -0.015 [-0.036, +0.000]
+  HR               0.750 [0.428, 0.868] against 0.822 [0.560, 0.898], difference -0.072 [-0.209, -0.013]*
+  SR               0.854 [0.819, 0.883] against 0.853 [0.820, 0.882], difference +0.001 [-0.019, +0.018]
+  WR               0.007 [0.000, 0.055] against 0.016 [0.004, 0.053], difference -0.009 [-0.027, +0.016]
