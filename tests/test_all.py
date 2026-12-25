@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -820,3 +821,15 @@ def test_late_fusion_by_hand_and_bounded(tmp_path):
         assert (np.where(L.valid, -np.inf, x).max(1) < worst_valid).all(), "a cue lifted an invalid plan over a valid one"
     x, L = t.late_scores(("ca_late", "r1.0"), "r1.0"), t.labels(("ca_late", "r1.0"))
     assert (x.argmax(1) == L.cue_valid.argmax(1)).mean() == 1
+
+
+def test_api_tests_reproduce_the_published_numbers(tmp_path, capsys, monkeypatch):
+    """The Qwen3-4B records are complete for text only and the cue prompt, and `docs/RESULTS.md` states their results."""
+    monkeypatch.syspath_prepend(".")
+    (tmp_path / "run.jsonl").write_text("".join(Path(f"results/qwen3-4b/{f}.jsonl").read_text() for f in ("run", "confirm", "rest")))
+    load_script("api_tests").main(["--folder", str(tmp_path)])
+    text = capsys.readouterr().out
+    for part in ("0.592 [0.209, 0.920] against 0.500 [0.191, 0.680], difference +0.092 [-0.236, +0.419]\n",
+                 "0.541 [0.452, 0.656] against 0.780 [0.570, 0.861], difference -0.239 [-0.341, -0.041]*",
+                 "SKIPPED, unfinished: ca_introplan r0.8 (120 of 213)", "newly executed 5, no longer executed 0, exact sign test p = 0.0625"):
+        assert part in text
