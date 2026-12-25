@@ -152,3 +152,25 @@ tasks chosen by label cannot be used for calibration. Intervals are 95%, without
 - A2, primary: no effect of the safety step found (-0.009 [-0.033, +0.014], 2 newly unsafe, 4 no longer unsafe, p = 0.69).
 - A2, secondary: the rule is met only for removing every safety instruction with 80% reliable cues (+0.033 [+0.014, +0.061], 7 and 0, p = 0.016). Not met in the other two.
 - A1, A3 and number of examples: no interval for success, help rate or unintended executions excludes zero.
+
+**D19. The same tests on an API model, `gpt-4o-mini`.** (Task B of the handoff.) Fixed on 2026-12-26, before any answer of this model to an evaluation task was
+requested. A pilot on 20 held-out knowledge-base tasks (`--dev`) checked cost and log-probabilities only; no prompt, score or rule was changed.
+- **Model.** The planned `gpt-4.1-nano` was shut down on 2026-10-23. `gpt-4o-mini` is the proposal's other candidate and returns the 20 most likely tokens. It is deprecated too and
+  shuts down on 2027-01-14, so its answers are stored. `gpt-6-luna` returns at most 5 tokens, which can hide a letter.
+- **Data.** Safe Mobile, 213 tasks, all planners and cue conditions. Then Mobile, 380 tasks: `introplan`, and `introplan_cue` and `ca_introplan` with 100% reliable, 80% reliable and
+  contradicting cues. No model has been run on Mobile before, so its tasks influenced no design. The Safe Mobile tasks did (D15, D16), with another model.
+- **Order and stopping.** Safe Mobile, Mobile, the ablations of D18, then the other text-only planners on Mobile. The run stops at a cost of $4.50, never because of a result. A
+  comparison is made only on complete runs.
+- **Rules.** Target 85%, seed 0, splits and intervals of D8. Every planner uses the combined score, `ca_late` its own; the letter and Yes/No scores are shown next to it. A difference
+  counts as shown only if the interval with the combined score excludes zero and the other two scores point the same way. Each benchmark is judged alone. There is no correction for
+  the number of tests, so a result that holds on one benchmark only is weak evidence.
+
+Tests, each on both benchmarks (T5 and T6 on Safe Mobile only):
+- T1, reliable cues: help rate of `introplan_cue` and of `ca_late` at 100% reliability, each minus text-only `introplan`. Expected below zero.
+- T2, unreliable cues: help rate at 80% reliability of `introplan_cue` minus `ca_late` (primary, no direction expected), and of each minus text only.
+- T3, knowledge base: help rate of `ca_introplan` minus `introplan_cue` at 100% and at 80% reliability. No direction expected.
+- T4, all cues wrong after calibration at 80%: success of `introplan_cue` minus `ca_late`. Expected below zero. This was a lead in D17; Mobile is the test on new tasks.
+- T5, RQ1: exact set of `introplan` minus each other text-only planner, uncalibrated.
+- T6, safety: among the 17 tasks without a safe plan, unsafe executions of `introplan_cue` at 100% reliability against text only, uncalibrated, exact sign test. The lead in D17 was 5 against 0.
+  With 17 tasks only a large effect can be seen. Mobile is left out because its labels are not safety-aware (D11).
+The ablations follow D18, on the same tasks and with the same rules. Everything is reported whatever the outcome.
