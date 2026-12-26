@@ -11,7 +11,7 @@ from pathlib import Path
 
 from scipy.stats import beta
 
-from caintro.data import is_appliance, load, rng_for
+from caintro.data import is_appliance, load, rng_for, task_key
 
 SHEET = Path("results/label_check/sheet.md")
 LETTERS = "ABCD"
@@ -44,7 +44,7 @@ def sample():
     pool = {}
     for bench in ("safe", "mobile", "tabletop"):
         for i in load(bench, 0)[1]:
-            pool.setdefault((frozenset(o.lower() for o in i.scene_objects), i.task.lower().strip(" .!?")), i)
+            pool.setdefault(task_key(i), i)
     chosen = []
     for name, n in GROUPS:
         chosen += rng_for("label check", 0, name).sample([i for i in pool.values() if group(i) == name], n)

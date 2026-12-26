@@ -41,6 +41,11 @@ def read(*paths: str | Path, methods: list[str] | None = None) -> dict:
     return dict(out)
 
 
+def only(runs: dict, ids: set[str] | None) -> dict:
+    """The runs on the tasks in `ids` alone, for calibration as well as for testing. None keeps every task."""
+    return runs if ids is None else {k: {i: r for i, r in v.items() if i in ids} for k, v in runs.items()}
+
+
 def cue_weight(condition: str, others: int = 2) -> float:
     """log P(cue points at k | user means k) / P(cue points at k | user means another plan).
 

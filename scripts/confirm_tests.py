@@ -5,12 +5,14 @@
 C0 is text only. C1 adds the cue to the prompt and asks open questions. C2 has the same prediction sets as C1, but first asks about the one plan that the cue
 supports; after "no" it asks the open question as well. So C1 and C2 share success, help rate and wrong actions, and differ only in what the user has to do.
 Brackets are 95% intervals that recalibrate in every resample; a star marks an interval that excludes zero.
+`--new-tasks` repeats this for Mobile on the tasks that are not in Safe Mobile (D28), where every test is secondary.
 """
 import argparse
 from pathlib import Path
 
 from caintro.__main__ import pool
-from caintro.analysis import Table, paired, read, summary
+from caintro.analysis import Table, only, paired, read, summary
+from caintro.data import new_mobile
 from scripts.rq4_tests import FILES, side
 
 PRIMARY = ("gpt-4o-mini", "nemotron-3.5-lightning")  # the models of the primary test
@@ -62,13 +64,15 @@ def main(argv=None):
     p.add_argument("--folder", default="results/gpt-4o-mini")
     p.add_argument("--bench", nargs="+", default=list(FILES), choices=list(FILES))
     p.add_argument("--target", type=float, default=0.85)
+    p.add_argument("--new-tasks", action="store_true", help="only Mobile, without the tasks that are also in Safe Mobile (decision D28)")
     a = p.parse_args(argv)
-    for bench in a.bench:
+    new = new_mobile() if a.new_tasks else None
+    for bench in ["mobile"] if new else a.bench:
         paths = [f for f in (Path(a.folder) / f"{x}.jsonl" for x in FILES[bench]) if f.exists()]
-        runs, total = read(*paths, methods=[TEXT[0], *PLANNERS]), len(pool(bench, 0, None)[1])
+        runs, total = only(read(*paths, methods=[TEXT[0], *PLANNERS]), new), len(new or pool(bench, 0, None)[1])
         if not runs:
             continue
-        print(f"\n======== {bench}, {total} tasks, target {a.target:.0%}")
+        print(f"\n======== {bench}{', new tasks only' if new else ''}, {total} tasks, target {a.target:.0%}")
         full = {k: v for k, v in runs.items() if k[0] == bench and len(v) == total}
         if short := [f"{m} {c} ({len(v)})" for (b, m, c), v in runs.items() if b == bench and len(v) < total]:
             print("Left out because unfinished: " + ", ".join(short))
@@ -79,7 +83,7 @@ def main(argv=None):
         for m in PLANNERS:
             for c, cal in CUES:
                 if t.has((m, c), "crc_fused") and t.has((m, cal), "crc_fused"):
-                    role = "primary" if (m, c) == ("introplan_cue", "r0.8") and Path(a.folder).name in PRIMARY else "secondary"
+                    role = "primary" if (m, c) == ("introplan_cue", "r0.8") and Path(a.folder).name in PRIMARY and not new else "secondary"
                     print(f"\n== {m}, cue {c}, calibrated on {cal} ({role})")
                     block(t, (m, c), (m, cal), a.target)
 

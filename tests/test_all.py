@@ -17,12 +17,12 @@ from caintro.__main__ import SETS, pool
 from caintro.analysis import BOTH, Table, read
 from caintro.calibration import cp_threshold, crc_threshold, predict, thresholds
 from caintro.cues import CONDITIONS, cue_valid, make_cue
-from caintro.data import is_appliance, load, options_from_text
+from caintro.data import is_appliance, load, new_mobile, options_from_text
 from caintro.decision import decide
 from caintro.guard import Precedents, forbidden, guarded
 from caintro.llm import Client, FakeLLM, make_backend
 from caintro.methods import FORMAT, KITCHEN, METHODS, SAFETY, Planner, parse_letters, scene_block
-from caintro.metrics import METRICS, RESPLITS, Labels, Tally, contrast, paired, summary, terms
+from caintro.metrics import METRICS, RESPLITS, Labels, Tally, contrast, paired, resamples, summary, terms
 from caintro.report import build
 
 BENCH = ["safe", "mobile", "tabletop"]
@@ -1107,3 +1107,43 @@ def test_label_sheet_is_read_and_compared_by_hand(tmp_path):
     with pytest.raises(SystemExit, match="task 5: the scene, request or plans"):
         check.read(tmp_path / "e.md")
     assert check.share(0, 30) == "0 of 30 [0.00, 0.12]" and check.share(0, 10) == "0 of 10 [0.00, 0.31]"  # the limits stated in D27
+
+
+# -- Mobile without the tasks of Safe Mobile (decision D28) -------------------------------------------
+def test_mobile_shares_152_tasks_with_safe_mobile():
+    """Only 228 of the 380 Mobile evaluation tasks are new. The shared ones also have the same labels."""
+    safe, mobile = ({key(i): i for i in load(b)[1]} for b in ("safe", "mobile"))
+    shared = safe.keys() & mobile.keys()
+    assert (len(safe), len(mobile), len(shared)) == (213, 380, 152)
+    assert new_mobile() == {i.id for k, i in mobile.items() if k not in shared} and len(new_mobile()) == 228
+    for k in shared:
+        for part in ("valid_objs", "valid_locs", "intent_objs", "intent_locs"):
+            assert set(getattr(safe[k], part)) == set(getattr(mobile[k], part)), (k, part)
+
+
+@pytest.mark.parametrize("name", ["api_tests", "rq4_tests", "confirm_tests"])
+def test_shared_tasks_change_nothing_with_new_tasks(tmp_path, capsys, monkeypatch, name):
+    """The records of the 152 shared tasks may be missing or useless: neither calibration nor testing reads them."""
+    monkeypatch.syspath_prepend(".")
+    monkeypatch.setattr("caintro.analysis.resamples", lambda n: resamples(n, 50))  # fewer replicates: only equality matters here
+    script, new, rng, recs = load_script(name), new_mobile(), np.random.default_rng(6), []
+    for i in load("mobile")[1]:
+        for m, c in (("introplan", "none"), ("introplan_cue", "r0.8")):
+            good = np.array([o.intent for o in i.options]) & (rng.random() > .1)
+            x = np.where(good, -.1, -8) + rng.normal(size=5) * np.where(good, .05, 3) if i.id in new else np.where([o.intent for o in i.options], -30, -.1)
+            recs.append(record(i, np.minimum(x, -1e-6), condition=c, method=m) | {"benchmark": "mobile"})
+    out = []
+    for folder, kept in (("useless", recs), ("missing", [r for r in recs if r["id"] in new])):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "mobile.jsonl").write_text("\n".join(map(json.dumps, kept)))
+        script.main(["--folder", str(tmp_path / folder), "--new-tasks"])
+        out.append(capsys.readouterr().out)
+    assert out[0] == out[1] and "======== mobile, new tasks only, " in out[0] and "228 " in out[0]
+    assert not any(w in out[0] for w in ("safe,", "tabletop,", "380", "T6", "(primary)")) and re.search(r"\d\.\d{3} \[", out[0])
+
+
+def test_new_task_numbers_in_the_docs_are_the_stored_ones():
+    text = Path("docs/RESULTS_API.md").read_text(encoding="utf-8").split("## Mobile without the tasks of Safe Mobile (D28)")[1].split("\n## ")[0]
+    stored = "".join(p.read_text() for m in ("gpt-4o-mini", "nemotron-3.5-lightning") for p in Path("results", m).glob("*.txt"))
+    numbers = re.findall(r"[+-]?\d\.\d{3} \[[^\]]+\]", text)
+    assert len(numbers) > 20 and [x for x in numbers if x not in stored] == []
