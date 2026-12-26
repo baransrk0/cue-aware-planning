@@ -11,7 +11,7 @@ if [ ! -x .venv/bin/python ]; then
   [ -n "${py:-}" ] || { echo "This needs Python 3.10 or newer. Install it from https://www.python.org/downloads/ and run this again."; exit 1; }
   "$py" -m venv .venv
 fi
-.venv/bin/python -c 'import numpy, sklearn, onnxruntime, tokenizers' 2>/dev/null || { echo "Installing Python packages ..."; .venv/bin/python -m pip install -q -r demo/requirements.txt; }
+.venv/bin/python -c 'import numpy, sklearn, onnxruntime, tokenizers, certifi' 2>/dev/null || { echo "Installing Python packages ..."; .venv/bin/python -m pip install -q -r demo/requirements.txt; }
 
 hf=https://huggingface.co
 get $hf/sentence-transformers/all-MiniLM-L6-v2/resolve/main/onnx/model.onnx models/minilm/model.onnx

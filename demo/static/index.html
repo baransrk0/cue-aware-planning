@@ -11,6 +11,8 @@
 <header class="controls">
   <h1>Cue-aware robot</h1>
   <p id="status" role="status"></p>
+  <button id="undo" hidden>Undo</button>
+  <button id="find" hidden title="Sends one camera picture to the model's provider">Find objects</button>
   <button id="listen" class="main" disabled>Start listening</button>
   <button id="open-settings">Settings</button>
   <button id="hide" title="Press H to bring them back">Hide controls</button>
@@ -24,13 +26,13 @@
       <div id="markers"></div>
       <div id="empty">
         <button id="camera" class="main">Turn on the camera</button>
-        <p>Then click each object on the table to name it.</p>
+        <p>Then let the model find the objects, or click each one to name it.</p>
       </div>
       <form id="namer" hidden>
         <label for="name">What is this?</label>
         <input id="name" list="names" autocomplete="off" placeholder="multigrain chips">
         <datalist id="names"></datalist>
-        <button class="main">Add</button>
+        <button class="main" id="name-save">Add</button>
       </form>
     </div>
     <div id="talk" aria-live="polite">

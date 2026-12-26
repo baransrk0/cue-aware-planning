@@ -10,7 +10,7 @@ const store = {
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 let info = { models: [], names: [], target: 0.85 };
-let objects = store.get("objects", []);        // {name, x, y}, x and y as shares of the picture
+let objects = store.get("objects", []).map((o) => ({ kind: o.name, n: 1, ...o }));  // {kind, n, name, x, y}, x and y as shares of the picture
 let model = store.get("model", "gpt-4o-mini");
 let options = store.get("options", { check: true, gaze: false });
 let listening = false, busy = false;
@@ -39,6 +39,7 @@ async function openCamera(id) {
   overlay.setAttribute("viewBox", `0 0 ${w} ${h}`);
   $("empty").hidden = true;
   stage.classList.add("on");
+  $("find").hidden = false;
   drawMarkers();
   const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
   const now = video.srcObject.getVideoTracks()[0].getSettings().deviceId;
@@ -58,8 +59,13 @@ function drawMarkers() {
     m.onpointerdown = (e) => {
       if (e.target === remove) return;
       m.setPointerCapture(e.pointerId);
-      m.onpointermove = (ev) => { [o.x, o.y] = place(ev); m.style.left = `${o.x * 100}%`; m.style.top = `${o.y * 100}%`; };
-      m.onpointerup = () => { m.onpointermove = null; saveObjects(); };
+      let moved = false;
+      m.onpointermove = (ev) => {
+        if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 5) return;   // a click with a shaky hand
+        moved = true;
+        [o.x, o.y] = place(ev); m.style.left = `${o.x * 100}%`; m.style.top = `${o.y * 100}%`;
+      };
+      m.onpointerup = () => { m.onpointermove = m.onpointerup = null; if (moved) saveObjects(); else if (!document.body.classList.contains("bare")) openNamer([o.x, o.y], o); };
     };
     return m;
   }));
@@ -69,31 +75,90 @@ function markCued() {
   [...$("markers").children].forEach((m, i) => m.classList.toggle("cued", cued.has(objects[i]?.name)));
 }
 const place = (e) => { const r = video.getBoundingClientRect(), c = (v) => Math.min(0.98, Math.max(0.02, v)); return [c((e.clientX - r.left) / r.width), c((e.clientY - r.top) / r.height)]; };
-function saveObjects() { store.set("objects", objects); clearPlan(); drawMarkers(); hint(); }
+const PLACE = /\b(drawer|bin|recycling|landfill|compost)$/i;   // there is one of each, so these are never numbered
+const alike = (kind) => objects.filter((o) => o.kind.toLowerCase() === kind.toLowerCase());
+/** The planner tells objects apart by their names, so two phones become "phone 1" and "phone 2". A single one stays "phone". */
+function nameObjects() { for (const o of objects) o.name = alike(o.kind).length > 1 ? `${o.kind} ${o.n}` : o.kind; }
+function saveObjects() { nameObjects(); store.set("objects", objects); clearPlan(); drawMarkers(); hint(); }
 
-let spot = null;
+let spot = null, editing = null;                 // where the new object goes, or the object that gets another name
 stage.addEventListener("click", (e) => {
   if (!stage.classList.contains("on") || e.target.closest("#namer") || document.body.classList.contains("bare")) return;
   if (!$("namer").hidden) { $("namer").hidden = true; return; }
-  spot = place(e);
+  openNamer(place(e));
+});
+function openNamer(at, object = null) {
+  spot = at; editing = object;
   const box = $("namer");
   box.hidden = false;
   box.style.left = `min(${spot[0] * 100}%, calc(100% - 17.5rem))`;
   box.style.top = spot[1] > 0.6 ? "auto" : `calc(${spot[1] * 100}% + 1.2rem)`;
   box.style.bottom = spot[1] > 0.6 ? `calc(${(1 - spot[1]) * 100}% + 1.2rem)` : "auto";
-  $("name").value = "";
+  $("name").value = object?.kind ?? "";
+  $("name-save").textContent = object ? "Rename" : "Add";
   $("name").focus();
-});
+  $("name").select();
+}
 $("namer").addEventListener("submit", (e) => {
   e.preventDefault();
-  const name = $("name").value.trim();
-  if (!name) return;
-  if (objects.some((o) => o.name.toLowerCase() === name.toLowerCase())) return note(`There is already an object called ${name}. Give this one another name.`);
-  objects.push({ name, x: spot[0], y: spot[1] });
+  const kind = $("name").value.trim().replace(/^(the|an?|some)\s+/i, ""), same = alike(kind).filter((o) => o !== editing);
+  if (!kind) return;
+  if (same.length ? PLACE.test(kind) : objects.some((o) => o !== editing && o.name.toLowerCase() === kind.toLowerCase()))
+    return note(`There is already a place or object called ${kind}. Give this one another name.`);
+  let n = 1;
+  while (same.some((o) => o.n === n)) n++;
+  const shown = same[0]?.kind ?? kind;
+  if (editing) Object.assign(editing, { kind: shown, n });
+  else objects.push({ kind: shown, n, name: shown, x: spot[0], y: spot[1] });
+  note(same.length ? `There are now ${same.length + 1} objects called ${shown}, so they are numbered. This one is ${shown} ${n}.` : "");
   $("namer").hidden = true;
   saveObjects();
 });
 $("name").addEventListener("keydown", (e) => { if (e.key === "Escape") $("namer").hidden = true; });
+
+// -- letting the model find the objects -----------------------------------------------------------------
+/** The camera picture with a numbered grid, which helps the model to say where something is. */
+function gridPicture() {
+  const { w, h } = size(), scale = Math.min(1, 1280 / w), c = el("canvas", { width: w * scale, height: h * scale }), g = c.getContext("2d");
+  g.drawImage(video, 0, 0, c.width, c.height);
+  g.font = `bold ${Math.round(c.width / 64)}px sans-serif`;
+  g.textBaseline = "top";
+  const write = (t, x, y) => { g.lineWidth = 4; g.strokeStyle = "black"; g.strokeText(t, x, y); g.fillStyle = "yellow"; g.fillText(t, x, y); };
+  for (let i = 1; i < 10; i++) {
+    const x = (c.width * i) / 10, y = (c.height * i) / 10;
+    g.lineWidth = 1; g.strokeStyle = "rgb(255 255 0 / .45)";
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, c.height); g.moveTo(0, y); g.lineTo(c.width, y); g.stroke();
+    write(i * 10, x + 3, 3); write(i * 10, 3, y + 3);
+  }
+  return c.toDataURL("image/jpeg", 0.88);
+}
+let before = null;
+$("find").onclick = async () => {
+  if (busy) return;
+  busy = true;                                  // what is said meanwhile is not a request
+  $("namer").hidden = true;
+  $("find").disabled = true;
+  note("Sending one picture to the model…");
+  try {
+    const res = await post("/api/objects", { model, picture: gridPicture() }), r = await res.json();
+    if (!res.ok) throw new Error(r.error);
+    if (!r.objects.length) throw new Error("The model found no objects. Check that the camera sees the table, or click the objects yourself.");
+    before = objects;
+    objects = [];
+    for (const { name, x, y } of r.objects) {
+      const same = alike(name);
+      if (!same.length || !PLACE.test(name)) objects.push({ kind: same[0]?.kind ?? name, n: same.length + 1, name, x, y });
+    }
+    pending = null;
+    $("you").textContent = "";
+    note(`${r.model} found ${objects.length}. Check them: drag a marker to move it, click it to rename it.`);
+    $("undo").hidden = false;
+  } catch (e) { note(e instanceof TypeError ? "The server has stopped. Start it again in the terminal." : e.message); }
+  busy = false;
+  $("find").disabled = false;
+  if (before && !$("undo").hidden) saveObjects();
+};
+$("undo").onclick = () => { objects = before; before = null; $("undo").hidden = true; note("Your earlier objects are back."); saveObjects(); };
 
 // -- what the user points at --------------------------------------------------------------------------
 let vision = null, files = null, hand = null, face = null;
@@ -160,7 +225,7 @@ const you = (text) => { $("you").textContent = text ? `You: “${text}”` : "";
 const note = (text) => { $("status").textContent = text; };
 function hint() {
   if (busy || pending || $("you").textContent) return;
-  robot(!stage.classList.contains("on") ? "" : objects.length < 2 ? "Click an object in the picture to name it." : listening ? "I'm listening." : "Ready. Start listening, or type a request.");
+  robot(!stage.classList.contains("on") ? "" : objects.length < 2 ? "Press Find objects, or click an object to name it." : listening ? "I'm listening." : "Ready. Start listening, or type a request.");
 }
 function clearPlan() {
   layers.path.replaceChildren();

@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import ssl
 import sys
 import threading
 import traceback
@@ -13,6 +15,8 @@ import urllib.error
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+import certifi
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
@@ -103,9 +107,13 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.ours() or self.headers.get("Content-Type") != "application/json":
             return self.send(403, {"error": "Open the page at http://localhost."})
         try:
-            req = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 100_000)))
+            req = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 5_000_000)))
             if self.path == "/api/plan":
                 return self.stream(req)
+            if self.path == "/api/objects":
+                with ROBOT.lock:
+                    found = ROBOT.find(req.get("model", ""), req.get("picture", ""))
+                return self.send(200, found)
             if self.path not in ("/api/reply", "/api/settings"):
                 return self.send(404, {"error": "Not found"})
             self.send(200, live.reply(req) if self.path == "/api/reply" else settings(req))
@@ -137,10 +145,17 @@ class Handler(SimpleHTTPRequestHandler):
             emit({"type": "error", "text": "Something went wrong in the server. The terminal window shows the details."})
 
 
+def trust_certificates():
+    """Python from python.org on a Mac has no root certificates until a script of its installer is run. Every https call fails without them."""
+    if not ssl.create_default_context().get_ca_certs():
+        os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--port", type=int, default=8000)
     port = p.parse_args().port
+    trust_certificates()
     print("Loading the planner ...", flush=True)
     live.prepare_cache()
     live.parts()

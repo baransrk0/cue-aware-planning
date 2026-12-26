@@ -86,6 +86,8 @@ def vocabulary() -> dict[str, str]:
 def canonical(name: str) -> str:
     """The name the planner uses: benchmark spelling where there is one, "landfill" for the landfill bin."""
     name = re.sub(r"^(the|an?|some)\s+", "", " ".join(name.split()), flags=re.I)
+    if one := re.fullmatch(r"(.+)( \d+)", name):
+        return canonical(one[1]) + one[2]
     low = name.lower()
     if low.removesuffix(" bin") in BINS:
         return low.removesuffix(" bin")
@@ -94,8 +96,24 @@ def canonical(name: str) -> str:
     return next((v for v in vocabulary() if v.lower() == low), name)
 
 
+def kinds(things: list[str]) -> dict[str, list[str]]:
+    """"phone" -> ["phone 1", "phone 2"]. The page numbers objects of the same name; an object that is there once stands for itself."""
+    out: dict[str, list[str]] = {}
+    for t in things:
+        out.setdefault(re.sub(r" \d+$", "", t), []).append(t)
+    return {k if len(v) > 1 else v[0]: v for k, v in out.items()}
+
+
+def plain(text: str, *names: str | None) -> str:
+    """A numbered name takes no article: "pick up the phone 1" -> "pick up phone 1"."""
+    for n in names:
+        if n and n[-1].isdigit():
+            text = text.replace(f"the {n}", n)
+    return text
+
+
 def scene_text(names: list[str]) -> str:
-    phrase = lambda n: vocabulary().get(n) or f"{'an' if n[0].lower() in 'aeiou' else 'a'} {n}"
+    phrase = lambda n: n if n[-1].isdigit() else vocabulary().get(n) or f"{'an' if n[0].lower() in 'aeiou' else 'a'} {n}"
     parts = [phrase(n) for n in names]
     return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])}{',' if len(parts) > 2 else ''} and {parts[-1]}"
 
@@ -114,9 +132,9 @@ class SeenCue(Cue):
 
 
 def make_seen(pointing: str | None, gaze: str | None) -> SeenCue | None:
-    parts = [f"gaze: fixated on the {gaze}"] if gaze else []
+    parts = [plain(f"gaze: fixated on the {gaze}", gaze)] if gaze else []
     if pointing:
-        parts.append(f"pointing: towards {place_name(pointing)}")
+        parts.append(plain(f"pointing: towards {place_name(pointing)}", pointing))
     return SeenCue("camera", gaze, pointing, None, "; ".join(parts)) if parts else None
 
 
@@ -133,8 +151,10 @@ def short_names(things: list[str]) -> dict[str, str]:
 
 
 def parse_plans(text: str, things: list[str]) -> list[tuple[str, str]]:
-    """(object, place) of every plan the model wrote, in its order. A plan is dropped if its object or its place is not one we know."""
-    names = {n.lower(): n for n in [*APPLIANCES, *BINS, *DRAWERS, *things]} | {k: v for k, v in short_names(things).items() if k not in APPLIANCES}
+    """(object, place) of every plan the model wrote, in its order. A plan is dropped if its object or its place is not one we know.
+    A plan with "the phone" counts for every phone on the table."""
+    group = kinds(things)
+    names = {n.lower(): n for n in [*APPLIANCES, *BINS, *DRAWERS, *group, *things]} | {k: v for k, v in short_names(list(group)).items() if k not in APPLIANCES}
     known = sorted(names, key=len, reverse=True)
     out = []
     for line in re.findall(r"^\s*(?:\d|[A-Da-d])[).:]\s*(.+)$", text, re.M):
@@ -144,15 +164,16 @@ def parse_plans(text: str, things: list[str]) -> list[tuple[str, str]]:
                 found.append((at.start(), names[name]))
                 rest = rest.replace(name, "#" * len(name))
         found = list(dict.fromkeys(n for _, n in sorted(found)))
-        obj = next((n for n in found if n in things and not is_appliance(n)), None)
+        obj = next((n for n in found if (n in things or n in group) and not is_appliance(n)), None)
         if obj is None:
             continue
+        add = lambda loc: out.extend((o, l) for o in group.get(obj, [obj]) for l in group.get(loc, [loc]) if o != l)
         fixed = [n for n in found if n in DRAWERS + BINS or is_appliance(n)]
         near = [n for n in found if n != obj and n not in fixed]
         if fixed or near:
-            out.append((obj, (fixed or near)[0]))
+            add((fixed or near)[0])
         elif not re.search(r"\b(put|place|next to|open|on|in)\b", rest):
-            out.append((obj, "pick-up"))
+            add("pick-up")
     return list(dict.fromkeys(out))
 
 
@@ -172,6 +193,33 @@ def stored_task(things: list[str], task: str) -> Instance | None:
     """The benchmark task with the same objects and words, if there is one. Its answers are stored, so it needs no key."""
     want = frozenset(t.lower() for t in things), words(task)
     return next((i for i in benchmark()[1] if (frozenset(o.lower() for o in i.scene_objects), words(tidy(i.task))) == want), None)
+
+
+# -- finding the objects ------------------------------------------------------------------------------
+LOOK = """You see a table through the camera of a kitchen robot. List the objects on the table that a person could ask the robot to pick up, and the appliances, drawers and bins it could put something in or on. Leave out people and what they wear or hold, the table itself, furniture, walls and everything behind the table. List at most 10, the clearest first.
+Name each object in one to three plain English words, as a person would say it, such as "water bottle". If two objects differ, give them different names by adding the colour, brand or flavour. Give the same name only to objects that look the same. If one of these names fits exactly, use it: {names}.
+The picture has a grid. The numbers at its top edge are x and the numbers at its left edge are y, both from 0 to 100. A number at the top belongs to the line on its left, and a number at the left belongs to the line above it. Give the middle of each object, read from the grid.
+Answer with JSON only, like this: {{"objects": [{{"name": "water bottle", "x": 42, "y": 71}}]}}"""
+
+
+def read_objects(text: str) -> list[dict]:
+    """The model's list, with positions as shares of the picture. Whatever is not a name with a place inside the picture is left out."""
+    try:
+        listed = json.loads(text[text.index("{"):text.rindex("}") + 1])["objects"]
+    except (ValueError, KeyError, TypeError):
+        raise Problem("The model gave no list of objects. Try again, or click the objects yourself.") from None
+    out = []
+    for o in listed if isinstance(listed, list) else []:
+        try:
+            name, x, y = re.sub(r"\s+\d+$", "", " ".join(str(o["name"]).split())), float(o["x"]) / 100, float(o["y"]) / 100
+        except (KeyError, TypeError, ValueError):
+            continue
+        name = re.sub(r"^(the|an?|some)\s+", "", name, flags=re.I)[:40]
+        name = next((v for v in vocabulary() if v.lower() == name.lower()), name)  # the page numbers objects of the same name itself
+        twice = any(p["name"].lower() == name.lower() and abs(p["x"] - x) + abs(p["y"] - y) < 0.05 for p in out)
+        if name and 0 <= x <= 1 and 0 <= y <= 1 and not twice:
+            out.append({"name": name, "x": x, "y": y})
+    return sorted(out[:10], key=lambda p: p["x"])
 
 
 # -- models -----------------------------------------------------------------------------------------
@@ -290,9 +338,9 @@ def either(names: list[str]) -> str:
 def which(plans: list[Option]) -> str:
     """The shortest question that separates the plans."""
     if len({o.obj for o in plans}) == 1 and all(o.loc != "pick-up" for o in plans):
-        return f"Do you mean {either([place_name(o.loc) for o in plans])}?"
+        return f"Do you mean {either([plain(place_name(o.loc), o.loc) for o in plans])}?"
     if len({o.loc for o in plans}) == 1:
-        return f"Do you mean {either([f'the {o.obj}' for o in plans])}?"
+        return f"Do you mean {either([plain(f'the {o.obj}', o.obj) for o in plans])}?"
     return f"Should I {either([o.text for o in plans])}?"
 
 
@@ -359,6 +407,29 @@ class Robot:
             self.clients[m.id] = LiveClient(backend, CACHE, MAX_CALLS)
         return self.clients[m.id]
 
+    # -- the picture
+    def looker(self, selected: str) -> Model:
+        """The chosen model if it may see pictures, else gpt-4o-mini, for example while Nemotron plans."""
+        for i in (selected, "gpt-4o-mini"):
+            if (m := MODELS.get(i)) and m.provider in ("openai", "custom") and self.ready(m) == "live":
+                return m
+        raise Problem("Finding objects needs an OpenAI key. Choose gpt-4o-mini in Settings and add the key there.")
+
+    def find(self, selected: str, picture: str) -> dict:
+        """One question with one picture. Neither the picture nor the answer is stored."""
+        if not picture.startswith("data:image/jpeg;base64,"):
+            raise Problem("Turn on the camera first.")
+        m = self.looker(selected)
+        names = ", ".join([*vocabulary(), *DRAWERS, *(f"{b} bin" for b in BINS)])
+        try:
+            rep = self.client(m).b.generate([{"role": "system", "content": LOOK.format(names=names)},
+                                             {"role": "user", "content": [{"type": "image_url", "image_url": {"url": picture, "detail": "high"}}]}], 500, 0, 0, ())
+        except Problem as e:
+            if "error 400" in str(e):   # how providers answer when a model takes no pictures
+                raise Problem(f"{m.name} could not read the picture. Choose gpt-4o-mini in Settings, or click the objects yourself.") from None
+            raise
+        return {"objects": read_objects(rep.text), "model": m.name}
+
     # -- requests
     def write_plans(self, c: Watched, inst: Instance, cue: Cue | None):
         planner, kb = parts()[0]["introplan"], benchmark()[0]
@@ -372,7 +443,7 @@ class Robot:
         text = c.ask([{"role": "system", "content": f"{KITCHEN} {ASK_PLANS}{hint}"}, {"role": "user", "content": ask}], 160).text
         text = text if re.match(r"\s*(1|A|a)[).:]", text) else f"1) {text}"
         plans = fill(parse_plans(text, inst.scene_objects), inst.scene_objects)
-        _finish(inst, [(o, l, plan_text(o, l)) for o, l in plans], rng_for("options-live", inst.scene, inst.task))
+        _finish(inst, [(o, l, plain(plan_text(o, l), o, l)) for o, l in plans], rng_for("options-live", inst.scene, inst.task))
 
     def plan(self, req: dict, emit):
         m = MODELS.get(req.get("model", ""))
@@ -423,12 +494,24 @@ YES = r"^(yes|yeah|yep|yup|sure|ok(ay)?|correct|right|exactly|please do|do it|go
 NO = r"^(no|nope|nah|don't|do not|stop|wrong|not that)\b"
 
 
+COUNT = [("one", "first"), ("two", "second"), ("three", "third"), ("four", "fourth"), ("five", "fifth"), ("six", "sixth")]
+
+
+def digits(text: str, plans: list[Option]) -> str:
+    """"phone two", "number two", "the second one" and "two" -> with a 2. The "one" of "the black one" is not a number."""
+    before = "|".join({"number"} | {re.escape(w) for o in plans for n in (o.obj, o.loc) if n and n[-1].isdigit() for w in n.lower().split()[-2:-1]})
+    for n, (word, place) in enumerate(COUNT, 1):
+        text = re.sub(rf"\b{place}( one)?\b|^{word}$", str(n), text)
+        text = re.sub(rf"\b({before}) {word}\b", rf"\1 {n}", text)
+    return text
+
+
 def reply(req: dict) -> dict:
     """The user's answer to a question of the robot. It only chooses among plans that passed calibration and the safety check, so it needs no model."""
     plans = [Option(p["letter"], p["text"], p["obj"], p["loc"], False, False, False) for p in req["plans"] if p["letter"] in req["kept"] and p["obj"]]
-    text = " ".join(re.findall(r"[a-z']+", req.get("text", "").lower()))
+    text = digits(" ".join(re.findall(r"[a-z']+|\d+", req.get("text", "").lower())), plans)
     done = lambda o: {"action": "execute", "chosen": o.letter, "say": f"Okay. I'll {o.text}.", "kept": [o.letter]}
-    names = lambda o: set(re.findall(r"[a-z]+", f"{o.obj} {o.loc}".lower()))
+    names = lambda o: set(re.findall(r"[a-z]+|\d+", f"{o.obj} {o.loc}".lower()))
     shared = set.intersection(*map(names, plans)) if len(plans) > 1 else set()
     said = set(text.split())
     hits = [len(said & (names(o) - shared)) for o in plans]
