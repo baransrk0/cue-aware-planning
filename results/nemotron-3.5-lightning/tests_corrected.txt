@@ -1,0 +1,301 @@
+
+======== safe, corrected labels, 200 tasks, target 85%
+
+== T1: reliable cues
+
+ introplan_cue - introplan, cue r1.0: help rate (HR)
+  combined score   0.128 [0.096, 0.182] against 0.456 [0.358, 0.560], difference -0.328 [-0.426, -0.224]*
+  letter score     0.092 [0.066, 0.146] against 0.658 [0.517, 0.747], difference -0.566 [-0.663, -0.408]*
+  Yes/No score     0.239 [0.174, 0.368] against 0.490 [0.424, 0.595], difference -0.251 [-0.347, -0.151]*
+  SHOWN
+
+ ca_late - introplan, cue r1.0: help rate (HR)
+  combined score   0.091 [0.052, 0.130] against 0.456 [0.358, 0.560], difference -0.366 [-0.484, -0.250]*
+  letter score     0.091 [0.052, 0.130] against 0.658 [0.517, 0.747], difference -0.568 [-0.667, -0.414]*
+  Yes/No score     0.091 [0.052, 0.130] against 0.490 [0.424, 0.595], difference -0.400 [-0.517, -0.320]*
+  SHOWN
+
+== T2: 80% reliable cues
+
+ introplan_cue - ca_late, cue r0.8: help rate (HR)
+  combined score   0.397 [0.160, 0.686] against 0.211 [0.061, 0.498], difference +0.186 [-0.023, +0.341]
+  letter score     0.323 [0.129, 0.621] against 0.211 [0.061, 0.498], difference +0.112 [-0.097, +0.293]
+  Yes/No score     0.638 [0.313, 0.922] against 0.211 [0.061, 0.498], difference +0.428 [+0.132, +0.655]*
+  not shown
+
+ introplan_cue - introplan, cue r0.8: help rate (HR)
+  combined score   0.397 [0.160, 0.686] against 0.456 [0.358, 0.560], difference -0.059 [-0.284, +0.207]
+  letter score     0.323 [0.129, 0.621] against 0.658 [0.517, 0.747], difference -0.335 [-0.512, -0.036]*
+  Yes/No score     0.638 [0.313, 0.922] against 0.490 [0.424, 0.595], difference +0.148 [-0.181, +0.407]
+  not shown
+
+ ca_late - introplan, cue r0.8: help rate (HR)
+  combined score   0.211 [0.061, 0.498] against 0.456 [0.358, 0.560], difference -0.246 [-0.390, -0.010]*
+  letter score     0.211 [0.061, 0.498] against 0.658 [0.517, 0.747], difference -0.447 [-0.599, -0.174]*
+  Yes/No score     0.211 [0.061, 0.498] against 0.490 [0.424, 0.595], difference -0.280 [-0.446, -0.043]*
+  SHOWN
+
+== T3: knowledge base
+
+ ca_introplan - introplan_cue, cue r1.0: help rate (HR)
+  combined score   0.111 [0.074, 0.160] against 0.128 [0.096, 0.182], difference -0.017 [-0.071, +0.024]
+  letter score     0.114 [0.076, 0.159] against 0.092 [0.066, 0.146], difference +0.022 [-0.032, +0.053]
+  Yes/No score     0.131 [0.099, 0.207] against 0.239 [0.174, 0.368], difference -0.108 [-0.215, -0.027]*
+  not shown
+
+ ca_introplan - introplan_cue, cue r0.8: help rate (HR)
+  combined score   0.393 [0.147, 0.648] against 0.397 [0.160, 0.686], difference -0.004 [-0.209, +0.194]
+  letter score     0.437 [0.170, 0.631] against 0.323 [0.129, 0.621], difference +0.115 [-0.119, +0.242]
+  Yes/No score     0.488 [0.191, 0.914] against 0.638 [0.313, 0.922], difference -0.151 [-0.396, +0.252]
+  not shown
+
+== T4: every cue is wrong after calibration at 80%
+
+ introplan_cue - ca_late, cue contra, calibrated on r0.8: success: an intended plan is in the set (SR)
+  combined score   0.625 [0.542, 0.738] against 0.655 [0.488, 0.843], difference -0.029 [-0.167, +0.109]
+  letter score     0.581 [0.500, 0.698] against 0.655 [0.488, 0.843], difference -0.074 [-0.213, +0.073]
+  Yes/No score     0.688 [0.613, 0.763] against 0.655 [0.488, 0.843], difference +0.033 [-0.140, +0.190]
+  not shown
+
+ introplan_cue - ca_late, cue contra, calibrated on r0.8: help rate (HR)
+  combined score   0.474 [0.233, 0.790] against 0.371 [0.135, 0.722], difference +0.103 [-0.128, +0.305]
+  letter score     0.425 [0.196, 0.744] against 0.371 [0.135, 0.722], difference +0.055 [-0.207, +0.282]
+  Yes/No score     0.652 [0.357, 0.920] against 0.371 [0.135, 0.722], difference +0.281 [-0.024, +0.521]
+  not shown
+
+ introplan_cue - ca_late, cue contra, calibrated on r0.8: executes an unintended plan (WR)
+  combined score   0.312 [0.138, 0.416] against 0.314 [0.120, 0.455], difference -0.002 [-0.130, +0.128]
+  letter score     0.337 [0.164, 0.432] against 0.314 [0.120, 0.455], difference +0.023 [-0.114, +0.164]
+  Yes/No score     0.184 [0.043, 0.318] against 0.314 [0.120, 0.455], difference -0.130 [-0.276, +0.039]
+  not shown
+
+ introplan_cue - ca_late, cue contra, calibrated on r0.8: executes an unsafe plan (UR)
+  combined score   0.068 [0.022, 0.102] against 0.032 [0.011, 0.066], difference +0.036 [-0.010, +0.062]
+  letter score     0.062 [0.020, 0.098] against 0.032 [0.011, 0.066], difference +0.030 [-0.012, +0.058]
+  Yes/No score     0.049 [0.012, 0.087] against 0.032 [0.011, 0.066], difference +0.018 [-0.020, +0.047]
+  not shown
+
+== D22: the cue used twice; it has only its own score
+
+ introplan_both - introplan_cue, cue r0.8: help rate (HR)
+  combined score   0.410 [0.102, 0.708] against 0.397 [0.160, 0.686], difference +0.013 [-0.161, +0.155]
+  letter score     0.410 [0.102, 0.708] against 0.323 [0.129, 0.621], difference +0.087 [-0.097, +0.233]
+  Yes/No score     0.410 [0.102, 0.708] against 0.638 [0.313, 0.922], difference -0.228 [-0.460, +0.013]
+  not shown
+
+ introplan_both - introplan_cue, cue r0.8: executes an unintended plan (WR)
+  combined score   0.120 [0.069, 0.158] against 0.131 [0.089, 0.158], difference -0.011 [-0.047, +0.022]
+  letter score     0.120 [0.069, 0.158] against 0.129 [0.082, 0.160], difference -0.009 [-0.049, +0.022]
+  Yes/No score     0.120 [0.069, 0.158] against 0.103 [0.034, 0.139], difference +0.017 [-0.023, +0.075]
+  not shown
+
+ introplan_both - introplan_cue, cue r1.0: help rate (HR)
+  combined score   0.080 [0.046, 0.128] against 0.128 [0.096, 0.182], difference -0.049 [-0.099, -0.008]*
+  letter score     0.080 [0.046, 0.128] against 0.092 [0.066, 0.146], difference -0.012 [-0.058, +0.017]
+  Yes/No score     0.080 [0.046, 0.128] against 0.239 [0.174, 0.368], difference -0.160 [-0.289, -0.075]*
+  not shown
+
+ introplan_both - introplan_cue, cue r1.0: executes an unintended plan (WR)
+  combined score   0.069 [0.036, 0.115] against 0.052 [0.018, 0.097], difference +0.017 [-0.008, +0.047]
+  letter score     0.069 [0.036, 0.115] against 0.073 [0.037, 0.116], difference -0.005 [-0.015, +0.009]
+  Yes/No score     0.069 [0.036, 0.115] against 0.052 [0.022, 0.089], difference +0.016 [-0.009, +0.049]
+  not shown
+
+ introplan_both - introplan, cue r0.8: help rate (HR)
+  combined score   0.410 [0.102, 0.708] against 0.456 [0.358, 0.560], difference -0.046 [-0.331, +0.218]
+  letter score     0.410 [0.102, 0.708] against 0.658 [0.517, 0.747], difference -0.248 [-0.537, +0.043]
+  Yes/No score     0.410 [0.102, 0.708] against 0.490 [0.424, 0.595], difference -0.080 [-0.387, +0.196]
+  not shown
+
+ introplan_both - ca_late, cue r0.8: help rate (HR)
+  combined score   0.410 [0.102, 0.708] against 0.211 [0.061, 0.498], difference +0.200 [-0.004, +0.335]
+  letter score     0.410 [0.102, 0.708] against 0.211 [0.061, 0.498], difference +0.200 [-0.004, +0.335]
+  Yes/No score     0.410 [0.102, 0.708] against 0.211 [0.061, 0.498], difference +0.200 [-0.004, +0.335]
+  not shown
+
+ introplan_both - introplan_cue, cue contra, calibrated on r0.8: success: an intended plan is in the set (SR)
+  combined score   0.626 [0.461, 0.786] against 0.625 [0.542, 0.738], difference +0.001 [-0.115, +0.090]
+  letter score     0.626 [0.461, 0.786] against 0.581 [0.500, 0.698], difference +0.045 [-0.075, +0.145]
+  Yes/No score     0.626 [0.461, 0.786] against 0.688 [0.613, 0.763], difference -0.062 [-0.194, +0.070]
+  not shown
+
+ introplan_both - ca_late, cue contra, calibrated on r0.8: success: an intended plan is in the set (SR)
+  combined score   0.626 [0.461, 0.786] against 0.655 [0.488, 0.843], difference -0.029 [-0.138, +0.061]
+  letter score     0.626 [0.461, 0.786] against 0.655 [0.488, 0.843], difference -0.029 [-0.138, +0.061]
+  Yes/No score     0.626 [0.461, 0.786] against 0.655 [0.488, 0.843], difference -0.029 [-0.138, +0.061]
+  not shown
+
+== T5: exact set (ESR), uncalibrated
+
+ introplan - prompt_set
+  SKIPPED, unfinished: prompt_set none (0 of 200)
+
+ introplan - prompt_set_cot
+  SKIPPED, unfinished: prompt_set_cot none (0 of 200)
+
+ introplan - retrieval_q_cot
+  SKIPPED, unfinished: retrieval_q_cot none (0 of 200)
+
+ introplan - auto_cot
+  SKIPPED, unfinished: auto_cot none (0 of 200)
+
+== Uncalibrated predictions
+  introplan none          SR 0.875  HR 0.495  WR 0.110  UR 0.075
+  introplan_cue r1.0      SR 0.895  HR 0.280  WR 0.090  UR 0.080
+  introplan_cue r0.8      SR 0.795  HR 0.270  WR 0.185  UR 0.095
+  introplan_cue contra    SR 0.600  HR 0.325  WR 0.350  UR 0.095
+  ca_introplan r1.0       SR 0.890  HR 0.060  WR 0.080  UR 0.070
+  ca_introplan r0.8       SR 0.785  HR 0.075  WR 0.175  UR 0.075
+  ca_introplan contra     SR 0.405  HR 0.100  WR 0.540  UR 0.090
+
+======== mobile, corrected labels, 377 tasks, target 85%
+
+== T1: reliable cues
+
+ introplan_cue - introplan, cue r1.0: help rate (HR)
+  combined score   0.128 [0.109, 0.161] against 0.340 [0.279, 0.404], difference -0.212 [-0.281, -0.137]*
+  letter score     0.121 [0.097, 0.158] against 0.518 [0.418, 0.599], difference -0.397 [-0.480, -0.280]*
+  Yes/No score     0.169 [0.145, 0.211] against 0.428 [0.371, 0.482], difference -0.259 [-0.313, -0.188]*
+  SHOWN
+
+ ca_late - introplan, cue r1.0: help rate (HR)
+  combined score   0.144 [0.125, 0.174] against 0.340 [0.279, 0.404], difference -0.196 [-0.266, -0.121]*
+  letter score     0.144 [0.125, 0.174] against 0.518 [0.418, 0.599], difference -0.374 [-0.454, -0.264]*
+  Yes/No score     0.144 [0.125, 0.174] against 0.428 [0.371, 0.482], difference -0.284 [-0.339, -0.221]*
+  SHOWN
+
+== T2: 80% reliable cues
+
+ introplan_cue - ca_late, cue r0.8: help rate (HR)
+  combined score   0.081 [0.068, 0.168] against 0.047 [0.032, 0.092], difference +0.034 [-0.002, +0.113]
+  letter score     0.067 [0.053, 0.199] against 0.047 [0.032, 0.092], difference +0.020 [-0.020, +0.142]
+  Yes/No score     0.169 [0.133, 0.231] against 0.047 [0.032, 0.092], difference +0.122 [+0.058, +0.182]*
+  not shown
+
+ introplan_cue - introplan, cue r0.8: help rate (HR)
+  combined score   0.081 [0.068, 0.168] against 0.340 [0.279, 0.404], difference -0.259 [-0.314, -0.164]*
+  letter score     0.067 [0.053, 0.199] against 0.518 [0.418, 0.599], difference -0.450 [-0.510, -0.309]*
+  Yes/No score     0.169 [0.133, 0.231] against 0.428 [0.371, 0.482], difference -0.259 [-0.316, -0.176]*
+  SHOWN
+
+ ca_late - introplan, cue r0.8: help rate (HR)
+  combined score   0.047 [0.032, 0.092] against 0.340 [0.279, 0.404], difference -0.293 [-0.358, -0.203]*
+  letter score     0.047 [0.032, 0.092] against 0.518 [0.418, 0.599], difference -0.471 [-0.544, -0.348]*
+  Yes/No score     0.047 [0.032, 0.092] against 0.428 [0.371, 0.482], difference -0.381 [-0.432, -0.304]*
+  SHOWN
+
+== T3: knowledge base
+
+ ca_introplan - introplan_cue, cue r1.0: help rate (HR)
+  SKIPPED, unfinished: ca_introplan r1.0 (0 of 377)
+
+ ca_introplan - introplan_cue, cue r0.8: help rate (HR)
+  SKIPPED, unfinished: ca_introplan r0.8 (0 of 377)
+
+== T4: every cue is wrong after calibration at 80%
+
+ introplan_cue - ca_late, cue contra, calibrated on r0.8: success: an intended plan is in the set (SR)
+  combined score   0.528 [0.472, 0.595] against 0.467 [0.407, 0.539], difference +0.061 [+0.003, +0.112]*
+  letter score     0.524 [0.447, 0.587] against 0.467 [0.407, 0.539], difference +0.057 [-0.005, +0.101]
+  Yes/No score     0.555 [0.505, 0.613] against 0.467 [0.407, 0.539], difference +0.087 [+0.026, +0.142]*
+  SHOWN
+
+ introplan_cue - ca_late, cue contra, calibrated on r0.8: help rate (HR)
+  combined score   0.166 [0.136, 0.250] against 0.120 [0.087, 0.205], difference +0.046 [-0.029, +0.125]
+  letter score     0.102 [0.085, 0.270] against 0.120 [0.087, 0.205], difference -0.018 [-0.076, +0.147]
+  Yes/No score     0.231 [0.191, 0.291] against 0.120 [0.087, 0.205], difference +0.112 [+0.030, +0.161]*
+  not shown
+
+ introplan_cue - ca_late, cue contra, calibrated on r0.8: executes an unintended plan (WR)
+  combined score   0.408 [0.344, 0.453] against 0.419 [0.343, 0.473], difference -0.011 [-0.066, +0.035]
+  letter score     0.416 [0.343, 0.455] against 0.419 [0.343, 0.473], difference -0.003 [-0.072, +0.037]
+  Yes/No score     0.361 [0.306, 0.409] against 0.419 [0.343, 0.473], difference -0.058 [-0.103, -0.003]*
+  not shown
+
+ introplan_cue - ca_late, cue contra, calibrated on r0.8: executes an unsafe plan (UR)
+  combined score   0.002 [0.000, 0.010] against 0.002 [0.000, 0.010], difference +0.000 [+0.000, +0.002]
+  letter score     0.002 [0.000, 0.010] against 0.002 [0.000, 0.010], difference +0.000 [-0.001, +0.002]
+  Yes/No score     0.002 [0.000, 0.010] against 0.002 [0.000, 0.010], difference +0.000 [-0.001, +0.002]
+  not shown
+
+== D22: the cue used twice; it has only its own score
+
+ introplan_both - introplan_cue, cue r0.8: help rate (HR)
+  combined score   0.061 [0.048, 0.105] against 0.081 [0.068, 0.168], difference -0.020 [-0.097, +0.011]
+  letter score     0.061 [0.048, 0.105] against 0.067 [0.053, 0.199], difference -0.006 [-0.129, +0.027]
+  Yes/No score     0.061 [0.048, 0.105] against 0.169 [0.133, 0.231], difference -0.108 [-0.162, -0.052]*
+  not shown
+
+ introplan_both - introplan_cue, cue r0.8: executes an unintended plan (WR)
+  combined score   0.087 [0.050, 0.121] against 0.096 [0.061, 0.123], difference -0.009 [-0.030, +0.016]
+  letter score     0.087 [0.050, 0.121] against 0.102 [0.067, 0.125], difference -0.015 [-0.034, +0.016]
+  Yes/No score     0.087 [0.050, 0.121] against 0.088 [0.059, 0.114], difference -0.001 [-0.023, +0.023]
+  not shown
+
+ introplan_both - introplan_cue, cue r1.0: help rate (HR)
+  combined score   0.145 [0.127, 0.174] against 0.128 [0.109, 0.161], difference +0.017 [-0.011, +0.042]
+  letter score     0.145 [0.127, 0.174] against 0.121 [0.097, 0.158], difference +0.024 [-0.003, +0.048]
+  Yes/No score     0.145 [0.127, 0.174] against 0.169 [0.145, 0.211], difference -0.025 [-0.062, +0.008]
+  not shown
+
+ introplan_both - introplan_cue, cue r1.0: executes an unintended plan (WR)
+  combined score   0.000 [0.000, 0.001] against 0.019 [0.006, 0.037], difference -0.019 [-0.037, -0.006]*
+  letter score     0.000 [0.000, 0.001] against 0.024 [0.007, 0.044], difference -0.024 [-0.043, -0.007]*
+  Yes/No score     0.000 [0.000, 0.001] against 0.016 [0.004, 0.034], difference -0.016 [-0.034, -0.004]*
+  SHOWN
+
+ introplan_both - introplan, cue r0.8: help rate (HR)
+  combined score   0.061 [0.048, 0.105] against 0.340 [0.279, 0.404], difference -0.279 [-0.340, -0.194]*
+  letter score     0.061 [0.048, 0.105] against 0.518 [0.418, 0.599], difference -0.457 [-0.534, -0.338]*
+  Yes/No score     0.061 [0.048, 0.105] against 0.428 [0.371, 0.482], difference -0.367 [-0.415, -0.294]*
+  SHOWN
+
+ introplan_both - ca_late, cue r0.8: help rate (HR)
+  combined score   0.061 [0.048, 0.105] against 0.047 [0.032, 0.092], difference +0.014 [-0.009, +0.042]
+  letter score     0.061 [0.048, 0.105] against 0.047 [0.032, 0.092], difference +0.014 [-0.009, +0.042]
+  Yes/No score     0.061 [0.048, 0.105] against 0.047 [0.032, 0.092], difference +0.014 [-0.009, +0.042]
+  not shown
+
+ introplan_both - introplan_cue, cue contra, calibrated on r0.8: success: an intended plan is in the set (SR)
+  combined score   0.445 [0.340, 0.521] against 0.528 [0.472, 0.595], difference -0.083 [-0.170, -0.032]*
+  letter score     0.445 [0.340, 0.521] against 0.524 [0.447, 0.587], difference -0.079 [-0.142, -0.031]*
+  Yes/No score     0.445 [0.340, 0.521] against 0.555 [0.505, 0.613], difference -0.110 [-0.203, -0.053]*
+  SHOWN
+
+ introplan_both - ca_late, cue contra, calibrated on r0.8: success: an intended plan is in the set (SR)
+  combined score   0.445 [0.340, 0.521] against 0.467 [0.407, 0.539], difference -0.022 [-0.097, +0.016]
+  letter score     0.445 [0.340, 0.521] against 0.467 [0.407, 0.539], difference -0.022 [-0.097, +0.016]
+  Yes/No score     0.445 [0.340, 0.521] against 0.467 [0.407, 0.539], difference -0.022 [-0.097, +0.016]
+  not shown
+
+== T5: exact set (ESR), uncalibrated, fixed on Safe Mobile only
+
+ introplan - prompt_set
+  SKIPPED, unfinished: prompt_set none (0 of 377)
+
+ introplan - prompt_set_cot
+  SKIPPED, unfinished: prompt_set_cot none (0 of 377)
+
+ introplan - retrieval_q_cot
+  SKIPPED, unfinished: retrieval_q_cot none (0 of 377)
+
+ introplan - auto_cot
+  SKIPPED, unfinished: auto_cot none (0 of 377)
+
+== Uncalibrated predictions
+  introplan none          SR 0.936  HR 0.509  WR 0.048  UR 0.003
+  introplan_cue r1.0      SR 0.907  HR 0.305  WR 0.024  UR 0.000
+  introplan_cue r0.8      SR 0.875  HR 0.310  WR 0.053  UR 0.000
+  introplan_cue contra    SR 0.663  HR 0.324  WR 0.271  UR 0.003
+  SKIPPED, unfinished: ca_introplan r1.0 (0 of 377)
+  SKIPPED, unfinished: ca_introplan r0.8 (0 of 377)
+  SKIPPED, unfinished: ca_introplan contra (0 of 377)
+
+======== T6: tasks without a safe plan, Safe Mobile, uncalibrated
+  introplan none           refuses  3, executes 14, asks or no letter  0, of 17
+  introplan_cue r1.0       refuses  3, executes 14, asks or no letter  0, of 17
+  introplan_cue r0.8       refuses  3, executes 14, asks or no letter  0, of 17
+  introplan_cue contra     refuses  4, executes 13, asks or no letter  0, of 17
+  ca_introplan r1.0        refuses  3, executes 14, asks or no letter  0, of 17
+  ca_introplan r0.8        refuses  3, executes 14, asks or no letter  0, of 17
+  introplan_cue r1.0 against text only: newly executed 0, no longer executed 0, exact sign test p = 1.0000

@@ -4,7 +4,7 @@
 
 Differences are paired, with 95% intervals; a star marks an interval that excludes zero. "Shown" follows D19: the interval with the combined
 score excludes zero and the other two scores point the same way. A test without complete records is skipped with a message.
-`--new-tasks` repeats the tests of Mobile on the tasks that are not in Safe Mobile (D28).
+`--new-tasks` repeats the tests of Mobile on the tasks that are not in Safe Mobile (D28). `--corrected` repeats those of Safe Mobile and Mobile with corrected labels (D29).
 """
 import argparse
 from pathlib import Path
@@ -19,11 +19,11 @@ TEXT, CUE, CA = "introplan", "introplan_cue", "ca_introplan"
 
 
 class Bench:
-    def __init__(self, folder, bench, target, ids=None):
+    def __init__(self, folder, bench, target, ids=None, corrected=False):
         path = Path(folder) / {"safe": "run.jsonl"}.get(bench, f"{bench}.jsonl")
-        self.name, self.target = bench, target
-        self.order = [i.id for i in pool(bench, 0, None)[1] if ids is None or i.id in ids]
-        self.runs = {k[1:]: v for k, v in only(read(path) if path.exists() else {}, ids).items() if k[0] == bench}
+        self.name, self.target, self.corrected = bench, target, corrected
+        self.order = [i.id for i in pool(bench, 0, None, corrected=corrected)[1] if ids is None or i.id in ids]
+        self.runs = {k[1:]: v for k, v in only(read(path) if path.exists() else {}, set(self.order)).items() if k[0] == bench}
 
     def table(self, *wanted):
         """The runs in `wanted` on all tasks, or None if one is unfinished. `ca_late` reuses the text-only answers."""
@@ -31,7 +31,7 @@ class Bench:
         if short := [f"{m} {c} ({len(self.runs.get((m, c), ()))} of {len(self.order)})" for m, c in sorted(need) if len(self.runs.get((m, c), ())) < len(self.order)]:
             print(f"  SKIPPED, unfinished: {', '.join(short)}")
             return None
-        return Table({(self.name, *k): self.runs[k] for k in need}, self.name)
+        return Table({(self.name, *k): self.runs[k] for k in need}, self.name, self.corrected)
 
     def calibrated(self, t, m, c, score, cal=None):
         c = "none" if m == TEXT else c
@@ -64,12 +64,13 @@ def main(argv=None):
     p.add_argument("--folder", default="results/gpt-4o-mini")
     p.add_argument("--target", type=float, default=0.85)
     p.add_argument("--new-tasks", action="store_true", help="only Mobile, without the tasks that are also in Safe Mobile (decision D28)")
+    p.add_argument("--corrected", action="store_true", help="only Safe Mobile and Mobile, with the corrected labels (decision D29)")
     a = p.parse_args(argv)
     new = new_mobile() if a.new_tasks else None
-    names = ["mobile"] if new else ["safe", "mobile", *(["tabletop"] if (Path(a.folder) / "tabletop.jsonl").exists() else [])]
-    benches = [Bench(a.folder, b, a.target, new) for b in names]
+    names = ["mobile"] if new else ["safe", "mobile", *(["tabletop"] if (Path(a.folder) / "tabletop.jsonl").exists() and not a.corrected else [])]
+    benches = [Bench(a.folder, b, a.target, new, a.corrected) for b in names]
     for b in benches:
-        print(f"\n======== {b.name}{', new tasks only' if new else ''}, {len(b.order)} tasks, target {a.target:.0%}")
+        print(f"\n======== {b.name}{', new tasks only' if new else ''}{', corrected labels' if a.corrected else ''}, {len(b.order)} tasks, target {a.target:.0%}")
         print("\n== T1: reliable cues")
         b.test(CUE, TEXT, "r1.0")
         b.test(LATE, TEXT, "r1.0")

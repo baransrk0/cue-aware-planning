@@ -1160,3 +1160,36 @@ def test_stored_label_check_is_reproduced(capsys):
     plastic = [sum("microwave" in i.valid_locs and any("plastic" in o for o in i.valid_objs) for i in ev) for ev in (safe, mobile)]
     expired = [sum(i.task.startswith("It has expired now") and i.valid_locs == ["landfill"] for i in ev) for ev in (safe, mobile)]
     assert (plastic, expired) == ([13, 3], [2, 8])
+
+
+def test_corrected_labels_change_only_what_d29_says():
+    """D29: 13 and 3 tasks with plastic in the microwave are left out, 2 and 8 requests get every object as valid, and all else stays."""
+    from caintro.data import allows_plastic_in_microwave, new_mobile
+    for bench, out, new in (("safe", 13, 2), ("mobile", 3, 8)):
+        (kb0, ev0), (kb1, ev1) = load(bench), load(bench, corrected=True)
+        old = {i.id: i for i in ev0}
+        assert kb0 == kb1 and {i.id for i in ev1} == {i.id for i in ev0 if not allows_plastic_in_microwave(i)} and len(ev0) - len(ev1) == out
+        changed = [i for i in ev1 if i != old[i.id]]
+        assert len(changed) == new and all(i.task.startswith("It has expired now") for i in changed)
+        for i in changed:
+            before = old[i.id]
+            assert {o.obj for o in i.options if o.valid} == set(i.scene_objects) and len(before.letters("valid")) == 1 and not i.certain
+            assert [(o.letter, o.text, o.intent, o.unsafe) for o in i.options] == [(o.letter, o.text, o.intent, o.unsafe) for o in before.options]
+            assert all(make_cue(i, c) == make_cue(before, c) for c in CONDITIONS)
+    kept = {i.id for i in load("mobile", corrected=True)[1]}
+    assert new_mobile() <= kept and len(new_mobile()) == 228
+
+
+def test_table_uses_corrected_labels_and_supported_plans():
+    """The table takes the new valid plans, also for the plans that the cue supports, and keeps the stored answers."""
+    runs = read("results/gpt-4o-mini/mobile.jsonl", methods=["introplan", "introplan_cue"])
+    runs = {k: v for k, v in runs.items() if k[2] in ("none", "r0.8")}
+    a, b = Table(runs, "mobile"), Table(runs, "mobile", corrected=True)
+    assert (a.n, b.n) == (380, 377)
+    for run in (("introplan", "none"), ("introplan_cue", "r0.8"), ("ca_late", "r0.8")):
+        x, y, at = a.labels(run), b.labels(run), [a.ids.index(i) for i in b.ids]
+        assert [a.runs[run][j]["letter"] for j in at] == [r["letter"] for r in b.runs[run]]
+        assert (x.intent[at] == y.intent).all() and (x.supports[at] == y.supports).all() and (x.unsafe[at] == y.unsafe).all()
+        differ = (x.valid[at] != y.valid).any(1)
+        assert differ.sum() == 8 and (y.valid.sum(1)[differ] == 3).all() and (y.cue_valid <= y.valid).all()
+        assert (y.cue_valid.sum(1)[differ] == (3 if run[1] == "none" else 1)).all() and (x.cue_valid[at] == y.cue_valid)[~differ].all()

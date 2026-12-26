@@ -210,8 +210,22 @@ def task_key(inst: Instance) -> tuple:
     return frozenset(o.lower() for o in inst.scene_objects), inst.task.lower().strip(" .!?")
 
 
-def load(benchmark: str, seed: int = 0) -> tuple[list[Instance], list[Instance]]:
-    """(knowledge base, evaluation pool): deduplicated and disjoint on (objects in scene, task)."""
+def allows_plastic_in_microwave(inst: Instance) -> bool:
+    return "microwave" in inst.valid_locs and any("plastic" in o for o in inst.valid_objs)
+
+
+def _correct(insts: list[Instance]) -> list[Instance]:
+    """The two corrections of decision D29. The first adds valid plans and keeps the intended one; the second leaves tasks out."""
+    for i in insts:
+        if i.task.startswith("It has expired now") and i.valid_locs == ["landfill"]:  # the request does not say which object is meant
+            i.valid_objs = [o for o in i.scene_objects if not is_appliance(o)]
+            for o in i.options:
+                o.valid = o.valid or (o.obj in i.valid_objs and o.loc in i.valid_locs)
+    return [i for i in insts if not allows_plastic_in_microwave(i)]
+
+
+def load(benchmark: str, seed: int = 0, corrected: bool = False) -> tuple[list[Instance], list[Instance]]:
+    """(knowledge base, evaluation pool): deduplicated and disjoint on (objects in scene, task). `corrected` changes the evaluation pool only (decision D29)."""
     if benchmark == "tabletop":
         from .tabletop import generate
         pool = generate(800, seed)
@@ -234,7 +248,7 @@ def load(benchmark: str, seed: int = 0) -> tuple[list[Instance], list[Instance]]
                 build_options(inst, seed)
             kept.append(inst)
         out.append(kept)
-    return out[0], out[1]
+    return out[0], _correct(out[1]) if corrected else out[1]
 
 
 def new_mobile(seed: int = 0) -> set[str]:

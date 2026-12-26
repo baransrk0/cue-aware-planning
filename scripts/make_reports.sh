@@ -48,3 +48,17 @@ done
 # Decision D27: the labels against the two sheets filled in by hand
 L=results/label_check
 PYTHONPATH=. python scripts/label_check.py $L/checker1.md $L/checker2.md > $L/outcome.txt
+# Decision D29: the main tests with corrected labels
+for M in gpt-4o-mini nemotron-3.5-lightning gpt-6-luna; do
+  PYTHONPATH=. python scripts/api_tests.py --folder results/$M --corrected > results/$M/tests_corrected.txt
+  PYTHONPATH=. python scripts/guard_tests.py --folder results/$M --guard guard_precedents.jsonl --corrected > results/$M/guard_precedents_corrected.txt
+done
+for M in gpt-4o-mini nemotron-3.5-lightning qwen3-4b; do
+  PYTHONPATH=. python scripts/rq4_tests.py --folder results/$M --corrected > results/$M/rq4_corrected.txt
+  PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M --corrected > results/$M/confirm_step_corrected.txt
+done
+for M in gpt-4o-mini nemotron-3.5-lightning; do
+  PYTHONPATH=. python scripts/api_tests.py --folder results/$M --new-tasks --corrected > results/$M/tests_new_tasks_corrected.txt
+  PYTHONPATH=. python scripts/rq4_tests.py --folder results/$M --new-tasks --corrected > results/$M/rq4_new_tasks_corrected.txt
+  PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M --new-tasks --corrected > results/$M/confirm_step_new_tasks_corrected.txt
+done

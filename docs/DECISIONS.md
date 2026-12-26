@@ -399,3 +399,20 @@ says that the Mobile tasks influenced no design, and D22 confirmed `introplan_bo
   not new evidence for the claims.
 - **Limits.** The stored answers were made with knowledge bases that hold the same two patterns (Safe Mobile 2 and 5 of 185 tasks, Mobile 1 and 1 of 171), and the safety check saw plastic in the microwave labelled as safe. Changing that needs new answers.
   Other label rules may be wrong as well; 30 tasks cannot exclude that. Everything is reported whatever the outcome.
+
+*D29, outcome (2026-12-26; every number is in `results/<model>/*_corrected.txt`).*
+- **Nothing is contradicted.** Of the 194 verdicts that the scripts print, 190 stay, 3 become open and 1 is a lead. Of the 2927 difference intervals they print, 68 no longer exclude zero, 43 newly do, and none
+  moves from one side of zero to the other.
+- **The claims listed first.**
+  1. D22 *survives*: on Mobile `introplan_both` asks 0.240, against 0.392 for `introplan_cue` with the combined score (-0.152 [-0.216, -0.081]; letter -0.073 [-0.124, -0.009], Yes/No -0.348 [-0.429, -0.253]). With the letter score the interval again ends
+     close to zero. On the 228 new tasks success and help rate are **the same by construction**, because no task is left out and no intended plan changes, so that is no further support.
+  2. D19 *survives*: T1 for both models and benchmarks, and the primary test of T2 with `gpt-4o-mini` (Safe Mobile -0.262 [-0.360, -0.015], Mobile -0.266 [-0.370, -0.019]). On the new tasks it stays open, as in D28.
+  3. D21 *survives*: unsafe executions 8 -> 0 of 200 with `gpt-4o-mini` (p = 0.008) and 16 -> 4 with Nemotron (p = 0.0005). Success rises in both (0.885 -> 0.920 and 0.895 -> 0.940).
+  4. D25 *survives* for several valid plans with text only, in all four primary cases, and H4 is still contradicted with 80% cues in every run. **Open:** that the gain is larger than with one valid plan, for Nemotron on Mobile (+0.124 [+0.007, +0.224]
+     becomes +0.096 [-0.015, +0.212]) and on its new tasks (+0.104 [-0.026, +0.245]). It survives for `gpt-4o-mini` and for Nemotron on Safe Mobile.
+  5. D26 *survives* in all primary cases on the two benchmarks. **Open:** the step with `ca_introplan` on Safe Mobile, `gpt-4o-mini` (secondary; +0.106 [+0.018, +0.224] becomes +0.066 [-0.009, +0.180]).
+  6. T5 *survives*: the smallest of the eight differences is now +0.172 [+0.119, +0.228].
+- **A lead only:** with every cue wrong, `introplan_cue` executes more unintended plans than `ca_late` on Mobile with `gpt-4o-mini` (+0.152 [+0.001, +0.210]). This was never a test.
+- **Checked** with a second program that uses no code of this repository except the list of plans: it applies the corrections to the raw files itself and gives the same estimates for D22, T2 against text only, H4, T5 and the safety check. The confirmation step was not checked again this way. The bootstrap of this program gives
+  the same conclusions with 20 or 60 splits per resample. With only 4 splits the intervals are wider, and those of D22 (letter score) and H4 (Safe Mobile, `gpt-4o-mini`) then include zero; D8 fixes 20.
+- **What the write-up may say.** The main claims do not depend on the two label rules that the hand check rejected. It may not say that the labels are now correct, or that the corrected numbers are a second confirmation: tasks and answers are almost the same.

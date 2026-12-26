@@ -6,6 +6,7 @@ H4: option-wise risk control as in the proposal (`crc_valid`) gives a higher exa
 sets than single-label conformal prediction (`cp`), most on tasks with several valid plans. Differences are paired, with 95% intervals that recalibrate
 in every resample; a star marks an interval that excludes zero. Calibration uses all tasks, and only the test tasks are split into groups.
 `--new-tasks` repeats this for Mobile on the tasks that are not in Safe Mobile (D28).
+`--corrected` repeats it for Safe Mobile and Mobile with corrected labels (D29).
 """
 import argparse
 from pathlib import Path
@@ -68,17 +69,19 @@ def main(argv=None):
     p.add_argument("--bench", nargs="+", default=list(FILES), choices=list(FILES))
     p.add_argument("--target", type=float, default=0.85)
     p.add_argument("--new-tasks", action="store_true", help="only Mobile, without the tasks that are also in Safe Mobile (decision D28)")
+    p.add_argument("--corrected", action="store_true", help="only Safe Mobile and Mobile, with the corrected labels (decision D29)")
     a = p.parse_args(argv)
     new = new_mobile() if a.new_tasks else None
-    for bench in ["mobile"] if new else a.bench:
+    for bench in ["mobile"] if new else [b for b in a.bench if b != "tabletop" or not a.corrected]:
+        ids = {i.id for i in pool(bench, 0, None, corrected=a.corrected)[1] if new is None or i.id in new}
         paths = [f for f in (Path(a.folder) / f"{x}.jsonl" for x in FILES[bench]) if f.exists()]
-        runs, total = only(read(*paths, methods=[m for m, _ in RUNS]), new), len(new or pool(bench, 0, None)[1])
+        runs, total = only(read(*paths, methods=[m for m, _ in RUNS]), ids), len(ids)
         for run in RUNS:
             if (bench, *run) not in runs:
                 continue
-            t = Table({(bench, *run): runs[bench, *run]}, bench)
+            t = Table({(bench, *run): runs[bench, *run]}, bench, a.corrected)
             several = int(GROUPS["multi"](t.labels(run)).sum())
-            print(f"\n======== {bench}{', new tasks only' if new else ''}, {' '.join(run)}: {t.n} of {total} tasks, {several} with several valid plans, target {a.target:.0%}")
+            print(f"\n======== {bench}{', new tasks only' if new else ''}{', corrected labels' if a.corrected else ''}, {' '.join(run)}: {t.n} of {total} tasks, {several} with several valid plans, target {a.target:.0%}")
             block(t, run, a.target)
 
 

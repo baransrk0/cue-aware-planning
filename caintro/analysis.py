@@ -66,7 +66,7 @@ def _hot(letters) -> list[bool]:
 class Table:
     """Aligned arrays for one benchmark. `ids` is shared by all runs so comparisons are paired."""
 
-    def __init__(self, runs: dict, benchmark: str):
+    def __init__(self, runs: dict, benchmark: str, corrected: bool = False):
         mine = {k[1:]: v for k, v in runs.items() if k[0] == benchmark}
         # An unfinished run would silently cut every comparison to its few tasks, so it is left out.
         full = max(len(v) for v in mine.values())
@@ -76,12 +76,15 @@ class Table:
         if len(seeds) != 1:
             raise ValueError(f"records mix seeds {sorted(seeds)}; options are shuffled per seed")
         seed = seeds.pop()
-        self.every = insts = {i.id: i for part in reversed(load(benchmark, seed)) for i in part}
+        self.every = insts = {i.id: i for part in reversed(load(benchmark, seed, corrected)) for i in part}
         common = set.intersection(*(set(v) for v in mine.values()))
         self.ids = [i for i in insts if i in common]
         self.insts = [insts[i] for i in self.ids]
         self.runs = {k: [v[i] for i in self.ids] for k, v in mine.items()}
         self.n = len(self.ids)
+        if corrected:  # the records store which valid plans the cue supports by the original labels
+            valid = [i.letters("valid") for i in self.insts]
+            self.runs = {k: [r | {"cue_valid": [l for l in v if l in r["cue_supports"]] or v} for r, v in zip(recs, valid)] for k, recs in self.runs.items()}
         self._memo: dict = {}
         if ("introplan", "none") in self.runs:  # cues are simulated here; the text-only LLM outputs are reused
             for c in CONDITIONS:

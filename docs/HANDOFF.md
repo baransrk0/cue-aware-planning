@@ -11,7 +11,7 @@ State on 2026-12-24, branch `ca-introplan`. The presentation is on 2026-12-30, s
 - `caintro/guard.py` is a safety question that never sees the cue. It removes most unsafe actions without costing success, on `gpt-4o-mini` and Nemotron. This answers the open point of task C.
 - The cue-aware knowledge base still shows no advantage. The paper should not present it as the reason for the gain.
 - RQ4 and the ablation C0, C1, C2 are done (branch `suleyman/rq4-calibration`, D25 and D26, two sections in `RESULTS_API.md`). H4 holds for several valid plans with text only, and is contradicted with 80% reliable cues.
-  The targeted confirmation saves some reading, adds second questions, and does not change success. The hand check of 30 labels is done (task E).
+  The targeted confirmation saves some reading, adds second questions, and does not change success. The hand check of 30 labels is done, and the main claims hold with corrected labels (D27, D29).
 
 The points below describe the state on 2026-12-24, with Qwen3-4B only.
 - The whole pipeline works and is tested: benchmarks, cue simulator, 8 planners, calibration, metrics, reports.
@@ -38,7 +38,7 @@ Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D1
 ```bash
 git clone https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-python -m pytest -q            # expect: 86 passed
+python -m pytest -q            # expect: 88 passed
 scripts/make_reports.sh        # rebuilds results/ from stored outputs; git diff should show no changed numbers
 ```
 To run the local model as well:
@@ -85,8 +85,7 @@ Untested guesses: its examples use 80% reliable cues (`KB_CUE_CONDITION` in `met
 45-word limit may be too short for three reasoning steps. Try changes with `--dev` only.
 
 ### E. For people, not agents
-- ~~Check 30 labels by hand~~ Done on 2026-12-26 (D27): 3 of 30 labels are rejected, which is the limit for repeating the main tests. **Open:** write the correction as a new decision before computing anything, then repeat the tests.
-  The landfill rule only needs new labels. The microwave rule changes what the simulated user wants, so leave those tasks out or pay for new answers.
+- ~~Check 30 labels by hand~~ Done on 2026-12-26 (D27): 3 of 30 labels are rejected. ~~Repeat the main tests with corrected labels~~ Done (D29): no claim is contradicted, two become open. Run a test script with `--corrected` to repeat it.
 - Decide which guarantee is the headline: the intended plan (`crc_intent`) or all valid plans (`crc_valid`). See D1.
 - Tell the supervisor about the differences from the proposal: D1, D2 (fewer tasks than stated), D3 (our own Tabletop generator).
 

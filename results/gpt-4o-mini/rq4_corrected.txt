@@ -1,0 +1,229 @@
+
+======== safe, corrected labels, introplan none: 200 of 200 tasks, 104 with several valid plans, target 85%
+
+ Rates
+  all tasks            cp               ESR 0.372  NCR 0.562  size 2.250  HR 0.699  SR 0.852  miss 0.167
+  all tasks            crc_intent       ESR 0.466  NCR 0.472  size 1.999  HR 0.856  SR 0.851  miss 0.172
+  all tasks            crc_valid_letter ESR 0.349  NCR 0.597  size 2.441  HR 0.723  SR 0.869  miss 0.143
+  all tasks            crc_valid        ESR 0.362  NCR 0.600  size 2.193  HR 0.891  SR 0.878  miss 0.145
+  all tasks            powerset         ESR 0.023  NCR 0.977  size 4.292  HR 1.000  SR 0.932  miss 0.069
+  several valid plans  cp               ESR 0.221  NCR 0.654  size 2.996  HR 0.874  SR 0.889  miss 0.147
+  several valid plans  crc_intent       ESR 0.589  NCR 0.294  size 2.479  HR 0.960  SR 0.943  miss 0.101
+  several valid plans  crc_valid_letter ESR 0.195  NCR 0.701  size 3.253  HR 0.896  SR 0.909  miss 0.116
+  several valid plans  crc_valid        ESR 0.472  NCR 0.456  size 2.696  HR 0.967  SR 0.954  miss 0.090
+  several valid plans  powerset         ESR 0.008  NCR 0.992  size 4.547  HR 1.000  SR 0.979  miss 0.022
+  one valid plan       cp               ESR 0.537  NCR 0.463  size 1.436  HR 0.509  SR 0.812  miss 0.188
+  one valid plan       crc_intent       ESR 0.331  NCR 0.667  size 1.475  HR 0.743  SR 0.749  miss 0.251
+  one valid plan       crc_valid_letter ESR 0.517  NCR 0.483  size 1.554  HR 0.533  SR 0.826  miss 0.174
+  one valid plan       crc_valid        ESR 0.242  NCR 0.758  size 1.643  HR 0.809  SR 0.795  miss 0.205
+  one valid plan       powerset         ESR 0.040  NCR 0.960  size 4.014  HR 1.000  SR 0.880  miss 0.120
+
+ H4: crc_valid - cp
+  all tasks             ESR -0.010 [-0.157, +0.152]   NCR +0.038 [-0.161, +0.197]   size -0.058 [-0.407, +0.220]   HR +0.192 [+0.114, +0.256]*  SR +0.026 [-0.008, +0.056]   miss -0.022 [-0.057, +0.016] 
+  several valid plans   ESR +0.252 [+0.040, +0.430]*  NCR -0.198 [-0.444, +0.033]   size -0.300 [-0.803, +0.092]   HR +0.093 [+0.025, +0.166]*  SR +0.064 [+0.020, +0.127]*  miss -0.057 [-0.123, -0.005]*
+  one valid plan        ESR -0.295 [-0.411, -0.128]*  NCR +0.295 [+0.122, +0.411]*  size +0.207 [-0.094, +0.421]   HR +0.301 [+0.160, +0.400]*  SR -0.017 [-0.086, +0.032]   miss +0.017 [-0.032, +0.086] 
+  several minus one     ESR +0.547 [+0.331, +0.690]*  NCR -0.493 [-0.682, -0.264]*  size -0.506 [-0.892, -0.146]*  HR -0.208 [-0.318, -0.058]*  SR +0.081 [+0.004, +0.193]*  miss -0.074 [-0.188, +0.003] 
+  H4 on all tasks: not shown. Most on tasks with several valid plans: supported.
+
+ score alone, intended plan: crc_intent - cp
+  all tasks             ESR +0.094 [-0.087, +0.208]   NCR -0.090 [-0.254, +0.109]   size -0.251 [-0.580, +0.021]   HR +0.157 [+0.072, +0.219]*  SR -0.002 [-0.029, +0.030]   miss +0.006 [-0.030, +0.043] 
+  several valid plans   ESR +0.368 [+0.139, +0.485]*  NCR -0.360 [-0.518, -0.089]*  size -0.517 [-0.982, -0.133]*  HR +0.086 [+0.012, +0.152]*  SR +0.054 [+0.011, +0.117]*  miss -0.047 [-0.109, +0.011] 
+  one valid plan        ESR -0.206 [-0.346, -0.053]*  NCR +0.205 [+0.019, +0.346]*  size +0.039 [-0.241, +0.262]   HR +0.234 [+0.099, +0.334]*  SR -0.063 [-0.130, -0.002]*  miss +0.063 [+0.002, +0.130]*
+  several minus one     ESR +0.574 [+0.374, +0.695]*  NCR -0.565 [-0.685, -0.332]*  size -0.556 [-0.941, -0.173]*  HR -0.149 [-0.279, -0.016]*  SR +0.117 [+0.024, +0.223]*  miss -0.109 [-0.213, -0.019]*
+
+ target alone, letter score: crc_valid_letter - cp
+  all tasks             ESR -0.023 [-0.049, +0.011]   NCR +0.034 [-0.011, +0.068]   size +0.191 [-0.041, +0.345]   HR +0.023 [-0.007, +0.045]   SR +0.017 [-0.006, +0.047]   miss -0.023 [-0.049, +0.005] 
+  several valid plans   ESR -0.025 [-0.066, +0.016]   NCR +0.047 [-0.015, +0.094]   size +0.257 [-0.050, +0.459]   HR +0.022 [-0.007, +0.052]   SR +0.020 [-0.003, +0.069]   miss -0.032 [-0.071, +0.002] 
+  one valid plan        ESR -0.021 [-0.044, +0.009]   NCR +0.021 [-0.009, +0.044]   size +0.118 [-0.031, +0.248]   HR +0.024 [-0.009, +0.050]   SR +0.014 [-0.011, +0.041]   miss -0.014 [-0.041, +0.011] 
+  several minus one     ESR -0.005 [-0.044, +0.032]   NCR +0.026 [-0.015, +0.070]   size +0.139 [-0.028, +0.305]   HR -0.003 [-0.034, +0.035]   SR +0.006 [-0.022, +0.057]   miss -0.018 [-0.055, +0.015] 
+
+ against the power set: crc_valid - powerset
+  all tasks             ESR +0.339 [+0.158, +0.517]*  NCR -0.377 [-0.596, -0.172]*  size -2.100 [-2.415, -1.766]*  HR -0.109 [-0.202, -0.054]*  SR -0.054 [-0.098, -0.017]*  miss +0.076 [+0.040, +0.117]*
+  several valid plans   ESR +0.464 [+0.217, +0.638]*  NCR -0.536 [-0.754, -0.247]*  size -1.851 [-2.157, -1.478]*  HR -0.033 [-0.084, -0.005]*  SR -0.025 [-0.069, +0.005]   miss +0.068 [+0.035, +0.109]*
+  one valid plan        ESR +0.202 [+0.072, +0.417]*  NCR -0.202 [-0.426, -0.072]*  size -2.371 [-2.765, -1.934]*  HR -0.191 [-0.369, -0.090]*  SR -0.085 [-0.165, -0.018]*  miss +0.085 [+0.018, +0.165]*
+  several minus one     ESR +0.262 [+0.074, +0.380]*  NCR -0.334 [-0.463, -0.136]*  size +0.520 [+0.145, +0.920]*  HR +0.158 [+0.056, +0.329]*  SR +0.059 [-0.016, +0.142]   miss -0.017 [-0.105, +0.062] 
+
+======== safe, corrected labels, introplan_cue r0.8: 200 of 200 tasks, 104 with several valid plans, target 85%
+
+ Rates
+  all tasks            cp               ESR 0.301  NCR 0.360  size 1.573  HR 0.458  SR 0.849  miss 0.300
+  all tasks            crc_intent       ESR 0.211  NCR 0.628  size 1.921  HR 0.734  SR 0.849  miss 0.259
+  all tasks            crc_valid_letter ESR 0.206  NCR 0.615  size 2.874  HR 0.672  SR 0.948  miss 0.146
+  all tasks            crc_valid        ESR 0.006  NCR 0.984  size 2.694  HR 0.986  SR 0.914  miss 0.146
+  several valid plans  cp               ESR 0.108  NCR 0.244  size 1.621  HR 0.366  SR 0.851  miss 0.435
+  several valid plans  crc_intent       ESR 0.167  NCR 0.526  size 2.119  HR 0.708  SR 0.862  miss 0.345
+  several valid plans  crc_valid_letter ESR 0.038  NCR 0.621  size 3.003  HR 0.660  SR 0.937  miss 0.244
+  several valid plans  crc_valid        ESR 0.002  NCR 0.977  size 3.088  HR 0.980  SR 0.899  miss 0.216
+  one valid plan       cp               ESR 0.512  NCR 0.488  size 1.520  HR 0.558  SR 0.847  miss 0.153
+  one valid plan       crc_intent       ESR 0.260  NCR 0.740  size 1.705  HR 0.762  SR 0.834  miss 0.166
+  one valid plan       crc_valid_letter ESR 0.390  NCR 0.610  size 2.734  HR 0.685  SR 0.960  miss 0.040
+  one valid plan       crc_valid        ESR 0.009  NCR 0.991  size 2.263  HR 0.992  SR 0.931  miss 0.069
+
+ H4: crc_valid - cp
+  all tasks             ESR -0.296 [-0.357, -0.221]*  NCR +0.623 [+0.510, +0.715]*  size +1.121 [+0.786, +1.367]*  HR +0.528 [+0.421, +0.627]*  SR +0.065 [+0.025, +0.104]*  miss -0.154 [-0.206, -0.098]*
+  several valid plans   ESR -0.105 [-0.173, -0.026]*  NCR +0.733 [+0.589, +0.835]*  size +1.467 [+1.075, +1.750]*  HR +0.613 [+0.477, +0.743]*  SR +0.049 [-0.010, +0.107]   miss -0.219 [-0.287, -0.139]*
+  one valid plan        ESR -0.503 [-0.608, -0.378]*  NCR +0.503 [+0.378, +0.608]*  size +0.743 [+0.440, +0.975]*  HR +0.434 [+0.324, +0.547]*  SR +0.083 [+0.023, +0.149]*  miss -0.083 [-0.149, -0.023]*
+  several minus one     ESR +0.398 [+0.255, +0.543]*  NCR +0.230 [+0.084, +0.362]*  size +0.724 [+0.439, +0.976]*  HR +0.179 [+0.027, +0.317]*  SR -0.035 [-0.120, +0.049]   miss -0.136 [-0.221, -0.041]*
+  H4 on all tasks: contradicted. Most on tasks with several valid plans: not supported.
+
+ score alone, intended plan: crc_intent - cp
+  all tasks             ESR -0.090 [-0.261, +0.018]   NCR +0.268 [+0.085, +0.514]*  size +0.348 [+0.091, +0.745]*  HR +0.276 [+0.148, +0.445]*  SR -0.000 [-0.025, +0.027]   miss -0.041 [-0.095, -0.001]*
+  several valid plans   ESR +0.059 [-0.103, +0.177]   NCR +0.282 [+0.038, +0.593]*  size +0.497 [+0.121, +1.033]*  HR +0.342 [+0.180, +0.524]*  SR +0.011 [-0.035, +0.060]   miss -0.091 [-0.166, -0.026]*
+  one valid plan        ESR -0.252 [-0.441, -0.123]*  NCR +0.252 [+0.121, +0.441]*  size +0.185 [-0.016, +0.470]   HR +0.203 [+0.080, +0.383]*  SR -0.013 [-0.067, +0.040]   miss +0.013 [-0.040, +0.067] 
+  several minus one     ESR +0.312 [+0.186, +0.450]*  NCR +0.030 [-0.156, +0.225]   size +0.313 [-0.025, +0.709]   HR +0.138 [-0.002, +0.249]   SR +0.025 [-0.060, +0.112]   miss -0.104 [-0.191, -0.023]*
+
+ target alone, letter score: crc_valid_letter - cp
+  all tasks             ESR -0.095 [-0.171, -0.018]*  NCR +0.255 [+0.121, +0.403]*  size +1.301 [+0.780, +1.731]*  HR +0.214 [+0.113, +0.347]*  SR +0.099 [+0.061, +0.135]*  miss -0.154 [-0.204, -0.096]*
+  several valid plans   ESR -0.070 [-0.142, +0.026]   NCR +0.377 [+0.207, +0.535]*  size +1.381 [+0.864, +1.826]*  HR +0.294 [+0.162, +0.447]*  SR +0.087 [+0.041, +0.143]*  miss -0.191 [-0.258, -0.116]*
+  one valid plan        ESR -0.122 [-0.262, -0.031]*  NCR +0.122 [+0.031, +0.262]*  size +1.214 [+0.674, +1.692]*  HR +0.126 [+0.046, +0.259]*  SR +0.112 [+0.052, +0.176]*  miss -0.112 [-0.176, -0.052]*
+  several minus one     ESR +0.052 [-0.044, +0.219]   NCR +0.255 [+0.115, +0.360]*  size +0.167 [-0.178, +0.563]   HR +0.167 [+0.042, +0.285]*  SR -0.025 [-0.108, +0.063]   miss -0.079 [-0.162, +0.009] 
+
+ against the power set: crc_valid - powerset: SKIPPED, not scored on every task
+
+======== safe, corrected labels, ca_introplan r0.8: 200 of 200 tasks, 104 with several valid plans, target 85%
+
+ Rates
+  all tasks            cp               ESR 0.274  NCR 0.369  size 1.583  HR 0.419  SR 0.851  miss 0.301
+  all tasks            crc_intent       ESR 0.122  NCR 0.778  size 2.133  HR 0.823  SR 0.852  miss 0.245
+  all tasks            crc_valid_letter ESR 0.161  NCR 0.678  size 3.141  HR 0.709  SR 0.948  miss 0.146
+  all tasks            crc_valid        ESR 0.000  NCR 0.995  size 2.809  HR 0.995  SR 0.942  miss 0.143
+  several valid plans  cp               ESR 0.062  NCR 0.255  size 1.554  HR 0.317  SR 0.818  miss 0.474
+  several valid plans  crc_intent       ESR 0.063  NCR 0.746  size 2.365  HR 0.817  SR 0.823  miss 0.363
+  several valid plans  crc_valid_letter ESR 0.017  NCR 0.675  size 3.069  HR 0.697  SR 0.915  miss 0.264
+  several valid plans  crc_valid        ESR 0.000  NCR 0.990  size 3.143  HR 0.990  SR 0.894  miss 0.268
+  one valid plan       cp               ESR 0.506  NCR 0.494  size 1.615  HR 0.530  SR 0.888  miss 0.112
+  one valid plan       crc_intent       ESR 0.188  NCR 0.812  size 1.880  HR 0.829  SR 0.884  miss 0.116
+  one valid plan       crc_valid_letter ESR 0.318  NCR 0.682  size 3.219  HR 0.723  SR 0.983  miss 0.017
+  one valid plan       crc_valid        ESR 0.000  NCR 1.000  size 2.445  HR 1.000  SR 0.994  miss 0.006
+
+ H4: crc_valid - cp
+  all tasks             ESR -0.274 [-0.346, -0.200]*  NCR +0.626 [+0.510, +0.716]*  size +1.226 [+0.731, +1.574]*  HR +0.576 [+0.452, +0.671]*  SR +0.090 [+0.042, +0.128]*  miss -0.158 [-0.211, -0.098]*
+  several valid plans   ESR -0.062 [-0.109, -0.017]*  NCR +0.735 [+0.597, +0.839]*  size +1.589 [+1.069, +2.004]*  HR +0.673 [+0.523, +0.782]*  SR +0.076 [+0.011, +0.129]*  miss -0.206 [-0.278, -0.112]*
+  one valid plan        ESR -0.506 [-0.627, -0.372]*  NCR +0.506 [+0.372, +0.627]*  size +0.830 [+0.254, +1.135]*  HR +0.469 [+0.335, +0.591]*  SR +0.106 [+0.047, +0.170]*  miss -0.106 [-0.170, -0.047]*
+  several minus one     ESR +0.444 [+0.294, +0.580]*  NCR +0.229 [+0.098, +0.364]*  size +0.759 [+0.497, +1.159]*  HR +0.204 [+0.062, +0.338]*  SR -0.030 [-0.132, +0.050]   miss -0.100 [-0.183, +0.007] 
+  H4 on all tasks: contradicted. Most on tasks with several valid plans: not supported.
+
+ score alone, intended plan: crc_intent - cp
+  all tasks             ESR -0.152 [-0.246, -0.031]*  NCR +0.409 [+0.182, +0.539]*  size +0.550 [+0.127, +0.794]*  HR +0.403 [+0.229, +0.508]*  SR +0.001 [-0.027, +0.027]   miss -0.056 [-0.091, -0.005]*
+  several valid plans   ESR +0.001 [-0.075, +0.123]   NCR +0.491 [+0.167, +0.648]*  size +0.811 [+0.267, +1.099]*  HR +0.500 [+0.242, +0.624]*  SR +0.005 [-0.046, +0.046]   miss -0.111 [-0.163, -0.029]*
+  one valid plan        ESR -0.319 [-0.461, -0.176]*  NCR +0.319 [+0.176, +0.461]*  size +0.265 [-0.151, +0.513]   HR +0.298 [+0.178, +0.425]*  SR -0.004 [-0.057, +0.057]   miss +0.004 [-0.057, +0.057] 
+  several minus one     ESR +0.320 [+0.194, +0.459]*  NCR +0.172 [-0.076, +0.306]   size +0.546 [+0.119, +0.947]*  HR +0.201 [-0.004, +0.316]   SR +0.008 [-0.086, +0.089]   miss -0.114 [-0.185, -0.001]*
+
+ target alone, letter score: crc_valid_letter - cp
+  all tasks             ESR -0.114 [-0.181, -0.060]*  NCR +0.309 [+0.184, +0.446]*  size +1.558 [+1.064, +1.934]*  HR +0.290 [+0.164, +0.437]*  SR +0.096 [+0.061, +0.135]*  miss -0.155 [-0.208, -0.100]*
+  several valid plans   ESR -0.045 [-0.092, +0.013]   NCR +0.420 [+0.246, +0.563]*  size +1.515 [+1.011, +1.910]*  HR +0.379 [+0.219, +0.543]*  SR +0.097 [+0.048, +0.153]*  miss -0.210 [-0.278, -0.125]*
+  one valid plan        ESR -0.189 [-0.352, -0.090]*  NCR +0.189 [+0.090, +0.352]*  size +1.604 [+1.030, +2.046]*  HR +0.193 [+0.091, +0.347]*  SR +0.095 [+0.045, +0.162]*  miss -0.095 [-0.162, -0.045]*
+  several minus one     ESR +0.144 [+0.027, +0.318]*  NCR +0.231 [+0.087, +0.338]*  size -0.090 [-0.447, +0.273]   HR +0.187 [+0.043, +0.309]*  SR +0.002 [-0.091, +0.079]   miss -0.115 [-0.183, -0.022]*
+
+ against the power set: crc_valid - powerset: SKIPPED, not scored on every task
+
+======== mobile, corrected labels, introplan none: 377 of 377 tasks, 215 with several valid plans, target 85%
+
+ Rates
+  all tasks            cp               ESR 0.423  NCR 0.483  size 2.123  HR 0.608  SR 0.856  miss 0.167
+  all tasks            crc_intent       ESR 0.557  NCR 0.344  size 1.939  HR 0.755  SR 0.852  miss 0.159
+  all tasks            crc_valid_letter ESR 0.408  NCR 0.505  size 2.284  HR 0.617  SR 0.874  miss 0.147
+  all tasks            crc_valid        ESR 0.538  NCR 0.371  size 1.987  HR 0.772  SR 0.861  miss 0.149
+  several valid plans  cp               ESR 0.223  NCR 0.612  size 2.767  HR 0.842  SR 0.851  miss 0.190
+  several valid plans  crc_intent       ESR 0.622  NCR 0.204  size 2.360  HR 0.926  SR 0.892  miss 0.127
+  several valid plans  crc_valid_letter ESR 0.202  NCR 0.645  size 3.013  HR 0.851  SR 0.880  miss 0.158
+  several valid plans  crc_valid        ESR 0.612  NCR 0.227  size 2.409  HR 0.933  SR 0.900  miss 0.118
+  one valid plan       cp               ESR 0.687  NCR 0.313  size 1.274  HR 0.300  SR 0.863  miss 0.137
+  one valid plan       crc_intent       ESR 0.470  NCR 0.530  size 1.383  HR 0.530  SR 0.800  miss 0.200
+  one valid plan       crc_valid_letter ESR 0.679  NCR 0.321  size 1.323  HR 0.309  SR 0.867  miss 0.133
+  one valid plan       crc_valid        ESR 0.440  NCR 0.560  size 1.430  HR 0.560  SR 0.810  miss 0.190
+
+ H4: crc_valid - cp
+  all tasks             ESR +0.114 [+0.009, +0.191]*  NCR -0.112 [-0.196, +0.024]   size -0.136 [-0.334, +0.130]   HR +0.164 [+0.109, +0.233]*  SR +0.005 [-0.017, +0.037]   miss -0.018 [-0.063, +0.006] 
+  several valid plans   ESR +0.389 [+0.273, +0.475]*  NCR -0.385 [-0.478, -0.214]*  size -0.358 [-0.662, +0.066]   HR +0.091 [+0.049, +0.155]*  SR +0.049 [+0.007, +0.107]*  miss -0.073 [-0.158, -0.028]*
+  one valid plan        ESR -0.248 [-0.351, -0.149]*  NCR +0.248 [+0.149, +0.351]*  size +0.156 [+0.023, +0.311]*  HR +0.260 [+0.162, +0.362]*  SR -0.053 [-0.096, -0.005]*  miss +0.053 [+0.005, +0.096]*
+  several minus one     ESR +0.636 [+0.518, +0.730]*  NCR -0.633 [-0.716, -0.495]*  size -0.514 [-0.813, -0.124]*  HR -0.168 [-0.266, -0.061]*  SR +0.102 [+0.029, +0.189]*  miss -0.126 [-0.228, -0.049]*
+  H4 on all tasks: partly supported. Most on tasks with several valid plans: supported.
+
+ score alone, intended plan: crc_intent - cp
+  all tasks             ESR +0.133 [+0.028, +0.203]*  NCR -0.139 [-0.227, -0.011]*  size -0.184 [-0.375, +0.043]   HR +0.147 [+0.084, +0.219]*  SR -0.004 [-0.024, +0.022]   miss -0.009 [-0.049, +0.016] 
+  several valid plans   ESR +0.399 [+0.296, +0.473]*  NCR -0.409 [-0.490, -0.255]*  size -0.407 [-0.685, -0.042]*  HR +0.084 [+0.038, +0.144]*  SR +0.041 [+0.002, +0.091]*  miss -0.063 [-0.139, -0.021]*
+  one valid plan        ESR -0.218 [-0.328, -0.118]*  NCR +0.218 [+0.113, +0.328]*  size +0.109 [-0.034, +0.268]   HR +0.230 [+0.125, +0.345]*  SR -0.063 [-0.114, -0.013]*  miss +0.063 [+0.013, +0.114]*
+  several minus one     ESR +0.617 [+0.487, +0.719]*  NCR -0.626 [-0.714, -0.492]*  size -0.516 [-0.813, -0.128]*  HR -0.146 [-0.252, -0.043]*  SR +0.104 [+0.026, +0.196]*  miss -0.126 [-0.231, -0.049]*
+
+ target alone, letter score: crc_valid_letter - cp
+  all tasks             ESR -0.016 [-0.034, +0.004]   NCR +0.022 [+0.000, +0.055]   size +0.161 [+0.013, +0.361]*  HR +0.009 [-0.000, +0.032]   SR +0.018 [+0.002, +0.048]*  miss -0.020 [-0.063, -0.003]*
+  several valid plans   ESR -0.021 [-0.048, +0.006]   NCR +0.033 [+0.001, +0.085]*  size +0.246 [+0.018, +0.545]*  HR +0.009 [+0.000, +0.045]   SR +0.029 [+0.004, +0.075]*  miss -0.032 [-0.104, -0.004]*
+  one valid plan        ESR -0.008 [-0.027, +0.002]   NCR +0.008 [-0.002, +0.027]   size +0.050 [+0.001, +0.148]*  HR +0.008 [-0.002, +0.027]   SR +0.004 [+0.000, +0.019]   miss -0.004 [-0.019, +0.000] 
+  several minus one     ESR -0.013 [-0.040, +0.014]   NCR +0.025 [-0.002, +0.078]   size +0.196 [+0.018, +0.453]*  HR +0.001 [-0.010, +0.040]   SR +0.025 [+0.002, +0.068]*  miss -0.028 [-0.095, -0.003]*
+
+ against the power set: crc_valid - powerset: SKIPPED, not scored on every task
+
+======== mobile, corrected labels, introplan_cue r0.8: 377 of 377 tasks, 215 with several valid plans, target 85%
+
+ Rates
+  all tasks            cp               ESR 0.377  NCR 0.213  size 1.305  HR 0.312  SR 0.853  miss 0.321
+  all tasks            crc_intent       ESR 0.339  NCR 0.396  size 1.601  HR 0.587  SR 0.852  miss 0.300
+  all tasks            crc_valid_letter ESR 0.265  NCR 0.551  size 2.692  HR 0.600  SR 0.944  miss 0.148
+  all tasks            crc_valid        ESR 0.088  NCR 0.894  size 2.522  HR 0.938  SR 0.944  miss 0.147
+  several valid plans  cp               ESR 0.136  NCR 0.143  size 1.344  HR 0.322  SR 0.817  miss 0.489
+  several valid plans  crc_intent       ESR 0.272  NCR 0.270  size 1.715  HR 0.600  SR 0.876  miss 0.391
+  several valid plans  crc_valid_letter ESR 0.067  NCR 0.611  size 2.926  HR 0.697  SR 0.920  miss 0.242
+  several valid plans  crc_valid        ESR 0.065  NCR 0.903  size 2.845  HR 0.981  SR 0.934  miss 0.227
+  one valid plan       cp               ESR 0.694  NCR 0.306  size 1.255  HR 0.299  SR 0.900  miss 0.100
+  one valid plan       crc_intent       ESR 0.429  NCR 0.564  size 1.451  HR 0.571  SR 0.820  miss 0.180
+  one valid plan       crc_valid_letter ESR 0.527  NCR 0.473  size 2.385  HR 0.473  SR 0.977  miss 0.023
+  one valid plan       crc_valid        ESR 0.118  NCR 0.882  size 2.097  HR 0.882  SR 0.958  miss 0.042
+
+ H4: crc_valid - cp
+  all tasks             ESR -0.289 [-0.347, -0.202]*  NCR +0.681 [+0.542, +0.775]*  size +1.217 [+0.957, +1.478]*  HR +0.626 [+0.518, +0.728]*  SR +0.091 [+0.066, +0.119]*  miss -0.174 [-0.223, -0.130]*
+  several valid plans   ESR -0.071 [-0.138, +0.041]   NCR +0.760 [+0.593, +0.860]*  size +1.501 [+1.193, +1.795]*  HR +0.659 [+0.529, +0.774]*  SR +0.116 [+0.084, +0.157]*  miss -0.261 [-0.318, -0.209]*
+  one valid plan        ESR -0.576 [-0.681, -0.465]*  NCR +0.576 [+0.465, +0.682]*  size +0.842 [+0.609, +1.070]*  HR +0.582 [+0.474, +0.689]*  SR +0.058 [+0.016, +0.111]*  miss -0.058 [-0.111, -0.016]*
+  several minus one     ESR +0.505 [+0.391, +0.649]*  NCR +0.184 [+0.051, +0.268]*  size +0.659 [+0.491, +0.829]*  HR +0.077 [-0.042, +0.185]   SR +0.058 [-0.008, +0.121]   miss -0.203 [-0.256, -0.145]*
+  H4 on all tasks: contradicted. Most on tasks with several valid plans: not supported.
+
+ score alone, intended plan: crc_intent - cp
+  all tasks             ESR -0.037 [-0.091, +0.022]   NCR +0.183 [+0.118, +0.264]*  size +0.296 [+0.157, +0.437]*  HR +0.275 [+0.206, +0.350]*  SR -0.001 [-0.020, +0.021]   miss -0.021 [-0.061, +0.007] 
+  several valid plans   ESR +0.136 [+0.068, +0.211]*  NCR +0.127 [+0.050, +0.230]*  size +0.371 [+0.203, +0.575]*  HR +0.277 [+0.194, +0.379]*  SR +0.058 [+0.028, +0.091]*  miss -0.098 [-0.151, -0.054]*
+  one valid plan        ESR -0.266 [-0.346, -0.189]*  NCR +0.258 [+0.178, +0.340]*  size +0.196 [+0.047, +0.308]*  HR +0.272 [+0.192, +0.352]*  SR -0.080 [-0.119, -0.036]*  miss +0.080 [+0.036, +0.119]*
+  several minus one     ESR +0.401 [+0.296, +0.516]*  NCR -0.131 [-0.217, -0.026]*  size +0.175 [+0.046, +0.368]*  HR +0.005 [-0.090, +0.112]   SR +0.138 [+0.077, +0.196]*  miss -0.178 [-0.240, -0.120]*
+
+ target alone, letter score: crc_valid_letter - cp
+  all tasks             ESR -0.112 [-0.167, -0.056]*  NCR +0.338 [+0.251, +0.443]*  size +1.387 [+1.052, +1.694]*  HR +0.288 [+0.207, +0.394]*  SR +0.091 [+0.067, +0.122]*  miss -0.173 [-0.222, -0.130]*
+  several valid plans   ESR -0.069 [-0.134, +0.020]   NCR +0.468 [+0.352, +0.579]*  size +1.582 [+1.217, +1.935]*  HR +0.374 [+0.268, +0.505]*  SR +0.103 [+0.069, +0.144]*  miss -0.247 [-0.305, -0.192]*
+  one valid plan        ESR -0.168 [-0.270, -0.100]*  NCR +0.168 [+0.100, +0.270]*  size +1.130 [+0.806, +1.461]*  HR +0.174 [+0.103, +0.272]*  SR +0.076 [+0.037, +0.128]*  miss -0.076 [-0.128, -0.037]*
+  several minus one     ESR +0.099 [+0.007, +0.235]*  NCR +0.300 [+0.192, +0.392]*  size +0.452 [+0.151, +0.793]*  HR +0.200 [+0.090, +0.307]*  SR +0.026 [-0.039, +0.085]   miss -0.170 [-0.226, -0.107]*
+
+ against the power set: crc_valid - powerset: SKIPPED, not scored on every task
+
+======== mobile, corrected labels, ca_introplan r0.8: 377 of 377 tasks, 215 with several valid plans, target 85%
+
+ Rates
+  all tasks            cp               ESR 0.322  NCR 0.282  size 1.375  HR 0.334  SR 0.852  miss 0.331
+  all tasks            crc_intent       ESR 0.235  NCR 0.582  size 1.786  HR 0.691  SR 0.851  miss 0.299
+  all tasks            crc_valid_letter ESR 0.188  NCR 0.635  size 3.003  HR 0.663  SR 0.957  miss 0.148
+  all tasks            crc_valid        ESR 0.011  NCR 0.982  size 2.852  HR 0.985  SR 0.958  miss 0.146
+  several valid plans  cp               ESR 0.094  NCR 0.209  size 1.405  HR 0.306  SR 0.828  miss 0.493
+  several valid plans  crc_intent       ESR 0.155  NCR 0.524  size 1.957  HR 0.715  SR 0.869  miss 0.396
+  several valid plans  crc_valid_letter ESR 0.033  NCR 0.655  size 3.116  HR 0.705  SR 0.940  miss 0.245
+  several valid plans  crc_valid        ESR 0.001  NCR 0.985  size 3.166  HR 0.990  SR 0.944  miss 0.239
+  one valid plan       cp               ESR 0.623  NCR 0.377  size 1.335  HR 0.371  SR 0.882  miss 0.118
+  one valid plan       crc_intent       ESR 0.342  NCR 0.658  size 1.560  HR 0.658  SR 0.828  miss 0.172
+  one valid plan       crc_valid_letter ESR 0.392  NCR 0.608  size 2.854  HR 0.608  SR 0.981  miss 0.019
+  one valid plan       crc_valid        ESR 0.023  NCR 0.977  size 2.438  HR 0.977  SR 0.977  miss 0.023
+
+ H4: crc_valid - cp
+  all tasks             ESR -0.311 [-0.356, -0.257]*  NCR +0.700 [+0.614, +0.785]*  size +1.478 [+1.156, +1.713]*  HR +0.650 [+0.561, +0.745]*  SR +0.107 [+0.078, +0.134]*  miss -0.186 [-0.232, -0.135]*
+  several valid plans   ESR -0.093 [-0.132, -0.050]*  NCR +0.776 [+0.671, +0.858]*  size +1.761 [+1.438, +2.009]*  HR +0.684 [+0.575, +0.788]*  SR +0.116 [+0.080, +0.153]*  miss -0.255 [-0.310, -0.194]*
+  one valid plan        ESR -0.599 [-0.703, -0.496]*  NCR +0.599 [+0.496, +0.703]*  size +1.103 [+0.764, +1.345]*  HR +0.606 [+0.501, +0.710]*  SR +0.095 [+0.044, +0.148]*  miss -0.095 [-0.148, -0.044]*
+  several minus one     ESR +0.506 [+0.399, +0.635]*  NCR +0.176 [+0.077, +0.264]*  size +0.658 [+0.472, +0.870]*  HR +0.078 [-0.027, +0.169]   SR +0.021 [-0.047, +0.089]   miss -0.160 [-0.216, -0.100]*
+  H4 on all tasks: contradicted. Most on tasks with several valid plans: not supported.
+
+ score alone, intended plan: crc_intent - cp
+  all tasks             ESR -0.087 [-0.153, -0.036]*  NCR +0.300 [+0.239, +0.390]*  size +0.411 [+0.258, +0.560]*  HR +0.356 [+0.291, +0.428]*  SR -0.000 [-0.018, +0.019]   miss -0.032 [-0.065, +0.001] 
+  several valid plans   ESR +0.060 [-0.018, +0.120]   NCR +0.315 [+0.232, +0.440]*  size +0.552 [+0.394, +0.752]*  HR +0.409 [+0.327, +0.502]*  SR +0.041 [+0.012, +0.076]*  miss -0.097 [-0.144, -0.054]*
+  one valid plan        ESR -0.281 [-0.367, -0.202]*  NCR +0.281 [+0.202, +0.367]*  size +0.225 [+0.009, +0.365]*  HR +0.287 [+0.209, +0.373]*  SR -0.055 [-0.101, -0.014]*  miss +0.055 [+0.014, +0.101]*
+  several minus one     ESR +0.341 [+0.229, +0.448]*  NCR +0.034 [-0.068, +0.162]   size +0.327 [+0.170, +0.544]*  HR +0.122 [+0.014, +0.227]*  SR +0.095 [+0.034, +0.162]*  miss -0.152 [-0.213, -0.096]*
+
+ target alone, letter score: crc_valid_letter - cp
+  all tasks             ESR -0.134 [-0.191, -0.087]*  NCR +0.353 [+0.262, +0.485]*  size +1.628 [+1.296, +2.002]*  HR +0.329 [+0.242, +0.462]*  SR +0.106 [+0.077, +0.134]*  miss -0.183 [-0.232, -0.133]*
+  several valid plans   ESR -0.061 [-0.106, -0.010]*  NCR +0.446 [+0.332, +0.591]*  size +1.711 [+1.371, +2.100]*  HR +0.398 [+0.288, +0.539]*  SR +0.111 [+0.076, +0.151]*  miss -0.248 [-0.303, -0.191]*
+  one valid plan        ESR -0.231 [-0.359, -0.148]*  NCR +0.231 [+0.148, +0.359]*  size +1.519 [+1.111, +1.939]*  HR +0.237 [+0.153, +0.364]*  SR +0.098 [+0.046, +0.150]*  miss -0.098 [-0.150, -0.046]*
+  several minus one     ESR +0.169 [+0.073, +0.305]*  NCR +0.215 [+0.114, +0.307]*  size +0.192 [-0.083, +0.552]   HR +0.162 [+0.063, +0.259]*  SR +0.013 [-0.056, +0.083]   miss -0.150 [-0.213, -0.089]*
+
+ against the power set: crc_valid - powerset: SKIPPED, not scored on every task

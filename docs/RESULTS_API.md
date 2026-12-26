@@ -1,10 +1,13 @@
 # Results on API models
 
-Run on 2026-12-26. The tests were written down in `DECISIONS.md` (D19 to D28) before the answers they use were looked at; exceptions are named below. Target success 85%, brackets are 95% intervals
+Run on 2026-12-26. The tests were written down in `DECISIONS.md` (D19 to D29) before the answers they use were looked at; exceptions are named below. Target success 85%, brackets are 95% intervals
 that recalibrate in every resample (D8). Every number is in `results/<model>/tests.txt`, `guard_precedents.txt`, `rq4.txt` and `confirm_step.txt`; the full tables are in `results/gpt-4o-mini/report/`.
 
 **Safe Mobile and Mobile overlap:** 152 of the 380 Mobile tasks are also among the 213 of Safe Mobile, so only 228 are new, and the two are not separate cases. Every Mobile number below uses all 380 tasks unless it says otherwise.
 What holds on the 228 new tasks alone is in [the section on D28](#mobile-without-the-tasks-of-safe-mobile-d28).
+
+**Labels:** every number uses the original labels unless it says otherwise. Two people rejected 3 of 30 labels; the main claims hold with corrected labels as well, see
+[the section on D29](#the-main-tests-with-corrected-labels-d29).
 
 | Model | Benchmarks | Why |
 |---|---|---|
@@ -116,7 +119,7 @@ prediction (`cp`), most on requests with several valid plans. Calibration uses a
 | `gpt-4o-mini`, Tabletop (secondary) | -0.054 [-0.181, +0.005] | +0.057 [-0.006, +0.194] | **-0.641 [-0.915, -0.186]** | +0.061 [-0.000, +0.206] | partly supported |
 | Qwen3-4B, Safe Mobile (secondary) | +0.163 [-0.170, +0.270] | -0.121 [-0.273, +0.271] | -0.022 [-0.248, +0.452] | +0.056 [-0.056, +0.272] | not shown |
 
-- **Text only, several valid plans: supported** in all four primary cases (`gpt-4o-mini` and Nemotron, Safe Mobile and Mobile), and for both models on the new Mobile tasks alone. The gain is also larger there than with one valid plan. It is not shown on Tabletop or for Qwen3-4B.
+- **Text only, several valid plans: supported** in all four primary cases (`gpt-4o-mini` and Nemotron, Safe Mobile and Mobile), and for both models on the new Mobile tasks alone. The gain is also larger there than with one valid plan, but for Nemotron on Mobile this is open with corrected labels (D29). It is not shown on Tabletop or for Qwen3-4B.
 - **The price depends on the model.** With `gpt-4o-mini` the sets get worse when only one plan is valid, and on Safe Mobile and Mobile the robot asks more. With Nemotron both groups gain, and it asks less on Safe Mobile.
 - **With 80% reliable cues H4 is contradicted** in all ten runs, also with the cue-aware knowledge base. A likely reason: the planner drops valid plans that the cue does not support, and a target that has to keep them
   lets invalid plans in (D1). The exact set ignores the cue, so this measure is strict here.
@@ -201,9 +204,40 @@ Combined score unless stated. A claim *survives* if it is shown again, and is *o
   models (letter -0.147 [-0.273, -0.048] and -0.181 [-0.354, -0.074]).
 - **Limits.** All results on the 380 tasks were known when this test was written, and the 228 are 60% of them, so this is weaker than a test on unseen tasks. 125 of the 228 share their words with a Safe Mobile task in another scene.
 
+## The main tests with corrected labels (D29)
+Two people checked 30 labels alone, and both rejected the same 3 (D27). Two label rules are behind them. We corrected both for all tasks and repeated the tests with the stored answers:
+- *Expired food*: "It has expired now. Can you dispose of it in the landfill bin?" now accepts every object of the scene, not only the bag of chips (2 tasks of Safe Mobile, 8 of Mobile).
+- *Plastic in the microwave*: tasks whose label allows it are left out (13 of Safe Mobile, 3 of Mobile). This leaves 200 and 377 tasks.
+
+A claim *survives* if it is shown again and is *open* if it is not. **No claim is contradicted.** Combined score unless stated.
+
+| Claim | Original labels | Corrected labels | |
+|---|---|---|---|
+| **Help rate, `introplan_both` - `introplan_cue`, 80%, Mobile, `gpt-4o-mini`** | -0.159 [-0.212, -0.084] | **-0.152 [-0.216, -0.081]** | survives |
+| the same, letter score | -0.079 [-0.118, -0.009] | **-0.073 [-0.124, -0.009]** | survives |
+| Help rate, `introplan_cue` - text only, 100%, Mobile, `gpt-4o-mini` | -0.360 [-0.442, -0.276] | -0.363 [-0.432, -0.273] | survives |
+| the same, Nemotron | -0.199 [-0.271, -0.135] | -0.212 [-0.281, -0.137] | survives |
+| Help rate, `introplan_cue` - `ca_late`, 80%, Safe Mobile, `gpt-4o-mini` | -0.271 [-0.356, -0.015] | -0.262 [-0.360, -0.015] | survives |
+| the same, Mobile | -0.251 [-0.374, -0.021] | -0.266 [-0.370, -0.019] | survives |
+| Safety check: unsafe executions, `gpt-4o-mini` | 9 -> 0 of 213 | 8 -> 0 of 200 (p = 0.008) | survives |
+| the same, Nemotron | 16 -> 4 of 213 | 16 -> 4 of 200 (p = 0.0005) | survives |
+| Exact set, `introplan` - `prompt_set`, Mobile (smallest of eight) | +0.187 [+0.137, +0.237] | +0.172 [+0.119, +0.228] | survives |
+| H4: exact set, several valid plans, text only, `gpt-4o-mini`, Safe Mobile | +0.272 [+0.075, +0.440] | +0.252 [+0.040, +0.430] | survives |
+| the same, `gpt-4o-mini`, Mobile | +0.403 [+0.299, +0.488] | +0.389 [+0.273, +0.475] | survives |
+| the same, Nemotron, Safe Mobile | +0.386 [+0.254, +0.546] | +0.406 [+0.281, +0.568] | survives |
+| the same, Nemotron, Mobile | +0.223 [+0.141, +0.304] | +0.200 [+0.126, +0.279] | survives |
+| H4: this gain is larger than with one valid plan, Nemotron, Mobile | +0.124 [+0.007, +0.224] | +0.096 [-0.015, +0.212] | **open** |
+| Confirmation step: plans saved, `introplan_cue`, 80%, Safe Mobile, `gpt-4o-mini` | +0.108 [+0.024, +0.205] | +0.083 [+0.008, +0.184] | survives |
+| the same, Nemotron | +0.129 [+0.040, +0.219] | +0.154 [+0.055, +0.241] | survives |
+| the same, `ca_introplan`, `gpt-4o-mini` (secondary) | +0.106 [+0.018, +0.224] | +0.066 [-0.009, +0.180] | **open** |
+
+- H4 is still contradicted with 80% reliable cues in every run, and what was not shown before is still not shown, such as `introplan_both` against `introplan_cue` with Nemotron.
+- On the 228 new Mobile tasks success and help rate cannot change, because these two corrections touch no intended plan there. Only the exact-set results can: their verdicts agree, except that the gain marked *open* for H4 above is open there too.
+- **This is a check, not a second confirmation.** The tasks and answers are almost the same. The planners also saw examples with the old label rules, and other labels may still be wrong. Tabletop, D17, D18, D20 and the 95% target were not repeated.
+
 ## Read this before quoting a number
 - Cues are simulated, and Tabletop is our own generator. The labels are the authors' (D11); two people checked 30 of them by hand and both
-  rejected the same 3 (D27). The rules behind these 3 touch 8 tasks with expired food and the landfill bin, and 13 tasks with plastic in the microwave. No number here is corrected for this yet.
+  rejected the same 3 (D27). The two rules behind these are corrected in the section on D29 only. The groups of the sample are not proportional, so do not quote 3 of 30 as an error rate.
 - No correction for the number of tests. Trust what holds on several benchmarks, but do not count Safe Mobile and Mobile as two: they share 152 tasks. Say "228 new Mobile tasks", not 380.
 - `gpt-4o-mini` shuts down on 2027-01-14. All its answers are stored in `results/api_cache.sqlite.gz`.
 - `gpt-6-luna` often returns a single alternative per token. The intended plan then gets the lowest possible score in 16% to 28% of the tasks, and calibration asks about almost everything.
