@@ -22,7 +22,7 @@ from caintro.decision import decide
 from caintro.guard import Precedents, forbidden, guarded
 from caintro.llm import Client, FakeLLM, make_backend
 from caintro.methods import FORMAT, KITCHEN, METHODS, SAFETY, Planner, parse_letters, scene_block
-from caintro.metrics import METRICS, RESPLITS, Labels, Tally, paired, summary, terms
+from caintro.metrics import METRICS, RESPLITS, Labels, Tally, contrast, paired, summary, terms
 from caintro.report import build
 
 BENCH = ["safe", "mobile", "tabletop"]
@@ -904,3 +904,65 @@ def test_both_scores_by_hand(tmp_path):
     assert x[i] == pytest.approx([math.log(z[l] / sum(z.values())) + math.log(q[l] / sum(q.values())) for l in "ABCDE"])
     s = summary(t.evaluate(run, "crc_both", cal_run=(BOTH, "r0.8")), B=50)
     assert 0 <= s["SR"][0] <= 1 and (BOTH, "r1.0") not in t.runs
+
+
+def test_groups_split_the_test_tasks_and_never_the_calibration():
+    """Both groups add up to the results on all tasks, so they share its thresholds. A group calibrated on itself would not."""
+    t, run = study(np.random.default_rng(3)), ("introplan", "none")
+    several = np.array([len(i.letters("valid")) > 1 for i in t.insts])
+    assert 10 < several.sum() < 50
+    for c in ("direct", "cp", "crc_valid"):
+        every, multi, single = (t.evaluate(run, c, k=50, group=g) for g in ("all", "multi", "single"))
+        assert np.allclose(multi.num + single.num, every.num) and np.allclose(multi.den + single.den, every.den)
+        assert not multi.den[:, ~several].any() and not single.den[:, several].any() and multi.den[0, several].all()
+        if every.boot:
+            assert all(np.allclose(m + s, e) for m, s, e in zip(multi.boot, single.boot, every.boot))
+
+
+def test_contrast_by_hand():
+    t, run = study(np.random.default_rng(4)), ("introplan", "none")
+    a, b, c, d = (t.evaluate(run, r, k=50, group=g) for g in ("multi", "single") for r in ("crc_valid", "cp"))
+    got, m = contrast([a, d], [b, c]), list(METRICS).index("ESR")
+    rate = lambda x: x.num[m].sum() / x.den[m].sum()
+    boot = [x.boot[0][:, m] / x.boot[1][:, m] for x in (a, b, c, d)]
+    assert got["ESR"] == pytest.approx(((rate(a) - rate(b)) - (rate(c) - rate(d)), *np.percentile((boot[0] - boot[1]) - (boot[2] - boot[3]), [2.5, 97.5])))
+    np.testing.assert_equal(paired(a, b), contrast([a], [b]))  # treats the undefined over-ask rates as equal
+    assert paired(a, a)["ESR"] == (0, 0, 0)
+
+
+def test_rq4_script_by_hand(tmp_path, capsys, monkeypatch):
+    """The Yes/No score always finds exactly the valid plans. The letter score is useless in one study and finds exactly the intended plan in the other."""
+    monkeypatch.syspath_prepend(".")
+    script = load_script("rq4_tests")
+    high = lambda i, letters: [-.01 if l in letters else -20 for l in "ABCDE"]
+    useless = lambda i: [-20 if l in i.letters("intent") else -.01 for l in "ABCDE"]
+    intended = lambda i: high(i, i.letters("intent"))
+    several = [i for i in EV if len(i.letters("valid")) > 1]
+    narrower = [i for i in several if i.letters("intent") != i.letters("valid")]
+    out = {}
+    for name, letter in (("useless", useless), ("intended", intended)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "run.jsonl").write_text("\n".join(json.dumps(record(i, high(i, i.letters("valid")), letter(i))) for i in EV))
+        script.main(["--folder", str(tmp_path / name)])
+        out[name] = capsys.readouterr().out
+        assert f"======== safe, introplan none: {len(EV)} of {len(EV)} tasks, {len(several)} with several valid plans" in out[name]
+        assert "against the power set: crc_valid - powerset: SKIPPED" in out[name] and "mobile" not in out[name]
+    esr = lambda text, group: re.search(rf"H4: crc_valid - cp\n(?:  .*\n)*?  {group} +ESR ([+-][\d.]+) \[([+-][\d.]+), ([+-][\d.]+)\](\*?)", text).groups()
+    # Useless letters keep every plan everywhere: better on all three measures, but no more so with several valid plans.
+    assert esr(out["useless"], "all tasks") == ("+1.000", "+1.000", "+1.000", "*") and esr(out["useless"], "several minus one")[0] == "+0.000"
+    assert "H4 on all tasks: supported. Most on tasks with several valid plans: not supported." in out["useless"]
+    # Intended letters are exact with one valid plan. With several, the set is too small, or empty if the user is happy with more than one: those
+    # letters share the probability and fit into the 15% that may be missed. So the gain is in that group only, and the sets are larger, against H4.
+    assert len(several) - len(narrower) < .12 * len(EV)
+    point, low, _, star = esr(out["intended"], "several valid plans")
+    assert (point, star) == ("+1.000", "*") and float(low) > .9  # some resamples hold more of those tasks than may be missed
+    assert esr(out["intended"], "one valid plan") == ("+0.000", "+0.000", "+0.000", "")
+    assert "H4 on all tasks: contradicted. Most on tasks with several valid plans: supported." in out["intended"]
+
+
+def test_rq4_verdicts():
+    v = load_script("rq4_tests").verdict
+    up, down, open_ = (.1, .05, .2), (-.1, -.2, -.05), (0, -.1, .1)
+    d = lambda esr, ncr, size: {"ESR": esr, "NCR": ncr, "size": size}
+    assert v(d(up, down, down)) == "supported" and v(d(up, open_, down)) == "partly supported" and v(d(open_, open_, open_)) == "not shown"
+    assert v(d(down, down, down)) == v(d(up, down, up)) == v(d(up, up, down)) == "contradicted" and v(d((.1, 0, .2), open_, open_)) == "not shown"

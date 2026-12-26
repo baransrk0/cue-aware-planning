@@ -111,10 +111,17 @@ def _pct(x):
 
 def paired(a: Tally, b: Tally, B: int = 2000, seed: int = 0) -> dict[str, tuple[float, float, float]]:
     """metric -> (a - b, low, high), with the same resamples (and splits) for both."""
-    if a.num.shape != b.num.shape:
+    return contrast([a], [b], B, seed)
+
+
+def contrast(plus: list[Tally], minus: list[Tally], B: int = 2000, seed: int = 0) -> dict[str, tuple[float, float, float]]:
+    """metric -> (sum of `plus` - sum of `minus`, low, high), with the same resamples for all. (a - b) - (c - d) is contrast([a, d], [b, c])."""
+    every = [*plus, *minus]
+    if len({t.num.shape for t in every}) != 1:
         raise ValueError("paired comparison needs the same instances")
-    if a.boot or b.boot:  # an uncalibrated side then uses the task draws of `resamples`
-        B, seed = len((a.boot or b.boot)[0]), 0
-    point = _ratio(a.num.sum(1), a.den.sum(1)) - _ratio(b.num.sum(1), b.den.sum(1))
-    boot = _replicates(a, B, seed) - _replicates(b, B, seed)
+    if boots := [t.boot for t in every if t.boot]:  # an uncalibrated side then uses the task draws of `resamples`
+        B, seed = len(boots[0][0]), 0
+    signs = [1] * len(plus) + [-1] * len(minus)
+    point = sum(s * _ratio(t.num.sum(1), t.den.sum(1)) for s, t in zip(signs, every))
+    boot = sum(s * _replicates(t, B, seed) for s, t in zip(signs, every))
     return {m: (float(point[i]), *(float(v) for v in _pct(boot[:, i]))) for i, m in enumerate(METRICS)}

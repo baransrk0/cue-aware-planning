@@ -11,7 +11,7 @@ import numpy as np
 from .calibration import cp_threshold, crc_threshold, predict, softmax_t, thresholds
 from .cues import CONDITIONS, cue_valid, make_cue
 from .data import LETTERS, load
-from .metrics import METRICS, RESPLITS, Labels, Tally, paired, resamples, summary, terms
+from .metrics import METRICS, RESPLITS, Labels, Tally, contrast, paired, resamples, summary, terms
 
 # name -> (score, loss). With one label, "cp" and "any" give the same sets on the same score.
 RULES = {"cp": ("letter", "cp"), "crc_intent": ("option", "any"), "crc_fused": ("fused", "any"), "crc_valid": ("option", "fraction"),
@@ -23,6 +23,8 @@ NEEDS = {"direct": (), "always_ask": (), "never_ask": ("letter",)} | {
     c: {"fused": ("option", "letter"), "late": ("option",), "both": ("letter", "text_letter")}.get(kind, (kind,)) for c, (kind, _) in RULES.items()}
 LATE = "ca_late"  # text-only introspection, cue added afterwards as weighted evidence (decision D16)
 BOTH = "introplan_both"  # the cue used twice: as weighted evidence and in the prompt (decision D22)
+# Tasks counted in the results. Calibration always uses every task, because the robot does not know the group (decision D25).
+GROUPS = {"all": lambda L: np.ones(len(L.valid), bool), "multi": lambda L: L.valid.sum(1) > 1, "single": lambda L: L.valid.sum(1) == 1}
 SPLITS = 500  # splitting costs no LLM calls, and 10 splits leave visible noise in the success rate
 
 
@@ -140,16 +142,17 @@ class Table:
         """Shared by every calibrated evaluation, so that differences between runs stay paired."""
         return resamples(self.n)
 
-    def evaluate(self, run, calibrator: str, target: float = 0.85, cal_run=None, k: int = SPLITS) -> Tally:
-        """Calibrate on `cal_run` (default: the same run) and test on `run`, over k random splits."""
+    def evaluate(self, run, calibrator: str, target: float = 0.85, cal_run=None, k: int = SPLITS, group: str = "all") -> Tally:
+        """Calibrate on `cal_run` (default: the same run) and test on the tasks of `run` in `group`, over k random splits."""
         cal_run = cal_run or run
-        key = run, calibrator, target, cal_run, k
+        key = run, calibrator, target, cal_run, k, group
         if key not in self._memo:
             self._memo[key] = self._evaluate(*key)
         return self._memo[key]
 
-    def _evaluate(self, run, calibrator, target, cal_run, k) -> Tally:
-        L, Lc, alpha, t = self.labels(run), self.labels(cal_run), 1 - target, Tally(self.n)
+    def _evaluate(self, run, calibrator, target, cal_run, k, group) -> Tally:
+        L, t = self.labels(run), Tally(self.n)
+        counted = GROUPS[group](L)
         if calibrator in ("always_ask", "never_ask", "direct"):
             if calibrator == "always_ask":
                 S = np.ones((self.n, 5), bool)
@@ -158,8 +161,27 @@ class Table:
                 S = x == x.max(1, keepdims=True)
             else:
                 S = np.array([_hot(r["direct"]) for r in self.runs[run]])
-            t.add(np.arange(self.n), S, L)  # nothing to calibrate, so every instance is a test instance
+            t.add(np.flatnonzero(counted), S[counted], L[counted])  # nothing to calibrate, so every instance is a test instance
             return t
+        memo = "thresholds", run, calibrator, target, cal_run, k
+        if memo not in self._memo:  # the groups share them
+            self._memo[memo] = self._thresholds(run, calibrator, target, cal_run, k)
+        sets, per_split, th = self._memo[memo]
+        for (_, test), v in zip(self.splits(k), per_split):
+            test = test[counted[test]]
+            t.add(test, sets(v)[test], L[test])
+        test = self.resamples[1]
+        num, den = np.zeros((2, len(th), len(METRICS)))
+        for v in np.unique(th):
+            at = th == v
+            a, b = (x * counted for x in terms(sets(v), L))
+            num[at], den[at] = test[at] @ a.T, test[at] @ b.T
+        t.boot = tuple(m.reshape(-1, RESPLITS, len(METRICS)).sum(1) for m in (num, den))
+        return t
+
+    def _thresholds(self, run, calibrator, target, cal_run, k):
+        """(threshold -> prediction sets of `run`, one threshold per split, one per bootstrap resample)"""
+        Lc, alpha = self.labels(cal_run), 1 - target
         kind, loss = RULES[calibrator]
         y = Lc.valid if loss == "fraction" else Lc.intent
         if kind == "powerset":
@@ -171,19 +193,8 @@ class Table:
             else:
                 x, xc = self.scores(run, kind), self.scores(cal_run, kind)
             sets = lambda th: predict(x, th)
-        sets = lru_cache(None)(sets)
-        for cal, test in self.splits(k):
-            th = cp_threshold(xc[cal], y[cal], alpha) if loss == "cp" else crc_threshold(xc[cal], y[cal], alpha, loss)
-            t.add(test, sets(th)[test], L[test])
-        cal, test = self.resamples
-        th = thresholds(xc, y, cal, alpha, loss)
-        num, den = np.zeros((2, len(th), len(METRICS)))
-        for v in np.unique(th):
-            at = th == v
-            a, b = terms(sets(v), L)
-            num[at], den[at] = test[at] @ a.T, test[at] @ b.T
-        t.boot = tuple(m.reshape(-1, RESPLITS, len(METRICS)).sum(1) for m in (num, den))
-        return t
+        per_split = [cp_threshold(xc[cal], y[cal], alpha) if loss == "cp" else crc_threshold(xc[cal], y[cal], alpha, loss) for cal, _ in self.splits(k)]
+        return lru_cache(None)(sets), per_split, thresholds(xc, y, self.resamples[0], alpha, loss)
 
     def _powerset(self, run, cal_run):
         """(score of the true set, dummy labels, threshold -> union of the sets that reach it)"""
@@ -201,4 +212,4 @@ def markdown(rows: list[tuple[str, dict]], metrics: list[str], first: str = "Met
     return "\n".join(out + [f"| {n} | " + " | ".join(cell(s[m]) for m in metrics) + " |" for n, s in rows])
 
 
-__all__ = ["Table", "read", "markdown", "paired", "summary", "CALIBRATORS"]
+__all__ = ["Table", "read", "markdown", "contrast", "paired", "summary", "CALIBRATORS"]

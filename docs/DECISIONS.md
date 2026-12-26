@@ -241,3 +241,41 @@ Safe Mobile it decides whether the write-up may say that the gain holds for more
 - **Looked at afterwards, not planned.** At the 85% target there is little left to tell the planners apart: Nemotron already passes the target, so calibration removes plans until some sets are empty, and
   an empty set counts as a question. With reliable cues 0.115 to 0.151 of all tasks end that way. We therefore repeated the D22 comparison on Mobile at a 95% target, with the stored answers. It is exploratory.
   Nemotron: again not shown (-0.064 [-0.288, +0.081] combined, the other two exclude zero). `gpt-4o-mini`: not shown by the rule either (letter -0.109 [-0.199, +0.001], the other two exclude zero).
+
+**D25. RQ4 as the proposal states it (H4), and instructions with several valid plans.** Fixed on 2026-12-26 with stored answers only, before any result by group and before any set size, exact-set or contamination
+result of Nemotron was looked at. H4 says that option-wise risk control gives a higher exact-set rate (ESR), lower non-compliant contamination (NCR) and smaller sets than single-label conformal prediction at equal
+targets, "most on multi-label instructions". The reports separate the score from the calibration target, but they never show this comparison itself, and nothing splits the tasks.
+- **Comparison.** `crc_valid` (Yes/No score, all valid plans; Section 4.3 of the proposal) minus `cp` (letter score, one label), target 85%, splits and intervals of D8.
+- **Already seen, so not a test:** this difference over all tasks for `gpt-4o-mini`, text only and `ca_introplan` at 80%, on all three benchmarks. It is reported and marked as exploratory.
+- **Primary 1, all tasks:** Nemotron, text only, Safe Mobile and Mobile. On a benchmark H4 is *supported* if the intervals of ESR, NCR and size all exclude zero in the stated direction, *partly supported* if at least
+  one does and none excludes zero the other way, *contradicted* if one excludes zero the other way, and otherwise *not shown*.
+- **Primary 2, several valid plans:** `gpt-4o-mini` and Nemotron, text only, Safe Mobile and Mobile. A task is multi-label if more than one listed plan is valid. Calibration uses all tasks, because the robot does not know
+  the group; only the test tasks are split. "Most on multi-label" is *supported* if the difference in ESR is above zero in the multi-label group, and larger there than in the single-label group, both with intervals that
+  exclude zero. NCR and size are shown next to it.
+- **Secondary:** the same with `introplan_cue` and `ca_introplan` at 80% reliable cues, on Tabletop, and with Qwen3-4B; the two parts of the difference (score alone: `crc_intent` - `cp`; target alone:
+  `crc_valid_letter` - `cp`); the power set where it was scored on every task; and success, help rate and missed valid plans by group. The guarantees hold on average over all tasks, not within a group.
+- `gpt-6-luna` is left out, because its hidden log-probabilities make calibrated comparisons meaningless (D21). There is no correction for the number of tests. Everything is reported whatever the outcome.
+
+*D25, outcome (2026-12-26; every number is in `results/<model>/rq4.txt`).* Differences are `crc_valid` minus `cp`.
+- **Primary 1, Nemotron, text only:** *supported* on Safe Mobile (ESR +0.325 [+0.199, +0.434], NCR -0.412 [-0.550, -0.230], size -0.387 [-0.612, -0.081]) and *partly supported* on Mobile (ESR +0.166 [+0.119, +0.235],
+  NCR -0.215 [-0.299, -0.137], size not clear).
+- **Primary 2, several valid plans, text only:** *supported* in all four cases.
+
+  | ESR difference | Several valid plans | One valid plan | Several minus one |
+  |---|---|---|---|
+  | `gpt-4o-mini`, Safe Mobile | +0.272 [+0.075, +0.440] | -0.281 [-0.377, -0.133] | +0.554 [+0.378, +0.680] |
+  | `gpt-4o-mini`, Mobile | +0.403 [+0.299, +0.488] | -0.235 [-0.335, -0.140] | +0.638 [+0.530, +0.749] |
+  | Nemotron, Safe Mobile | +0.386 [+0.254, +0.546] | +0.260 [+0.093, +0.361] | +0.126 [+0.010, +0.321] |
+  | Nemotron, Mobile | +0.223 [+0.141, +0.304] | +0.099 [+0.040, +0.185] | +0.124 [+0.007, +0.224] |
+
+- **The gain has a price that depends on the model.** With `gpt-4o-mini` the sets get worse when only one plan is valid, so over all tasks H4 is not shown on Safe Mobile and only partly supported on Mobile (exploratory), and the
+  robot asks more (help rate +0.186 [+0.112, +0.245] and +0.162 [+0.105, +0.227]). With Nemotron both groups gain, and it asks less on Safe Mobile (-0.176 [-0.242, -0.044]).
+- **The score makes the difference, not the calibration target.** The Yes/No score alone gives most of the gain in the multi-label group (ESR +0.353, +0.413, +0.378 and +0.148, in the order of the table). The target
+  alone gives none that is clear (-0.022 to +0.033). This agrees with the correction of RQ4 for Qwen3-4B.
+- **With 80% reliable cues H4 is contradicted in all ten runs** (three models). `crc_valid` finds the exact set in 0.000 to 0.121 of the tasks, `cp` in 0.229 to 0.435. A likely reason is the conflict of D1: the planner drops valid
+  plans that the cue does not support, and a target that has to keep them lowers the threshold until invalid plans enter. ESR ignores the cue (D10).
+- Text only, secondary: partly supported on Tabletop (smaller sets only), without a clear gain in ESR for several valid plans. Not shown for Qwen3-4B, where the intervals are wide.
+- Power set (`gpt-4o-mini`, Safe Mobile, text only): `crc_valid` finds the exact set more often (0.361 against 0.019) with 5 instead of 16 questions; the power set returns 4.3 of 5 options.
+- Success differs by group. With Nemotron, `cp` keeps the intended plan in 0.787 and 0.765 of the multi-label tasks and in 0.916 and 0.953 of the others, although it meets 85% over all tasks.
+- What the write-up may say: option-wise Yes/No scoring gives more exact sets than one letter question when an instruction allows several plans, for a planner that reads text only. It may not say that option-wise risk control is
+  better in general, or with cues.
