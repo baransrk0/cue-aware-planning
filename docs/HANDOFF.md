@@ -5,7 +5,9 @@ State on 2026-12-24, branch `ca-introplan`. The presentation is on 2026-12-30, s
 ## 1. Where things stand
 **New on 2026-12-26 (branch `fatih/api-gpt-4o-mini`, read `RESULTS_API.md` first):**
 - Three API models are done. With `gpt-4o-mini`, cues also cut questions when only 80% of them are right, on all three benchmarks.
-- `introplan_both` uses the cue twice and asks least with `gpt-4o-mini`; confirmed on Mobile and Tabletop, but not on Nemotron (Safe Mobile and Mobile, D24).
+- `introplan_both` uses the cue twice and asks least with `gpt-4o-mini`; confirmed on the 228 new Mobile tasks (D28) and on Tabletop, but not on Nemotron (Safe Mobile and Mobile, D24).
+- **Safe Mobile and Mobile share 152 tasks** (D28), so only 228 of the 380 Mobile tasks are new. The tests were repeated on those: the main ones survive, and a few are open, such as `introplan_cue` against `ca_late` at 80%.
+  The table is in `RESULTS_API.md`. Do not call the 380 tasks new, and do not count the two benchmarks as separate cases. `--new-tasks` restricts the test scripts to the 228.
 - `caintro/guard.py` is a safety question that never sees the cue. It removes most unsafe actions without costing success, on `gpt-4o-mini` and Nemotron. This answers the open point of task C.
 - The cue-aware knowledge base still shows no advantage. The paper should not present it as the reason for the gain.
 - RQ4 and the ablation C0, C1, C2 are done (branch `suleyman/rq4-calibration`, D25 and D26, two sections in `RESULTS_API.md`). H4 holds for several valid plans with text only, and is contradicted with 80% reliable cues.
@@ -36,7 +38,7 @@ Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D1
 ```bash
 git clone https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-python -m pytest -q            # expect: 78 passed
+python -m pytest -q            # expect: 83 passed
 scripts/make_reports.sh        # rebuilds results/ from stored outputs; git diff should show no changed numbers
 ```
 To run the local model as well:
@@ -58,11 +60,11 @@ The outcome is in `RESULTS.md` (RQ2) and D17. The records are in `run.jsonl` (ta
 PYTHONPATH=. python scripts/compare_prompt_cue.py r0.8                  # also r1.0 and contra
 ```
 `introplan_cue` with no cue and with 60% reliable cues was not run, because D17 does not need it.
-Settling 80% reliability needs two things: more tasks (the interval is about 0.65 wide with 213; Mobile Manipulation adds 380), and one score fixed in advance, because
+Settling 80% reliability needs two things: more tasks (the interval is about 0.65 wide with 213; Mobile Manipulation adds 228 new ones, D28), and one score fixed in advance, because
 the letter and Yes/No scores now point in opposite directions.
 
 ### B. Run on an API model - done on 2026-12-26
-The outcome is in `RESULTS_API.md`, the tests in D19 to D24. `gpt-4o-mini` ran on all three benchmarks, Nemotron on Safe Mobile and Mobile, `gpt-6-luna` on Safe Mobile, for $3.92 in total. To continue or repeat a run:
+The outcome is in `RESULTS_API.md`, the tests in D19 to D28. `gpt-4o-mini` ran on all three benchmarks, Nemotron on Safe Mobile and Mobile, `gpt-6-luna` on Safe Mobile, for $3.92 in total. To continue or repeat a run:
 ```bash
 mkdir -p .cache && gunzip -c results/api_cache.sqlite.gz > .cache/llm.sqlite     # answers of the API models, without Nemotron on Mobile; do not overwrite a cache you still need
 export CAINTRO_API_KEY=...

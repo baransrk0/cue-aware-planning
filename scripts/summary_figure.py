@@ -16,7 +16,7 @@ from scripts.api_tests import CUE, TEXT, Bench
 
 FOLDER = "results/gpt-4o-mini"
 ROWS = [(TEXT, "Text only (IntroPlan)"), (LATE, "Cue as weighted evidence"), (CUE, "Cue in the prompt"), (BOTH, "Both (new)")]
-TITLES = {"safe": "Safe Mobile, 213 tasks\n(method chosen here)", "mobile": "Mobile, 380 tasks\n(new tasks)", "tabletop": "Tabletop, 558 tasks\n(new tasks)"}
+TITLES = {"safe": "Safe Mobile, 213 tasks\n(method chosen here)", "mobile": "Mobile, 380 tasks\n(228 of them new)", "tabletop": "Tabletop, 558 tasks\n(new tasks)"}
 
 
 def main():

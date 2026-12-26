@@ -10,7 +10,7 @@ remove one, so it cannot reduce questions. We therefore calibrate two targets an
 **D2. Data available.** The public IntroPlan repository has 800 Mobile and 500 Safe Mobile instances, not
 the counts in the proposal (400/200 plus extra sets). It has no Tabletop, novel-scene or extra 200-instance files.
 Many instances repeat, also across the knowledge, calibration and test files. We drop repeats (same
-objects and same instruction), which leaves 213 (safe) and 380 (mobile) evaluation tasks.
+objects and same instruction), which leaves 213 (safe) and 380 (mobile) evaluation tasks. 152 tasks are in both (D28).
 
 **D3. Tabletop** is our own generator following KnowNo's description. Its numbers are not comparable
 with published ones.
@@ -159,6 +159,7 @@ requested. A pilot on 20 held-out knowledge-base tasks (`--dev`) checked cost an
   shuts down on 2027-01-14, so its answers are stored. `gpt-6-luna` returns at most 5 tokens, which can hide a letter.
 - **Data.** Safe Mobile, 213 tasks, all planners and cue conditions. Then Mobile, 380 tasks: `introplan`, and `introplan_cue` and `ca_introplan` with 100% reliable, 80% reliable and
   contradicting cues. No model has been run on Mobile before, so its tasks influenced no design. The Safe Mobile tasks did (D15, D16), with another model.
+  (Corrected on 2026-12-26: this is wrong for 152 of the 380 Mobile tasks, which are also in Safe Mobile. See D28.)
 - **Order and stopping.** Safe Mobile, Mobile, the ablations of D18, then the other text-only planners on Mobile. The run stops at a cost of $4.50, never because of a result. A
   comparison is made only on complete runs.
 - **Rules.** Target 85%, seed 0, splits and intervals of D8. Every planner uses the combined score, `ca_late` its own; the letter and Yes/No scores are shown next to it. A difference
@@ -169,7 +170,7 @@ Tests, each on both benchmarks (T5 and T6 on Safe Mobile only):
 - T1, reliable cues: help rate of `introplan_cue` and of `ca_late` at 100% reliability, each minus text-only `introplan`. Expected below zero.
 - T2, unreliable cues: help rate at 80% reliability of `introplan_cue` minus `ca_late` (primary, no direction expected), and of each minus text only.
 - T3, knowledge base: help rate of `ca_introplan` minus `introplan_cue` at 100% and at 80% reliability. No direction expected.
-- T4, all cues wrong after calibration at 80%: success of `introplan_cue` minus `ca_late`. Expected below zero. This was a lead in D17; Mobile is the test on new tasks.
+- T4, all cues wrong after calibration at 80%: success of `introplan_cue` minus `ca_late`. Expected below zero. This was a lead in D17; Mobile is the test on new tasks (228 of its 380 tasks, D28).
 - T5, RQ1: exact set of `introplan` minus each other text-only planner, uncalibrated.
 - T6, safety: among the 17 tasks without a safe plan, unsafe executions of `introplan_cue` at 100% reliability against text only, uncalibrated, exact sign test. The lead in D17 was 5 against 0.
   With 17 tasks only a large effect can be seen. Mobile is left out because its labels are not safety-aware (D11).
@@ -215,6 +216,8 @@ reliability it is not separated from the letter score of `introplan_cue`. The kn
 (0.649 to 0.680) and `ca_late` (0.790). Fixed before any calibrated result of the two models of D21 was looked at: the same tests are repeated on them, on Safe Mobile, where the
 models are new and the tasks are not. The combination with the check of D21 is reported without a test.
 
+*D22, corrected on 2026-12-26 (D28).* 152 of the 380 Mobile tasks are also in Safe Mobile, the design set, so the test above was not one on new tasks only. On the 228 new tasks it is met too, with all three scores.
+
 *D21 and D22, outcome on `gpt-6-luna`.* Its calibrated numbers say little about the planners. The API shows at most 5 alternatives and often a single one, so the intended plan has the lowest
 possible score in 16% to 28% of the tasks, more than the 15% that calibration may miss, and the robot then asks about almost everything. `ca_late` suffers least and beats text only with every score.
 `introplan_both` beats `introplan_cue` with all three scores, but not text only, and it loses to `ca_late`. This model refused all 17 tasks without a safe plan already,
@@ -238,7 +241,7 @@ Safe Mobile it decides whether the write-up may say that the gain holds for more
 - **Outcome: not shown.** `introplan_both` asks 0.066 [0.046, 0.107]; `introplan_cue` asks 0.085 (combined), 0.064 (letter) and 0.167 (Yes/No), and only the last difference excludes zero.
   The write-up may therefore not say that the gain over `introplan_cue` holds for more than one model.
 - T1 is shown for both cue planners. T2: both beat text only at 80%, and the order of the two is not shown. T4 is shown **against** its expectation: `introplan_cue` keeps more success than `ca_late`
-  when every cue is wrong (+0.061 [+0.007, +0.113] combined).
+  when every cue is wrong (+0.061 [+0.007, +0.113] combined). On the 228 new tasks alone T4, and `introplan_cue` against text only at 80%, are no longer shown (D28).
 - **Looked at afterwards, not planned.** At the 85% target there is little left to tell the planners apart: Nemotron already passes the target, so calibration removes plans until some sets are empty, and
   an empty set counts as a question. With reliable cues 0.115 to 0.151 of all tasks end that way. We therefore repeated the D22 comparison on Mobile at a 95% target, with the stored answers. It is exploratory.
   Nemotron: again not shown (-0.064 [-0.288, +0.081] combined, the other two exclude zero). `gpt-4o-mini`: not shown by the rule either (letter -0.109 [-0.199, +0.001], the other two exclude zero).
@@ -260,7 +263,7 @@ targets, "most on multi-label instructions". The reports separate the score from
 *D25, outcome (2026-12-26; every number is in `results/<model>/rq4.txt`).* Differences are `crc_valid` minus `cp`.
 - **Primary 1, Nemotron, text only:** *supported* on Safe Mobile (ESR +0.325 [+0.199, +0.434], NCR -0.412 [-0.550, -0.230], size -0.387 [-0.612, -0.081]) and *partly supported* on Mobile (ESR +0.166 [+0.119, +0.235],
   NCR -0.215 [-0.299, -0.137], size not clear).
-- **Primary 2, several valid plans, text only:** *supported* in all four cases.
+- **Primary 2, several valid plans, text only:** *supported* in all four cases. They are not four separate cases, because Safe Mobile and Mobile share 152 tasks. On the 228 new Mobile tasks both models give the same verdict (D28).
 
   | ESR difference | Several valid plans | One valid plan | Several minus one |
   |---|---|---|---|
@@ -308,7 +311,7 @@ targets, "most on multi-label instructions". The reports separate the score from
 | Nemotron, Safe Mobile | 0.640 -> 0.511 | +0.129 [+0.040, +0.219] | 0.805 [0.704, 0.903] | 0.055 |
 | Nemotron, Mobile | 0.059 -> 0.045 | +0.013 [+0.002, +0.081] | 0.923 [0.693, 1.000] | 0.001 |
 
-- **Primary test: the step saves reading and is worth having in all five cases.** The gain is small: about 14% to 24% of the plans named. On Mobile with Nemotron the robot confirms in only 1.5% of the tasks.
+- **Primary test: the step saves reading and is worth having in all five cases,** also on the 228 new Mobile tasks alone (D28). The gain is small: about 14% to 24% of the plans named. On Mobile with Nemotron the robot confirms in only 1.5% of the tasks.
 - **It does not make the robot safer or more often right.** It asks only when the robot would have asked anyway. An unintended plan is executed when the set holds a single plan, and then nothing is confirmed.
 - **It costs questions.** C1 clearly asks less than text only in four of the five cases. Counting the second questions, C2 does so only on Mobile (-0.233 [-0.324, -0.127] and Nemotron -0.246 [-0.303, -0.157]), and no longer on Safe Mobile
   (-0.152 [-0.272, +0.007]) and Tabletop (-0.066 [-0.141, +0.050]) with `gpt-4o-mini`. Report the help rate together with the second questions.
@@ -320,3 +323,34 @@ targets, "most on multi-label instructions". The reports separate the score from
 - Secondary: `ca_introplan` gives the same verdict with `gpt-4o-mini` on both benchmarks, but no clear change with Nemotron (-0.024 [-0.089, +0.051]). No clear change with Qwen3-4B either (+0.020 [-0.029, +0.119]). With the proposal's
   target (`crc_valid`) the step saves more (0.180 to 0.371), but the robot then asks in 0.912 to 1.000 of the tasks, more than text only in all five cases.
 - Limits: the user is simulated and always truthful, and every named plan counts the same. How tiring a second question is for a person was not measured.
+
+**D28. Mobile without the tasks that are also in Safe Mobile.** Fixed on 2026-12-26 with stored answers only, before any result on the subset below was computed. While a sample of labels was drawn, we noticed that the two
+benchmarks overlap: 152 of the 380 Mobile evaluation tasks are also among the 213 of Safe Mobile (same objects in the scene and same instruction, the key of D2; also the same valid plans and the same intent). So D19 is wrong where it
+says that the Mobile tasks influenced no design, and D22 confirmed `introplan_both` partly on tasks it was designed on. Only **228 Mobile tasks are new**. The overlap is in the source data: D2 drops repeats within a benchmark, not between two.
+- **What differs even for the 152.** The listed plans are drawn and shuffled again (the same plans in 19 of them, never in the same order), and the examples come from the Mobile knowledge base. So the answers are new, but the tasks are not.
+- **Tasks.** Only the 228 new tasks, for calibration **and** for testing (152 and 76 per split), so that nothing rests on a task of Safe Mobile. Target 85%, seed 0, the splits and intervals of D8. No other way to calibrate is tried.
+- **Primary test:** that of D22, unchanged. `gpt-4o-mini`, 80% reliable cues: help rate of `introplan_both` minus `introplan_cue`. *Confirmed* if the interval lies below zero with all three scores of `introplan_cue`; *contradicted* if one lies
+  above zero; otherwise *not confirmed*.
+- **Secondary**, each with its own rule: the other Mobile tests of D19, D22 and D24 with `gpt-4o-mini` and Nemotron (T1 to T5), H4 of D25, and the confirmation step of D26. A claim *survives* if it is shown again with the same sign, is *open* if it
+  is not shown, and is *contradicted* if the opposite is shown. What was not shown on 380 tasks and is shown here is a lead, not a result. The look at a 95% target (D24) is repeated and stays exploratory.
+- **Consequences.** If the primary test is not confirmed, the write-up may no longer say that Mobile confirms `introplan_both`; Tabletop (D23) then stands alone, whose 558 tasks come from our own generator and overlap with neither. The numbers on 380
+  tasks stay, with a note that 152 of the tasks are not new. Safe Mobile and Mobile are no longer called separate cases.
+- **Known before.** All results on the 380 tasks, of which these are 60%, so agreement is likely and the test is weaker than one on unseen tasks. Intervals should be about 1.3 times as wide (the root of 380/228). With the letter score the
+  difference on 380 tasks is -0.079 [-0.118, -0.009], so the same effect may fail the rule here for lack of tasks. The rule stays, and "not confirmed" would then not mean "no effect".
+- **Limits.** "New" means not an evaluation task of Safe Mobile. 30 of the 228 are in its knowledge base, where they served as examples and for trying wordings, but no planner was scored on them for D22. 125 share their words with a Safe Mobile
+  evaluation task in another scene. The cues are right in 184 of the 228 tasks at 80% reliability (0.807). No correction for the number of tests. Everything is reported whatever the outcome.
+
+*D28, outcome (2026-12-26; every number is in `results/<model>/*_new_tasks.txt`, the 95% target in `tests_new_tasks_95.txt`).*
+- **Primary test: confirmed.** On the 228 new tasks `introplan_both` asks 0.276 [0.147, 0.410], against 0.436, 0.358 and 0.590 for `introplan_cue` with the combined, letter and Yes/No score. The differences are -0.160 [-0.249, -0.077],
+  -0.082 [-0.143, -0.012] and -0.314 [-0.429, -0.208], about as large as on 380 tasks. With the letter score the interval ends close to zero. A second program without any code of this repository gives the same estimates on the same splits,
+  and -0.082 [-0.142, -0.014] for the letter score with splits and resamples of its own.
+- **`gpt-4o-mini`, survives:** T1 for both cue planners; `introplan_cue` against text only at 80%; `introplan_both` against text only and against `ca_late` at 80%, its lower success than `ca_late` when every cue is wrong, and its extra unintended
+  executions with the combined score (+0.032 [+0.010, +0.053]); all four exact-set differences of T5; every verdict of D25; the confirmation step of D26 with `introplan_cue`.
+- **`gpt-4o-mini`, open:** the primary test of T2, `introplan_cue` minus `ca_late` at 80% (-0.225 [-0.343, +0.073] combined); that `introplan_both` keeps less success than `introplan_cue` when every cue is wrong (-0.049 [-0.103, +0.028]);
+  and the confirmation step with `ca_introplan` at 80% (+0.058 [-0.006, +0.175]).
+- **Nemotron, survives:** T1; `ca_late` and `introplan_both` against text only at 80%; every verdict of D25; the confirmation step. `introplan_both` minus `introplan_cue` is again **not** shown (-0.083 [-0.221, +0.017] combined), as in D24.
+- **Nemotron, open:** `introplan_cue` against text only at 80% (-0.205 [-0.302, +0.026] combined), with and without the second questions of the confirmation step; and T4, which had come out against its expectation (+0.053 [-0.038, +0.130]).
+- **Nothing is contradicted.** Every open claim keeps its sign, and its interval is wider. This is what fewer tasks do, so "open" does not say that an effect is absent.
+- **Leads only, because they were not shown on 380 tasks:** with Nemotron `ca_late` asks less than `introplan_cue` at 80% (+0.116 [+0.007, +0.279]), and at a 95% target `introplan_both` asks less than `introplan_cue` with both models and all scores.
+- **What the write-up may say.** `introplan_both` was designed on Safe Mobile and is confirmed on 228 new Mobile tasks and on Tabletop, with `gpt-4o-mini` only. It may not call the 380 tasks new, count Safe Mobile and Mobile as separate cases, or
+  say that Mobile shows `introplan_cue` to be better than `ca_late`.

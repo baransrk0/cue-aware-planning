@@ -38,3 +38,10 @@ for M in gpt-4o-mini nemotron-3.5-lightning qwen3-4b; do
   PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M > results/$M/confirm_step.txt
 done
 PYTHONPATH=. python scripts/rq4_figure.py
+# Decision D28: Mobile without the 152 tasks that are also in Safe Mobile
+for M in gpt-4o-mini nemotron-3.5-lightning; do
+  PYTHONPATH=. python scripts/api_tests.py --folder results/$M --new-tasks > results/$M/tests_new_tasks.txt
+  PYTHONPATH=. python scripts/api_tests.py --folder results/$M --new-tasks --target 0.95 > results/$M/tests_new_tasks_95.txt
+  PYTHONPATH=. python scripts/rq4_tests.py --folder results/$M --new-tasks > results/$M/rq4_new_tasks.txt
+  PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M --new-tasks > results/$M/confirm_step_new_tasks.txt
+done
