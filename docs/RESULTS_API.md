@@ -202,7 +202,8 @@ Combined score unless stated. A claim *survives* if it is shown again, and is *o
 - **Limits.** All results on the 380 tasks were known when this test was written, and the 228 are 60% of them, so this is weaker than a test on unseen tasks. 125 of the 228 share their words with a Safe Mobile task in another scene.
 
 ## Read this before quoting a number
-- Cues are simulated, and Tabletop is our own generator. The labels are the authors' (D11); nobody has checked a sample by hand yet.
+- Cues are simulated, and Tabletop is our own generator. The labels are the authors' (D11); two people checked 30 of them by hand and both
+  rejected the same 3 (D27). The rules behind these 3 touch 8 tasks with expired food and the landfill bin, and 13 tasks with plastic in the microwave. No number here is corrected for this yet.
 - No correction for the number of tests. Trust what holds on several benchmarks, but do not count Safe Mobile and Mobile as two: they share 152 tasks. Say "228 new Mobile tasks", not 380.
 - `gpt-4o-mini` shuts down on 2027-01-14. All its answers are stored in `results/api_cache.sqlite.gz`.
 - `gpt-6-luna` often returns a single alternative per token. The intended plan then gets the lowest possible score in 16% to 28% of the tasks, and calibration asks about almost everything.

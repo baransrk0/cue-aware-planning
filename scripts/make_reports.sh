@@ -45,3 +45,6 @@ for M in gpt-4o-mini nemotron-3.5-lightning; do
   PYTHONPATH=. python scripts/rq4_tests.py --folder results/$M --new-tasks > results/$M/rq4_new_tasks.txt
   PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M --new-tasks > results/$M/confirm_step_new_tasks.txt
 done
+# Decision D27: the labels against the two sheets filled in by hand
+L=results/label_check
+PYTHONPATH=. python scripts/label_check.py $L/checker1.md $L/checker2.md > $L/outcome.txt

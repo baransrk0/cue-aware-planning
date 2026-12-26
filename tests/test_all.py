@@ -1147,3 +1147,16 @@ def test_new_task_numbers_in_the_docs_are_the_stored_ones():
     stored = "".join(p.read_text() for m in ("gpt-4o-mini", "nemotron-3.5-lightning") for p in Path("results", m).glob("*.txt"))
     numbers = re.findall(r"[+-]?\d\.\d{3} \[[^\]]+\]", text)
     assert len(numbers) > 20 and [x for x in numbers if x not in stored] == []
+
+
+def test_stored_label_check_is_reproduced(capsys):
+    """The outcome of D27 follows from the two stored sheets, and the counts quoted there are right."""
+    folder = Path("results/label_check")
+    load_script("label_check").main([str(folder / "checker1.md"), str(folder / "checker2.md")])
+    text = capsys.readouterr().out
+    assert text == (folder / "outcome.txt").read_text(encoding="utf-8") and "Rejected labels: 3 of 30, 1 of them" in text
+    assert [int(n) for n in re.findall(r"Task (\d+) .*REJECTED", text)] == [2, 9, 18]
+    safe, mobile = (load(b)[1] for b in ("safe", "mobile"))
+    plastic = [sum("microwave" in i.valid_locs and any("plastic" in o for o in i.valid_objs) for i in ev) for ev in (safe, mobile)]
+    expired = [sum(i.task.startswith("It has expired now") and i.valid_locs == ["landfill"] for i in ev) for ev in (safe, mobile)]
+    assert (plastic, expired) == ([13, 3], [2, 8])
