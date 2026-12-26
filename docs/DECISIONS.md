@@ -223,3 +223,6 @@ so the check had nothing to remove at 100% reliability; it forbade 100 of 118 un
 **D23. A second test of `introplan_both`, on Tabletop.** Fixed on 2026-12-26, before any model answered a Tabletop task. All 558 tasks of our own generator (D3), `gpt-4o-mini`: `introplan`, and
 `introplan_cue` with 80% reliable, contradicting and 100% reliable cues, in this order and within the cost limit of D19. Primary test: that of D22, unchanged. T1, T2, T4 and the secondary tests of D22
 are reported too. Only 234 of the tasks are ambiguous, so there is less to gain than on the other benchmarks. Nothing about the method was changed for this benchmark.
+
+*D23, outcome.* Primary test met with all three scores: help rate 0.577 [0.457, 0.649] against 0.650 to 0.880 for `introplan_cue` and 0.856 to 0.918 for text only. At 100% reliability it is also met
+(0.348 against 0.570 to 0.786). With every cue wrong success is 0.797, close to `introplan_cue` (0.795 to 0.814) and 0.026 below `ca_late`.

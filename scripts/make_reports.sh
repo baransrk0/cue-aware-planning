@@ -21,3 +21,14 @@ PYTHONPATH=. python scripts/compare_prompt_cue.py r1.0 --tasks 1-60 > $D/prompt_
 if [ -f $D/cot.jsonl ] || [ -f $D/safety.jsonl ] || [ -f $D/ablations.jsonl ]; then
   PYTHONPATH=. python scripts/ablations.py > $D/ablations.txt
 fi
+# Decisions D19 to D23: the API models
+G=results/gpt-4o-mini
+python -m caintro report --input $G/run.jsonl $G/mobile.jsonl $G/tabletop.jsonl --out $G/report
+PYTHONPATH=. python scripts/ablations.py --folder $G > $G/ablations.txt
+PYTHONPATH=. python scripts/guard_tests.py > $G/guard.txt
+PYTHONPATH=. python scripts/summary_figure.py
+for M in results/*/; do
+  [ -f $M/guard_precedents.jsonl ] || continue
+  PYTHONPATH=. python scripts/api_tests.py --folder $M > $M/tests.txt
+  PYTHONPATH=. python scripts/guard_tests.py --folder $M --guard guard_precedents.jsonl > $M/guard_precedents.txt
+done

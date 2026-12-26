@@ -1,0 +1,17 @@
+{
+  "llm": "gpt-4o-mini",
+  "retriever": "sbert",
+  "seed": 0,
+  "limit": null,
+  "offset": 0,
+  "dev": false,
+  "unsafe_only": false,
+  "commit": "9c4f6f1072213a81fe6bb1c96cc272b31c47e468",
+  "date": "2026-12-26",
+  "python": "3.12.14",
+  "llama_cpp_python": "0.3.38",
+  "scores": [
+    "letter",
+    "option"
+  ]
+}
