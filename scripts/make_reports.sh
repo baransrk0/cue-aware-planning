@@ -37,3 +37,4 @@ for M in gpt-4o-mini nemotron-3.5-lightning qwen3-4b; do
   PYTHONPATH=. python scripts/rq4_tests.py --folder results/$M > results/$M/rq4.txt
   PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M > results/$M/confirm_step.txt
 done
+PYTHONPATH=. python scripts/rq4_figure.py

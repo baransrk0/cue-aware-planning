@@ -8,6 +8,8 @@ State on 2026-12-24, branch `ca-introplan`. The presentation is on 2026-12-30, s
 - `introplan_both` uses the cue twice and asks least with `gpt-4o-mini`; confirmed on Mobile and Tabletop, but not on Nemotron (Safe Mobile and Mobile, D24).
 - `caintro/guard.py` is a safety question that never sees the cue. It removes most unsafe actions without costing success, on `gpt-4o-mini` and Nemotron. This answers the open point of task C.
 - The cue-aware knowledge base still shows no advantage. The paper should not present it as the reason for the gain.
+- RQ4 and the ablation C0, C1, C2 are done (branch `suleyman/rq4-calibration`, D25 and D26, two sections in `RESULTS_API.md`). H4 holds for several valid plans with text only, and is contradicted with 80% reliable cues.
+  The targeted confirmation saves some reading, adds second questions, and does not change success. Open: the hand check of about 30 labels (task E).
 
 The points below describe the state on 2026-12-24, with Qwen3-4B only.
 - The whole pipeline works and is tested: benchmarks, cue simulator, 8 planners, calibration, metrics, reports.
@@ -34,7 +36,7 @@ Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D1
 ```bash
 git clone -b ca-introplan https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-python -m pytest -q            # expect: 77 passed
+python -m pytest -q            # expect: 78 passed
 scripts/make_reports.sh        # rebuilds results/ from stored outputs; git diff should show no changed numbers
 ```
 To run the local model as well:

@@ -1035,3 +1035,18 @@ def test_confirm_verdicts(monkeypatch):
     assert v([s(up, half), s(up, often), s(up, often)]) == v([s(up, often), s(up, often), s(up, (.4, .3, .5))]) == "saves reading, but not shown to settle more questions than it adds"
     assert v([s(down, often)] * 3) == "costs reading"
     assert v([s(open_, often)] * 3) == v([s(up, often), s(down, often), s(up, often)]) == "no clear change in reading"
+
+
+def test_rq4_figure_reads_the_stored_numbers(tmp_path, monkeypatch):
+    """The figure and the tables of docs/RESULTS_API.md hold the numbers of results/<model>/rq4.txt."""
+    monkeypatch.syspath_prepend(".")
+    fig, text = load_script("rq4_figure"), Path("docs/RESULTS_API.md").read_text(encoding="utf-8")
+    assert fig.stored("results", "gpt-4o-mini", "mobile", "introplan none", "several valid plans") == (.403, .299, .488)
+    assert fig.stored("results", "nemotron-3.5-lightning", "safe", "introplan none", "all tasks", "size") == (-.387, -.612, -.081)
+    for model, bench, _ in fig.ROWS:
+        for run, _ in fig.PANELS:
+            for group, *_ in fig.GROUPS:
+                assert "{:+.3f} [{:+.3f}, {:+.3f}]".format(*fig.stored("results", model, bench, run, group)) in text
+    assert [fig.points(x) for x in (.3, -.4, 27.2, -11.4)] == ["0", "0", "+27", "\u221211"]
+    fig.main(["--out", str(tmp_path / "f.png")])
+    assert (tmp_path / "f.png").stat().st_size > 20000

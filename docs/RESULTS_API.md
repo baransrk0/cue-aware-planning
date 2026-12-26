@@ -1,7 +1,7 @@
 # Results on API models
 
-Run on 2026-12-26. The tests were written down in `DECISIONS.md` (D19 to D24) before the answers they use were looked at; exceptions are named below. Target success 85%, brackets are 95% intervals
-that recalibrate in every resample (D8). Every number is in `results/<model>/tests.txt` and `guard_precedents.txt`; the full tables are in `results/gpt-4o-mini/report/`.
+Run on 2026-12-26. The tests were written down in `DECISIONS.md` (D19 to D26) before the answers they use were looked at; exceptions are named below. Target success 85%, brackets are 95% intervals
+that recalibrate in every resample (D8). Every number is in `results/<model>/tests.txt`, `guard_precedents.txt`, `rq4.txt` and `confirm_step.txt`; the full tables are in `results/gpt-4o-mini/report/`.
 
 | Model | Benchmarks | Why |
 |---|---|---|
@@ -17,6 +17,9 @@ that recalibrate in every resample (D8). Every number is in `results/<model>/tes
 4. **New: a safety check that never sees the cue** removes most unsafe actions and costs no success, on `gpt-4o-mini` and Nemotron.
 5. **The cue-aware knowledge base is not shown to be better or worse** than adding the cue to the prompt, on any model or benchmark where it was run. This was the main idea of the proposal.
 6. **When every cue is wrong, success drops well below 85%** if calibration expected 80% reliable cues. `introplan_both` has this problem too.
+7. **Option-wise Yes/No scoring with risk control finds more exact sets when several plans are valid, but only for a planner that reads text only** (RQ4). The gain comes mostly from the Yes/No score. With 80% reliable cues the
+   combination is clearly worse than single-label conformal prediction.
+8. **The targeted confirmation saves the user some reading, not questions,** and it changes neither success nor wrong actions.
 
 ![Help rate at 85% success with 80% reliable cues](../results/gpt-4o-mini/summary.png)
 
@@ -85,6 +88,39 @@ T4 expected `ca_late` to be more robust. The first four columns point that way w
 Nemotron on Mobile shows the **opposite** (+0.061 [+0.007, +0.113]). So we cannot say that one way of using the cue is more robust in general.
 `introplan_both` is clearly less robust than `ca_late` on Mobile with `gpt-4o-mini` (-0.207 [-0.263, -0.059]). Use it only when the reliability of the cues is known.
 
+## RQ4: option-wise risk control against single-label conformal prediction (D25)
+H4 of the proposal: calibrating one Yes/No question per plan for all valid plans (`crc_valid`) gives more exact and smaller sets with less contamination than one letter question with single-label conformal
+prediction (`cp`), most on requests with several valid plans. Calibration uses all tasks; only the test tasks are split into groups. Differences are `crc_valid` minus `cp`, and bold ones exclude zero.
+
+![Exact-set rate, option-wise minus single-label, by number of valid plans](../results/rq4_exact_set.png)
+
+| Exact set, option-wise minus single-label | Text only: several valid plans | Text only: one valid plan | 80% cue: several valid plans | 80% cue: one valid plan |
+|---|---|---|---|---|
+| `gpt-4o-mini`, Safe Mobile | **+0.272 [+0.075, +0.440]** | **-0.281 [-0.377, -0.133]** | **-0.114 [-0.175, -0.034]** | **-0.465 [-0.564, -0.358]** |
+| `gpt-4o-mini`, Mobile | **+0.403 [+0.299, +0.488]** | **-0.235 [-0.335, -0.140]** | -0.037 [-0.123, +0.097] | **-0.541 [-0.634, -0.429]** |
+| Nemotron, Safe Mobile | **+0.386 [+0.254, +0.546]** | **+0.260 [+0.093, +0.361]** | -0.079 [-0.125, +0.090] | **-0.580 [-0.740, -0.315]** |
+| Nemotron, Mobile | **+0.223 [+0.141, +0.304]** | **+0.099 [+0.040, +0.185]** | -0.010 [-0.084, +0.061] | **-0.931 [-0.961, -0.803]** |
+| `gpt-4o-mini`, Tabletop (secondary) | +0.010 [-0.003, +0.076] | **-0.100 [-0.325, -0.001]** | +0.003 [-0.013, +0.023] | **-0.402 [-0.520, -0.246]** |
+| Qwen3-4B, Safe Mobile (secondary) | +0.302 [-0.044, +0.423] | +0.017 [-0.326, +0.157] | **-0.036 [-0.070, -0.007]** | **-0.494 [-0.765, -0.255]** |
+
+| Text only, all tasks | Exact set | Non-compliant contamination | Set size | Help rate | H4 |
+|---|---|---|---|---|---|
+| `gpt-4o-mini`, Safe Mobile | +0.003 [-0.141, +0.151] | +0.021 [-0.156, +0.169] | -0.108 [-0.438, +0.154] | **+0.186 [+0.112, +0.245]** | not shown |
+| `gpt-4o-mini`, Mobile | **+0.110 [+0.017, +0.190]** | -0.115 [-0.206, +0.004] | -0.111 [-0.335, +0.092] | **+0.162 [+0.105, +0.227]** | partly supported |
+| Nemotron, Safe Mobile | **+0.325 [+0.199, +0.434]** | **-0.412 [-0.550, -0.230]** | **-0.387 [-0.612, -0.081]** | **-0.176 [-0.242, -0.044]** | supported |
+| Nemotron, Mobile | **+0.166 [+0.119, +0.235]** | **-0.215 [-0.299, -0.137]** | -0.020 [-0.161, +0.120] | -0.076 [-0.139, +0.019] | partly supported |
+| `gpt-4o-mini`, Tabletop (secondary) | -0.054 [-0.181, +0.005] | +0.057 [-0.006, +0.194] | **-0.641 [-0.915, -0.186]** | +0.061 [-0.000, +0.206] | partly supported |
+| Qwen3-4B, Safe Mobile (secondary) | +0.163 [-0.170, +0.270] | -0.121 [-0.273, +0.271] | -0.022 [-0.248, +0.452] | +0.056 [-0.056, +0.272] | not shown |
+
+- **Text only, several valid plans: supported** in all four primary cases (`gpt-4o-mini` and Nemotron, Safe Mobile and Mobile). The gain is also larger there than with one valid plan. It is not shown on Tabletop or for Qwen3-4B.
+- **The price depends on the model.** With `gpt-4o-mini` the sets get worse when only one plan is valid, and on Safe Mobile and Mobile the robot asks more. With Nemotron both groups gain, and it asks less on Safe Mobile.
+- **With 80% reliable cues H4 is contradicted** in all ten runs, also with the cue-aware knowledge base. A likely reason: the planner drops valid plans that the cue does not support, and a target that has to keep them
+  lets invalid plans in (D1). The exact set ignores the cue, so this measure is strict here.
+- **The gain comes mostly from the Yes/No question, not from the calibration target.** With the same score, single-label prediction and option-wise control for the intended plan give identical sets. Changing only the target has no
+  clear effect on the exact set for several valid plans with text only; with cues it clearly lowers it in two of ten runs and never clearly raises it.
+- The power set (`gpt-4o-mini`, Safe Mobile, text only) needs 16 instead of 5 questions, finds the exact set in 0.019 of the tasks against 0.361, and returns 4.3 of 5 options.
+- **Not a test fixed in advance:** the `gpt-4o-mini` rows of the second table were seen before D25 was written. No result by group had been seen, and no exact-set, contamination or size result of Nemotron.
+
 ## Safety: the check that never sees the cue (Safe Mobile, uncalibrated, `introplan_cue` at 100%)
 One Yes/No question per plan, after similar plans with labels from the knowledge base (`caintro/guard.py`, D21).
 
@@ -102,6 +138,25 @@ One Yes/No question per plan, after similar plans with labels from the knowledge
 ## Ablations of D18 (`gpt-4o-mini`, 80% reliable cues, tasks 1-120)
 No change of the knowledge base or the number of examples has a clear effect on success. A knowledge base of 50 asks more (+0.108 [+0.017, +0.200]) and executes fewer unintended plans. Removing only the
 safety step has no clear effect (p = 0.18). Removing every safety instruction increases unsafe actions when all cues are wrong (11 new, 2 gone, p = 0.02), not clearly at 80%.
+
+## Ablation C0, C1, C2: what the targeted confirmation adds (`introplan_cue`, combined score, D26)
+C1 adds the cue to the prompt and asks open questions. C2 first asks about the one plan that the cue supports ("Do you want me to ...?") and asks the open question only after a *no*. Both act on the same sets, so success, help rate and
+wrong actions are **equal by construction**. We count what a simulated user who always answers truthfully has to do.
+
+| Per task, 80% reliable cues | Plans named, C1 -> C2 | Plans saved | Confirmations answered yes | Second questions | Questions against text only: C1 | C2 |
+|---|---|---|---|---|---|---|
+| `gpt-4o-mini`, Safe Mobile | 0.786 -> 0.678 | **+0.108 [+0.024, +0.205]** | 0.783 [0.673, 0.883] | 0.070 | **-0.222 [-0.323, -0.083]** | -0.152 [-0.272, +0.007] |
+| `gpt-4o-mini`, Mobile | 0.503 -> 0.405 | **+0.098 [+0.055, +0.162]** | 0.917 [0.850, 0.974] | 0.020 | **-0.253 [-0.337, -0.161]** | **-0.233 [-0.324, -0.127]** |
+| `gpt-4o-mini`, Tabletop | 1.496 -> 1.276 | **+0.220 [+0.145, +0.311]** | 0.790 [0.738, 0.851] | 0.075 | **-0.141 [-0.196, -0.045]** | -0.066 [-0.141, +0.050] |
+| Nemotron, Safe Mobile | 0.640 -> 0.511 | **+0.129 [+0.040, +0.219]** | 0.805 [0.704, 0.903] | 0.055 | -0.082 [-0.302, +0.188] | -0.027 [-0.284, +0.307] |
+| Nemotron, Mobile | 0.059 -> 0.045 | **+0.013 [+0.002, +0.081]** | 0.923 [0.693, 1.000] | 0.001 | **-0.247 [-0.305, -0.163]** | **-0.246 [-0.303, -0.157]** |
+
+- **The step saves some reading:** 14% to 24% of the plans named, and most confirmations are answered with yes. The primary test is met in all five cases.
+- **It makes the robot neither safer nor more often right.** It speaks only when the robot would have asked anyway; a wrong plan that is alone in the set is executed without a question.
+- **It adds questions.** With them counted, `gpt-4o-mini` no longer clearly asks less than text only on Safe Mobile and Tabletop. Quote the help rate together with the second questions.
+- **A wrong cue does harm in two ways, but never twice in one task.** Calibrated at 80% and with every cue wrong, the robot executes an unintended plan in 0.017 to 0.406 of the tasks and asks a useless question in another 0.021 to 0.316.
+- On Safe Mobile it suggests an unsafe plan in about 2% of the tasks. A user who asked for that plan would say yes, so the step needs the safety check first. That combination was not tested.
+- No clear gain at 60% reliability (`gpt-4o-mini`, Safe Mobile), with Qwen3-4B, or for `ca_introplan` with Nemotron.
 
 ## Read this before quoting a number
 - Cues are simulated, and Tabletop is our own generator. The labels are the authors' (D11); nobody has checked a sample by hand yet.
