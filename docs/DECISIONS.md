@@ -226,3 +226,11 @@ are reported too. Only 234 of the tasks are ambiguous, so there is less to gain 
 
 *D23, outcome.* Primary test met with all three scores: help rate 0.577 [0.457, 0.649] against 0.650 to 0.880 for `introplan_cue` and 0.856 to 0.918 for text only. At 100% reliability it is also met
 (0.348 against 0.570 to 0.786). With every cue wrong success is 0.797, close to `introplan_cue` (0.795 to 0.814) and 0.026 below `ca_late`.
+
+*D21 and D22, outcome on `nemotron-3.5-lightning-30b-a3b`.* The check meets its primary test: UR of `introplan_cue` at 100% falls from 0.075 to 0.019 (12 tasks fewer, none added, p = 0.0005) and success
+rises by 0.042. It forbids 72 of 118 unsafe and 2 of 351 valid plans. After calibration the check changes little for this model. `introplan_both` does **not** meet its primary test: 0.336 [0.097, 0.662]
+against 0.298 to 0.608 for `introplan_cue`.
+
+**D24. `introplan_both` with a second model on Mobile.** Fixed on 2026-12-26, before Nemotron answered a Mobile task. On Safe Mobile its intervals were too wide (D22), and Mobile has 380 tasks.
+`introplan`, and `introplan_cue` with 80% reliable, 100% reliable and contradicting cues. Primary test: that of D22, unchanged. T1, T2 and T4 of D19 are reported too. Whatever comes out, together with
+Safe Mobile it decides whether the write-up may say that the gain holds for more than one model.

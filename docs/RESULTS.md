@@ -1,5 +1,7 @@
 # Results on a free local model
 
+**Newer results on three API models and all three benchmarks are in [`RESULTS_API.md`](RESULTS_API.md).** This page covers Qwen3-4B only.
+
 Planner: Qwen3-4B-Instruct-2507 (Q4_0, 2.4 GB, CPU). Benchmark: Safe Mobile Manipulation, 213 unique evaluation tasks.
 Target success 85%. Rebuild with `scripts/make_reports.sh` (no model needed, under a minute).
 

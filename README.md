@@ -4,7 +4,7 @@ CA-IntroPlan: a training-free extension of [IntroPlan](https://github.com/kevinl
 An LLM-based robot planner uses gaze and pointing cues to resolve ambiguous instructions, and conformal
 calibration controls how often the user's intended plan is missed.
 
-New here, or an agent taking over? Read [`docs/HANDOFF.md`](docs/HANDOFF.md). Results so far: [`docs/RESULTS.md`](docs/RESULTS.md).
+New here, or an agent taking over? Read [`docs/HANDOFF.md`](docs/HANDOFF.md). Results so far: [API models](docs/RESULTS_API.md), [local model](docs/RESULTS.md).
 
 ## Quick start (free, no API key)
 ```bash
@@ -34,6 +34,7 @@ For servers without token log-probabilities set `CAINTRO_NO_LOGPROBS=1`; scores 
 | `caintro/data.py`, `tabletop.py` | benchmarks, candidate plans, labels |
 | `caintro/cues.py` | cue simulator |
 | `caintro/methods.py` | all planners and prompts |
+| `caintro/guard.py` | safety question that never sees the cue |
 | `caintro/calibration.py`, `decision.py`, `metrics.py` | statistics and decision rule |
 | `caintro/analysis.py`, `report.py` | splits, tables, figures |
 | `docs/PLAN.md`, `docs/DECISIONS.md` | steps and status; where and why this differs from the proposal |

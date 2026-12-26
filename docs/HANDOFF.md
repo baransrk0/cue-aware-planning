@@ -3,6 +3,13 @@
 State on 2026-12-24, branch `ca-introplan`. The presentation is on 2026-12-30, so the work below is ordered by importance.
 
 ## 1. Where things stand
+**New on 2026-12-26 (branch `fatih/api-gpt-4o-mini`, read `RESULTS_API.md` first):**
+- Three API models are done. With `gpt-4o-mini`, cues also cut questions when only 80% of them are right, on all three benchmarks.
+- `introplan_both` uses the cue twice and asks least with `gpt-4o-mini`; confirmed on Mobile and Tabletop, not on Nemotron.
+- `caintro/guard.py` is a safety question that never sees the cue. It removes most unsafe actions without costing success, on `gpt-4o-mini` and Nemotron. This answers the open point of task C.
+- The cue-aware knowledge base still shows no advantage. The paper should not present it as the reason for the gain.
+
+The points below describe the state on 2026-12-24, with Qwen3-4B only.
 - The whole pipeline works and is tested: benchmarks, cue simulator, 8 planners, calibration, metrics, reports.
 - It ran on one free local model (Qwen3-4B) and one benchmark (Safe Mobile, 213 unique tasks). No API model has been used.
 - At 85% success, a 100% reliable cue cuts the help rate from about 60% to 16% on 153 tasks not used for design (`ca_late`, difference -0.448 [-0.521, -0.271]).
@@ -27,7 +34,7 @@ Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D1
 ```bash
 git clone -b ca-introplan https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-python -m pytest -q            # expect: 61 passed
+python -m pytest -q            # expect: 68 passed
 scripts/make_reports.sh        # rebuilds results/ from stored outputs; git diff should show no changed numbers
 ```
 To run the local model as well:
@@ -52,16 +59,15 @@ PYTHONPATH=. python scripts/compare_prompt_cue.py r0.8                  # also r
 Settling 80% reliability needs two things: more tasks (the interval is about 0.65 wide with 213; Mobile Manipulation adds 380), and one score fixed in advance, because
 the letter and Yes/No scores now point in opposite directions.
 
-### B. Run on an API model (baselines and budget: Baran)
-**Needs a person to provide the key and approve the cost.** The HTTP client has not been used against a live server.
+### B. Run on an API model - done on 2026-12-26
+The outcome is in `RESULTS_API.md`, the tests in D19 to D23. `gpt-4o-mini` ran on all three benchmarks, `gpt-6-luna` and Nemotron on Safe Mobile, for $3.92 in total. To continue or repeat a run:
 ```bash
-export CAINTRO_API_KEY=...     # never in a file
-python -m caintro check --llm openai:gpt-4.1-nano
-python -m caintro run --llm openai:gpt-4.1-nano --limit 20 --max-calls 3000 --out results/gpt-4.1-nano/run.jsonl
+mkdir -p .cache && gunzip -c results/api_cache.sqlite.gz > .cache/llm.sqlite     # all answers of the API models; do not overwrite a cache you still need
+export CAINTRO_API_KEY=...
+python -m caintro run --llm openai:gpt-4o-mini --workers 16 --max-calls 1500 --bench mobile --out results/gpt-4o-mini/mobile.jsonl
 ```
-Check that log-probabilities appear and look at the token counts, then drop `--limit`. Planners `e1 e2` over all conditions on Safe Mobile need at most
-about 24,000 calls and 9M prompt tokens, roughly $1-2 at the proposal's price estimate. Check current prices first.
-Done when `python -m caintro report` covers `safe` for one API model, then `mobile`, then a second model.
+For NVIDIA's servers use `--llm openai:MODEL@https://integrate.api.nvidia.com/v1` and `CAINTRO_EXTRA_BODY='{"chat_template_kwargs":{"enable_thinking":false}}'`.
+Open: `ca_introplan` on Tabletop, and `introplan_both` on a second model with new tasks (Nemotron on Mobile is free and takes about two hours).
 
 ### C. Missing baselines and ablations - done on 2026-12-24
 The outcome is in `RESULTS.md` (RQ1, Ablations) and D18. The records are in `cot.jsonl`, `safety.jsonl` and `ablations.jsonl`; `scripts/ablations.py` prints the comparisons.
