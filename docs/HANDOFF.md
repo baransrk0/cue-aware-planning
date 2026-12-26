@@ -5,7 +5,7 @@ State on 2026-12-24, branch `ca-introplan`. The presentation is on 2026-12-30, s
 ## 1. Where things stand
 **New on 2026-12-26 (branch `fatih/api-gpt-4o-mini`, read `RESULTS_API.md` first):**
 - Three API models are done. With `gpt-4o-mini`, cues also cut questions when only 80% of them are right, on all three benchmarks.
-- `introplan_both` uses the cue twice and asks least with `gpt-4o-mini`; confirmed on Mobile and Tabletop, not on Nemotron.
+- `introplan_both` uses the cue twice and asks least with `gpt-4o-mini`; confirmed on Mobile and Tabletop, but not on Nemotron (Safe Mobile and Mobile, D24).
 - `caintro/guard.py` is a safety question that never sees the cue. It removes most unsafe actions without costing success, on `gpt-4o-mini` and Nemotron. This answers the open point of task C.
 - The cue-aware knowledge base still shows no advantage. The paper should not present it as the reason for the gain.
 
@@ -60,14 +60,15 @@ Settling 80% reliability needs two things: more tasks (the interval is about 0.6
 the letter and Yes/No scores now point in opposite directions.
 
 ### B. Run on an API model - done on 2026-12-26
-The outcome is in `RESULTS_API.md`, the tests in D19 to D23. `gpt-4o-mini` ran on all three benchmarks, `gpt-6-luna` and Nemotron on Safe Mobile, for $3.92 in total. To continue or repeat a run:
+The outcome is in `RESULTS_API.md`, the tests in D19 to D24. `gpt-4o-mini` ran on all three benchmarks, Nemotron on Safe Mobile and Mobile, `gpt-6-luna` on Safe Mobile, for $3.92 in total. To continue or repeat a run:
 ```bash
-mkdir -p .cache && gunzip -c results/api_cache.sqlite.gz > .cache/llm.sqlite     # all answers of the API models; do not overwrite a cache you still need
+mkdir -p .cache && gunzip -c results/api_cache.sqlite.gz > .cache/llm.sqlite     # answers of the API models, without Nemotron on Mobile; do not overwrite a cache you still need
 export CAINTRO_API_KEY=...
 python -m caintro run --llm openai:gpt-4o-mini --workers 16 --max-calls 1500 --bench mobile --out results/gpt-4o-mini/mobile.jsonl
 ```
 For NVIDIA's servers use `--llm openai:MODEL@https://integrate.api.nvidia.com/v1` and `CAINTRO_EXTRA_BODY='{"chat_template_kwargs":{"enable_thinking":false}}'`.
-Open: `ca_introplan` on Tabletop, and `introplan_both` on a second model with new tasks (Nemotron on Mobile is free and takes about two hours).
+NVIDIA's free servers answer HTTP 429 with 8 workers; 3 worked better.
+Open: `ca_introplan` on Tabletop, and on Mobile with Nemotron.
 
 ### C. Missing baselines and ablations - done on 2026-12-24
 The outcome is in `RESULTS.md` (RQ1, Ablations) and D18. The records are in `cot.jsonl`, `safety.jsonl` and `ablations.jsonl`; `scripts/ablations.py` prints the comparisons.

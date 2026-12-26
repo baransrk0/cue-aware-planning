@@ -234,3 +234,10 @@ against 0.298 to 0.608 for `introplan_cue`.
 **D24. `introplan_both` with a second model on Mobile.** Fixed on 2026-12-26, before Nemotron answered a Mobile task. On Safe Mobile its intervals were too wide (D22), and Mobile has 380 tasks.
 `introplan`, and `introplan_cue` with 80% reliable, 100% reliable and contradicting cues. Primary test: that of D22, unchanged. T1, T2 and T4 of D19 are reported too. Whatever comes out, together with
 Safe Mobile it decides whether the write-up may say that the gain holds for more than one model.
+- **Outcome: not shown.** `introplan_both` asks 0.066 [0.046, 0.107]; `introplan_cue` asks 0.085 (combined), 0.064 (letter) and 0.167 (Yes/No), and only the last difference excludes zero.
+  The write-up may therefore not say that the gain over `introplan_cue` holds for more than one model.
+- T1 is shown for both cue planners. T2: both beat text only at 80%, and the order of the two is not shown. T4 is shown **against** its expectation: `introplan_cue` keeps more success than `ca_late`
+  when every cue is wrong (+0.061 [+0.007, +0.113] combined).
+- **Looked at afterwards, not planned.** At the 85% target there is little left to tell the planners apart: Nemotron already passes the target, so calibration removes plans until some sets are empty, and
+  an empty set counts as a question. With reliable cues 0.115 to 0.151 of all tasks end that way. We therefore repeated the D22 comparison on Mobile at a 95% target, with the stored answers. It is exploratory.
+  Nemotron: again not shown (-0.064 [-0.288, +0.081] combined, the other two exclude zero). `gpt-4o-mini`: not shown by the rule either (letter -0.109 [-0.199, +0.001], the other two exclude zero).

@@ -22,7 +22,7 @@ Runs are cached and resumable: repeat the same command to continue.
 | Backend | `--llm` |
 |---|---|
 | Ollama | `openai:qwen3:4b@http://localhost:11434/v1` |
-| OpenAI | `openai:gpt-4.1-nano` |
+| OpenAI | `openai:gpt-4o-mini` |
 | Together, DeepSeek and others | `openai:MODEL@https://.../v1` |
 
 Put a key in the `CAINTRO_API_KEY` environment variable, never in a file. Use `--max-calls` to cap spending.

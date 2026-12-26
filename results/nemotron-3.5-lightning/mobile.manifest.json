@@ -1,0 +1,17 @@
+{
+  "llm": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "retriever": "sbert",
+  "seed": 0,
+  "limit": null,
+  "offset": 0,
+  "dev": false,
+  "unsafe_only": false,
+  "commit": "f70fde4ba4a9a209d0d3cb6af6b08b284e0dae15",
+  "date": "2026-12-26",
+  "python": "3.12.14",
+  "llama_cpp_python": "0.3.38",
+  "scores": [
+    "letter",
+    "option"
+  ]
+}
