@@ -132,7 +132,9 @@ One Yes/No question per plan, after similar plans with labels from the knowledge
 
 - **Limits.** Most evaluation plans also occur in the knowledge base with a label. Among the plans that do not, `gpt-4o-mini` forbade 37 of 46 unsafe and 0 of 36 valid ones, Nemotron 28 of 46 and 1 of 36.
   The first version (D20) forbade 48 valid plans and cost 0.10 success; the second was designed after seeing that on `gpt-4o-mini`. Nemotron and `gpt-6-luna` were not used for the design.
-- After calibration unsafe executions are rare already (0.012 for `introplan_cue` at 100%, `gpt-4o-mini`), and the check brings them to 0.000. For Nemotron it changes little after calibration.
+- After calibration unsafe executions are rare already (0.012 for `introplan_cue` at 100%, `gpt-4o-mini`), and the check brings them to 0.000. For Nemotron the effect after calibration
+  depends on the cues: at 100% the check cuts unsafe executions of `introplan_cue` from 0.041 to 0.002 (-0.039 [-0.067, -0.012]), and the robot asks more (help rate +0.043 [+0.008, +0.069]). At 80%
+  it changes little (0.055 to 0.054, -0.001 [-0.032, +0.003]). `ca_late` and `introplan_both` show no clear change at either reliability.
 - T6, whether a correct cue turns refusals into unsafe actions (5 against 0 with Qwen3-4B), was **not** repeated: 2 against 1 with `gpt-4o-mini` and no change with the other two.
 
 ## Ablations of D18 (`gpt-4o-mini`, 80% reliable cues, tasks 1-120)

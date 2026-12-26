@@ -34,7 +34,7 @@ Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D1
 
 ## 2. Set up and check
 ```bash
-git clone -b ca-introplan https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
+git clone https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 python -m pytest -q            # expect: 78 passed
 scripts/make_reports.sh        # rebuilds results/ from stored outputs; git diff should show no changed numbers
