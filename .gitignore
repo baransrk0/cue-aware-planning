@@ -6,3 +6,4 @@ models/
 .cache/
 .env
 *.gguf
+demo/static/vendor/

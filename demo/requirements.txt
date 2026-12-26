@@ -1,0 +1,4 @@
+numpy>=2.0
+scikit-learn>=1.5
+onnxruntime
+tokenizers<0.23

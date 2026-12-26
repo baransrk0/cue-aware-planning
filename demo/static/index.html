@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cue-aware robot, live</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='white' stroke='%231d3c96' stroke-width='5'/><circle cx='16' cy='16' r='4' fill='%23e0a100'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="controls">
+  <h1>Cue-aware robot</h1>
+  <p id="status" role="status"></p>
+  <button id="listen" class="main" disabled>Start listening</button>
+  <button id="open-settings">Settings</button>
+  <button id="hide" title="Press H to bring them back">Hide controls</button>
+</header>
+
+<main>
+  <div class="left">
+    <div id="stage">
+      <video id="video" playsinline muted></video>
+      <svg id="overlay" aria-hidden="true"></svg>
+      <div id="markers"></div>
+      <div id="empty">
+        <button id="camera" class="main">Turn on the camera</button>
+        <p>Then click each object on the table to name it.</p>
+      </div>
+      <form id="namer" hidden>
+        <label for="name">What is this?</label>
+        <input id="name" list="names" autocomplete="off" placeholder="multigrain chips">
+        <datalist id="names"></datalist>
+        <button class="main">Add</button>
+      </form>
+    </div>
+    <div id="talk" aria-live="polite">
+      <p id="you"></p>
+      <p id="robot"><span id="act" hidden></span><span id="say"></span></p>
+    </div>
+    <form id="type" class="controls">
+      <input id="typed" autocomplete="off" aria-label="Type a request" placeholder="Or type a request, such as: Put the orange beside the chips">
+      <button>Send</button>
+    </form>
+  </div>
+
+  <div class="mind">
+    <section>
+      <h2>What it saw</h2>
+      <p id="saw">Nothing yet.</p>
+    </section>
+    <section>
+      <h2>Plans it considered</h2>
+      <p id="legend" class="quiet"></p>
+      <ol id="plans"></ol>
+    </section>
+    <section id="why-box" hidden>
+      <h2>Its reasoning</h2>
+      <p id="why"></p>
+    </section>
+    <p id="foot" class="quiet"></p>
+  </div>
+</main>
+
+<dialog id="settings">
+  <form method="dialog" id="settings-form">
+    <h2>Settings</h2>
+    <fieldset>
+      <legend>Model</legend>
+      <div id="models"></div>
+    </fieldset>
+    <div id="custom" hidden>
+      <label>Model name <input id="custom-name" autocomplete="off" placeholder="llama-4-scout"></label>
+      <label>Address <input id="custom-url" autocomplete="off" placeholder="https://api.example.com/v1"></label>
+    </div>
+    <div id="key-box">
+      <label for="key" id="key-label">API key</label>
+      <div class="row">
+        <input id="key" type="password" autocomplete="off" spellcheck="false">
+        <button type="button" id="save-key">Save</button>
+        <button type="button" id="forget-key" hidden>Remove key</button>
+      </div>
+      <p class="quiet">The key stays in the memory of the server on this computer until you stop it. It is sent only to the model's provider.</p>
+    </div>
+    <p id="settings-message" role="status"></p>
+    <fieldset>
+      <legend>Robot</legend>
+      <label class="check"><input type="checkbox" id="opt-check" checked> Refuse unsafe plans</label>
+      <label class="check"><input type="checkbox" id="opt-gaze"> Also use where my head is turned (less precise than pointing)</label>
+    </fieldset>
+    <label>Camera <select id="cameras"></select></label>
+    <div class="row end">
+      <button type="button" id="clear">Remove all objects</button>
+      <button class="main" value="close">Done</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

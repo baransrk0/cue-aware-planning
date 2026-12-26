@@ -16,6 +16,7 @@ Status: ✅ done and tested, 🔶 done on a small local model only, ⬜ open.
 | 9 | E1-E4 on `gpt-4o-mini`, plus a second and third model | all | `RESULTS_API.md`; tests in D19 to D24 | ✅ `gpt-4o-mini` on all benchmarks (Tabletop without `ca_introplan` and the other text-only planners); Nemotron on Safe Mobile and Mobile (Mobile without `ca_introplan`); `gpt-6-luna` on Safe Mobile |
 | 9b | Safety check without the cue; planner that uses the cue twice | RQ2, RQ3 | `test_guard_never_sees_the_request_or_the_cue_and_acts_as_stated`, `test_both_scores_by_hand` | ✅ |
 | 10 | PyBullet demonstration (optional) | video | | ⬜ |
+| 11 | Live website: real objects, camera pointing, speech, choice of model | video | `demo/README.md`; run `demo/start.sh` | 🔶 first version, not yet tried with a real camera and microphone; open: robot voice |
 
 ## Workflow
 `planner` proposes steps, `orchestrator` checks them against the proposal, `developer` implements and
