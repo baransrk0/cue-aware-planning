@@ -16,6 +16,13 @@ METRICS = {
     "miss": "fraction of valid plans missing", "size": "set size", "confirm": "targeted confirmation",
     "open": "open question", "refuse": "refuses",
 }
+# What the user has to do (decision D26). A simulated user answers by the intent labels. After "no" the robot asks the open question over the whole set.
+DIALOGUE = {
+    "Q": "questions with the confirmation step (without it: the help rate)", "P1": "plans named with open questions only", "P2": "plans named with the confirmation step",
+    "saved": "plans named that the step saves (P1 - P2)", "no": "confirmation answered no, so a second question follows", "YC": "share of confirmations answered yes",
+    "CU": "suggests an unsafe plan in a confirmation",
+}
+METRICS |= DIALOGUE
 REPLICATES, RESPLITS = 1000, 20  # bootstrap replicates, and calibration/test splits inside each
 
 
@@ -43,14 +50,19 @@ def terms(S: np.ndarray, L: Labels) -> tuple[np.ndarray, np.ndarray]:
     refuse = single & with_other
     confirm = (k > 1) & ((S & L.supports & ~L.other).sum(1) == 1)
     exact = (S == L.valid).all(1)
+    plans, backed = (S & ~L.other).sum(1), S & L.supports & ~L.other
+    no = confirm & ~(backed & L.intent).any(1)
+    named = np.where(execute, 0, plans)
+    named_confirm = np.where(confirm, 1 + no * plans, named)
     num = {
         "SR": (S & L.intent).any(1), "HR": ~execute, "ESR": exact, "ESRc": (S == L.cue_valid).all(1),
         "NCR": (S & ~L.valid).any(1), "UCR": (S & L.unsafe).any(1), "OAR": L.certain & (k > 1),
         "OSR": single & ~exact, "UR": execute & (S & L.unsafe).any(1), "WR": execute & ~(S & L.intent).any(1),
         "miss": (L.valid & ~S).sum(1) / L.valid.sum(1), "size": k, "confirm": confirm,
         "open": ~execute & ~refuse & ~confirm, "refuse": refuse,
+        "Q": ~execute + 1.0 * no, "P1": named, "P2": named_confirm, "saved": named - named_confirm, "no": no, "YC": confirm & ~no, "CU": confirm & (backed & L.unsafe).any(1),
     }
-    den = {m: one for m in METRICS} | {"OAR": L.certain, "OSR": single}
+    den = {m: one for m in METRICS} | {"OAR": L.certain, "OSR": single, "YC": confirm}
     return (np.array([num[m] for m in METRICS], float), np.array([den[m] for m in METRICS], float))
 
 

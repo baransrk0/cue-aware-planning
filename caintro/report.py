@@ -8,7 +8,7 @@ import numpy as np
 
 from .analysis import BOTH, LATE, SPLITS, Table, markdown, paired, read, summary
 from .cues import CONDITIONS
-from .metrics import METRICS, REPLICATES, RESPLITS
+from .metrics import DIALOGUE, METRICS, REPLICATES, RESPLITS
 
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
@@ -223,7 +223,7 @@ def build(src: list[str], dst: str, target: float = 0.85, methods: list[str] | N
           f"Brackets are 95% bootstrap intervals over tasks. For calibrated rows, each of {REPLICATES} replicates draws the tasks again and recalibrates "
           f"on {RESPLITS} new splits, so the uncertainty of the threshold is included and an estimate need not lie in the middle of its interval. "
           "Re-running the LLM is not included. Calibration holds the success rate near the target by construction, so its interval is narrow.\n",
-          "Metrics: " + "; ".join(f"**{k}** {v}" for k, v in METRICS.items()) + ".\n", f"Run: `{json.dumps(info)}`\n"]
+          "Metrics: " + "; ".join(f"**{k}** {v}" for k, v in METRICS.items() if k not in DIALOGUE) + ".\n", f"Run: `{json.dumps(info)}`\n"]
     for b in dict.fromkeys(k[0] for k in runs):
         md += section(Table(runs, b), b, target, out)
     (out / "README.md").write_text("\n".join(md))

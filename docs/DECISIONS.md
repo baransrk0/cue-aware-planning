@@ -279,3 +279,43 @@ targets, "most on multi-label instructions". The reports separate the score from
 - Success differs by group. With Nemotron, `cp` keeps the intended plan in 0.787 and 0.765 of the multi-label tasks and in 0.916 and 0.953 of the others, although it meets 85% over all tasks.
 - What the write-up may say: option-wise Yes/No scoring gives more exact sets than one letter question when an instruction allows several plans, for a planner that reads text only. It may not say that option-wise risk control is
   better in general, or with cues.
+
+**D26. What the targeted confirmation adds (C0, C1, C2 of Section 5).** Fixed on 2026-12-26 with stored answers only, before any number below was computed. The reports already print how often the robot confirms
+(`confirm`), and D25 showed set sizes and help rates at 80% reliable cues. How often the answer is yes, and what the step saves the user, was never computed.
+- **C1 and C2 act on the same prediction sets.** The step only changes how a question is put, so success, help rate, unintended and unsafe executions are equal by construction. The proposal's metrics cannot show its effect.
+  We therefore count what the user has to do, with a simulated user who answers truthfully by the intent labels:
+  - C1, IntroPlan's rule: one open question that names every plan in the set.
+  - C2, Section 4.3: if the set holds more than one option and the cue supports exactly one of its plans, ask about that plan only. *Yes* settles it. After *no* the open question over the whole set follows, as a second question.
+  - C0: text only, open questions.
+- **Same planner in C1 and C2.** The full method also has the cue-aware knowledge base, which D19 (T3) tests on its own. So both rules are compared on `introplan_cue`, and again on `ca_introplan`.
+- **Measures**, per task: `saved`, the plans named by C1 minus those named by C2; `no`, the second questions that C2 adds; and the share of confirmations answered with yes. A second question can only be added, never removed, so
+  `no` is an estimate and not a test.
+- **Primary test:** `introplan_cue`, 80% reliable cues, target 85%, on every benchmark that `gpt-4o-mini` and Nemotron completed. The step *saves reading* if the interval of `saved` lies above zero with the combined score and
+  the letter and Yes/No scores point the same way (rule of D19). It is *worth having* if, in addition, the share of yes is above one half in the same sense, so that it settles more questions than it adds.
+- **Is a wrong cue counted twice?** With contradicting cues, calibrated on the same cues and on 80% reliable ones: unintended executions (the first time, equal in C1 and C2) next to `no` (the second time). `saved` cannot be positive here.
+- **Secondary:** `ca_introplan`; cues of 100% and 60% reliability; Qwen3-4B; the proposal's target (`crc_valid`); C1 minus C0 in help rate and C2 minus C0 in questions and plans named; and how often the robot suggests an unsafe plan
+  in a confirmation, because a suggestion invites a yes. In tasks without a safe plan the labels say *no* to the plan that the user asked for, which a real user would not.
+- Only runs with scores on every task of a benchmark are used. An empty set names no plan, in all conditions. `gpt-6-luna` is left out (D21). No correction for the number of tests. Everything is reported whatever the outcome.
+
+*D26, outcome (2026-12-26; every number is in `results/<model>/confirm_step.txt`).* Combined score, `introplan_cue`, 80% reliable cues, per task:
+
+| | Plans named, C1 -> C2 | `saved` | Confirmations answered yes | Second questions |
+|---|---|---|---|---|
+| `gpt-4o-mini`, Safe Mobile | 0.786 -> 0.678 | +0.108 [+0.024, +0.205] | 0.783 [0.673, 0.883] | 0.070 |
+| `gpt-4o-mini`, Mobile | 0.503 -> 0.405 | +0.098 [+0.055, +0.162] | 0.917 [0.850, 0.974] | 0.020 |
+| `gpt-4o-mini`, Tabletop | 1.496 -> 1.276 | +0.220 [+0.145, +0.311] | 0.790 [0.738, 0.851] | 0.075 |
+| Nemotron, Safe Mobile | 0.640 -> 0.511 | +0.129 [+0.040, +0.219] | 0.805 [0.704, 0.903] | 0.055 |
+| Nemotron, Mobile | 0.059 -> 0.045 | +0.013 [+0.002, +0.081] | 0.923 [0.693, 1.000] | 0.001 |
+
+- **Primary test: the step saves reading and is worth having in all five cases.** The gain is small: about 14% to 24% of the plans named. On Mobile with Nemotron the robot confirms in only 1.5% of the tasks.
+- **It does not make the robot safer or more often right.** It asks only when the robot would have asked anyway. An unintended plan is executed when the set holds a single plan, and then nothing is confirmed.
+- **It costs questions.** C1 clearly asks less than text only in four of the five cases. Counting the second questions, C2 does so only on Mobile (-0.233 [-0.324, -0.127] and Nemotron -0.246 [-0.303, -0.157]), and no longer on Safe Mobile
+  (-0.152 [-0.272, +0.007]) and Tabletop (-0.066 [-0.141, +0.050]) with `gpt-4o-mini`. Report the help rate together with the second questions.
+- **Is a wrong cue counted twice?** Never in the same task, but it does harm in two ways. Calibrated at 80% and with every cue wrong, the robot executes an unintended plan in 0.017 to 0.406 of the tasks, in C1 and C2 alike, and C2 adds
+  a useless question in another 0.021 to 0.316. Calibrated on the contradicting cues it executes few wrong plans (0.004 to 0.057) and asks a useless question in 0.401 to 0.538.
+- **The gain depends on the reliability of the cues.** With `gpt-4o-mini` it holds at 100% and is not clear at 60% (Safe Mobile, both planners).
+- **Safety.** On Safe Mobile at 80% the robot suggests an unsafe plan in 0.021 [0.004, 0.046] (`gpt-4o-mini`) and 0.024 [0.001, 0.060] (Nemotron) of the tasks. The simulated user says no; a user who asked for that plan would say yes. So the
+  step needs the check of D21 before it speaks. Whether the check removes these suggestions was not tested.
+- Secondary: `ca_introplan` gives the same verdict with `gpt-4o-mini` on both benchmarks, but no clear change with Nemotron (-0.024 [-0.089, +0.051]). No clear change with Qwen3-4B either (+0.020 [-0.029, +0.119]). With the proposal's
+  target (`crc_valid`) the step saves more (0.180 to 0.371), but the robot then asks in 0.912 to 1.000 of the tasks, more than text only in all five cases.
+- Limits: the user is simulated and always truthful, and every named plan counts the same. How tiring a second question is for a person was not measured.

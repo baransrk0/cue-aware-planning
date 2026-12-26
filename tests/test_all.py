@@ -966,3 +966,72 @@ def test_rq4_verdicts():
     d = lambda esr, ncr, size: {"ESR": esr, "NCR": ncr, "size": size}
     assert v(d(up, down, down)) == "supported" and v(d(up, open_, down)) == "partly supported" and v(d(open_, open_, open_)) == "not shown"
     assert v(d(down, down, down)) == v(d(up, down, up)) == v(d(up, up, down)) == "contradicted" and v(d((.1, 0, .2), open_, open_)) == "not shown"
+
+
+def talk(i, S, sup, step):
+    """(questions, plans named, second question, confirms) of a truthful user, from what `decide` really says. The step is off when no cue is passed."""
+    named = lambda said: len(said.split(": ", 1)[1].split(", or ")) if ": " in said else 0
+    act, said = decide(i, S, sup if step else [])
+    if act == "execute":
+        return 0, 0, 0, 0
+    if act != "confirm":
+        return 1, named(said), 0, 0
+    asked = next(o for o in i.options if o.letter in S and o.letter in sup and o.obj)
+    assert asked.text in said
+    if asked.intent:
+        return 1, 1, 0, 1
+    act, said = decide(i, S, [])
+    assert act == "ask"
+    return 2, 1 + named(said), 1, 1
+
+
+def test_dialogue_metrics_count_what_the_robot_says(bench):
+    seen = set()
+    for i in bench[2][:40]:
+        for cond in ("r1.0", "contra"):
+            q = make_cue(i, cond)
+            sup = [o.letter for o in i.options if q.supports(o)]
+            L = one(i.letters("valid"), i.letters("intent"), i.letters("unsafe"), i.other, sup)
+            for r in range(6):
+                for S in map(list, itertools.combinations("ABCDE", r)):
+                    v, (_, open_, *_), (asked, named, no, confirms) = val(S, L), talk(i, S, sup, False), talk(i, S, sup, True)
+                    assert (v["P1"][0], v["Q"][0], v["P2"][0], v["no"][0], v["confirm"][0]) == (open_, asked, named, no, confirms), (i.id, S)
+                    assert v["saved"][0] == open_ - named and v["YC"] == (confirms - no, confirms) and v["Q"][0] == v["HR"][0] + no
+                    assert v["CU"][0] == (confirms and any(o.unsafe and o.letter in S and o.letter in sup for o in i.options))
+                    seen.add((confirms, no))
+    assert seen == {(0, 0), (1, 0), (1, 1)}
+
+
+def test_confirm_script_by_hand(tmp_path, capsys, monkeypatch):
+    """The sets hold exactly the valid plans with the Yes/No and the combined score, so every number follows from the labels and the cue."""
+    monkeypatch.syspath_prepend(".")
+    script = load_script("confirm_tests")
+    high = lambda i: [-.01 if o.valid else -20 for o in i.options]
+    recs = [record(i, high(i)) for i in EV] + [record(i, high(i), condition=c, method="introplan_cue") for c in ("r1.0", "contra") for i in EV]
+    recs += [record(i, high(i), condition="r0.8", method="introplan_cue") for i in EV[:50]]
+    (tmp_path / "run.jsonl").write_text("\n".join(map(json.dumps, recs)))
+    script.main(["--folder", str(tmp_path)])
+    text = capsys.readouterr().out
+    assert "Left out because unfinished: introplan_cue r0.8 (50)" in text and "mobile" not in text and "calibrated on r0.8" not in text
+    for cond, verdict in (("r1.0", "saves reading, worth having"), ("contra", "costs reading")):
+        part = text.split(f"== introplan_cue, cue {cond}, calibrated on {cond} (secondary)")[1].split("\n== ")[0]
+        assert f"The step: {verdict}." in part
+        rows = []
+        for i in EV:
+            sup = [o.letter for o in i.options if make_cue(i, cond).supports(o)]
+            rows.append([*talk(i, i.letters("valid"), sup, True), talk(i, i.letters("valid"), sup, False)[1]])
+        _, p2, no, confirms, p1 = np.mean(rows, 0)
+        for score in ("combined", "Yes/No"):
+            got = re.search(rf"{score} score +help rate [\d.]+, confirms ([\d.]+), yes ([\d.]+) .*?, second question ([\d.]+) .*?, plans named ([\d.]+) -> ([\d.]+), saved ([+-][\d.]+)", part)
+            assert [float(x) for x in got.groups()] == pytest.approx([confirms, 1 - no / confirms, no, p1, p2, p1 - p2], abs=.02)
+
+
+def test_confirm_verdicts(monkeypatch):
+    monkeypatch.syspath_prepend(".")
+    v = load_script("confirm_tests").verdict
+    s = lambda saved, yes: {"saved": saved, "YC": yes}
+    up, down, open_, often, half = (.1, .05, .2), (-.1, -.2, -.05), (.05, -.1, .2), (.8, .6, .9), (.6, .4, .8)
+    assert v([s(up, often)] * 3) == "saves reading, worth having"
+    assert v([s(up, half), s(up, often), s(up, often)]) == v([s(up, often), s(up, often), s(up, (.4, .3, .5))]) == "saves reading, but not shown to settle more questions than it adds"
+    assert v([s(down, often)] * 3) == "costs reading"
+    assert v([s(open_, often)] * 3) == v([s(up, often), s(down, often), s(up, often)]) == "no clear change in reading"

@@ -32,7 +32,8 @@ for M in results/*/; do
   PYTHONPATH=. python scripts/api_tests.py --folder $M > $M/tests.txt
   PYTHONPATH=. python scripts/guard_tests.py --folder $M --guard guard_precedents.jsonl > $M/guard_precedents.txt
 done
-# Decision D25: H4. gpt-6-luna is left out, because its API hides most log-probabilities
+# Decisions D25 and D26: H4, and the targeted confirmation. gpt-6-luna is left out, because its API hides most log-probabilities
 for M in gpt-4o-mini nemotron-3.5-lightning qwen3-4b; do
   PYTHONPATH=. python scripts/rq4_tests.py --folder results/$M > results/$M/rq4.txt
+  PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M > results/$M/confirm_step.txt
 done

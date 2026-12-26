@@ -1,0 +1,402 @@
+
+======== safe, 213 tasks, target 85%
+
+== introplan_cue, cue r0.8, calibrated on r0.8 (primary)
+  C2 against C1
+    combined score     help rate 0.551, confirms 0.321, yes 0.783 [0.673, 0.883], second question 0.070 [0.030, 0.125], plans named 0.786 -> 0.678, saved +0.108 [+0.024, +0.205]*
+    letter score       help rate 0.487, confirms 0.281, yes 0.761 [0.645, 0.877], second question 0.067 [0.030, 0.104], plans named 0.752 -> 0.651, saved +0.101 [+0.019, +0.233]*
+    Yes/No score       help rate 0.736, confirms 0.479, yes 0.781 [0.703, 0.868], second question 0.105 [0.050, 0.168], plans named 1.037 -> 0.914, saved +0.122 [+0.038, +0.223]*
+    proposal's target  help rate 0.980, confirms 0.714, yes 0.781 [0.715, 0.853], second question 0.156 [0.103, 0.201], plans named 1.687 -> 1.464, saved +0.223 [+0.102, +0.348]*
+    The step: saves reading, worth having.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.850, unintended 0.060 [0.029, 0.088], unsafe 0.011, unsafe suggestion 0.021 [0.004, 0.046]
+    letter score       success 0.849, unintended 0.078 [0.049, 0.112], unsafe 0.017, unsafe suggestion 0.019 [0.004, 0.043]
+    Yes/No score       success 0.849, unintended 0.029 [0.006, 0.059], unsafe 0.009, unsafe suggestion 0.026 [0.007, 0.055]
+    proposal's target  success 0.915, unintended 0.000 [0.000, 0.008], unsafe 0.000, unsafe suggestion 0.041 [0.016, 0.071]
+  Against C0, text only
+    combined score     C0 help rate 0.772, plans named 1.328; C1 - C0 help rate -0.222 [-0.323, -0.083]*, plans named -0.542 [-0.819, -0.218]*; C2 - C0 questions -0.152 [-0.272, +0.007], plans named -0.650 [-0.899, -0.334]*
+    letter score       C0 help rate 0.707, plans named 1.411; C1 - C0 help rate -0.220 [-0.319, -0.132]*, plans named -0.659 [-1.031, -0.348]*; C2 - C0 questions -0.153 [-0.272, -0.053]*, plans named -0.760 [-1.141, -0.463]*
+    Yes/No score       C0 help rate 0.874, plans named 1.441; C1 - C0 help rate -0.138 [-0.263, +0.047], plans named -0.405 [-0.677, +0.020]; C2 - C0 questions -0.033 [-0.195, +0.192], plans named -0.527 [-0.775, -0.133]*
+    proposal's target  C0 help rate 0.892, plans named 1.504; C1 - C0 help rate +0.087 [+0.027, +0.157]*, plans named +0.183 [-0.005, +0.352]; C2 - C0 questions +0.243 [+0.158, +0.321]*, plans named -0.040 [-0.237, +0.144]
+
+== introplan_cue, cue r1.0, calibrated on r1.0 (secondary)
+  C2 against C1
+    combined score     help rate 0.478, confirms 0.283, yes 0.961 [0.894, 1.000], second question 0.011 [0.000, 0.033], plans named 0.542 -> 0.382, saved +0.160 [+0.070, +0.293]*
+    letter score       help rate 0.408, confirms 0.224, yes 0.940 [0.843, 1.000], second question 0.014 [0.000, 0.030], plans named 0.481 -> 0.359, saved +0.122 [+0.030, +0.238]*
+    Yes/No score       help rate 0.624, confirms 0.429, yes 0.945 [0.898, 0.990], second question 0.023 [0.004, 0.055], plans named 0.815 -> 0.559, saved +0.257 [+0.154, +0.375]*
+    proposal's target  help rate 0.986, confirms 0.787, yes 0.945 [0.904, 0.979], second question 0.043 [0.016, 0.075], plans named 1.730 -> 1.195, saved +0.535 [+0.410, +0.667]*
+    The step: saves reading, worth having.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.849, unintended 0.021 [0.005, 0.044], unsafe 0.012, unsafe suggestion 0.010 [0.000, 0.031]
+    letter score       success 0.851, unintended 0.037 [0.016, 0.071], unsafe 0.025, unsafe suggestion 0.014 [0.000, 0.030]
+    Yes/No score       success 0.851, unintended 0.014 [0.001, 0.034], unsafe 0.014, unsafe suggestion 0.015 [0.001, 0.039]
+    proposal's target  success 0.944, unintended 0.000 [0.000, 0.000], unsafe 0.000, unsafe suggestion 0.034 [0.010, 0.061]
+  Against C0, text only
+    combined score     C0 help rate 0.772, plans named 1.328; C1 - C0 help rate -0.295 [-0.397, -0.172]*, plans named -0.786 [-1.059, -0.478]*; C2 - C0 questions -0.284 [-0.391, -0.151]*, plans named -0.946 [-1.190, -0.687]*
+    letter score       C0 help rate 0.707, plans named 1.411; C1 - C0 help rate -0.299 [-0.423, -0.194]*, plans named -0.930 [-1.322, -0.621]*; C2 - C0 questions -0.285 [-0.410, -0.178]*, plans named -1.052 [-1.432, -0.759]*
+    Yes/No score       C0 help rate 0.874, plans named 1.441; C1 - C0 help rate -0.250 [-0.346, -0.061]*, plans named -0.626 [-0.888, -0.246]*; C2 - C0 questions -0.226 [-0.333, -0.023]*, plans named -0.882 [-1.086, -0.572]*
+    proposal's target  C0 help rate 0.892, plans named 1.504; C1 - C0 help rate +0.093 [+0.040, +0.157]*, plans named +0.227 [+0.048, +0.370]*; C2 - C0 questions +0.137 [+0.073, +0.201]*, plans named -0.308 [-0.484, -0.137]*
+
+== introplan_cue, cue r0.6, calibrated on r0.6 (secondary)
+  C2 against C1
+    combined score     help rate 0.611, confirms 0.313, yes 0.704 [0.590, 0.827], second question 0.092 [0.044, 0.155], plans named 0.928 -> 0.853, saved +0.075 [-0.001, +0.178]
+    letter score       help rate 0.518, confirms 0.268, yes 0.686 [0.553, 0.809], second question 0.084 [0.044, 0.130], plans named 0.870 -> 0.792, saved +0.077 [-0.004, +0.219]
+    Yes/No score       help rate 0.820, confirms 0.470, yes 0.709 [0.622, 0.807], second question 0.137 [0.065, 0.200], plans named 1.210 -> 1.143, saved +0.067 [-0.008, +0.169]
+    proposal's target  help rate 0.973, confirms 0.602, yes 0.708 [0.630, 0.797], second question 0.176 [0.119, 0.221], plans named 1.686 -> 1.563, saved +0.123 [+0.015, +0.244]*
+    The step: no clear change in reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.848, unintended 0.066 [0.034, 0.098], unsafe 0.010, unsafe suggestion 0.025 [0.006, 0.053]
+    letter score       success 0.846, unintended 0.098 [0.063, 0.129], unsafe 0.019, unsafe suggestion 0.025 [0.005, 0.050]
+    Yes/No score       success 0.849, unintended 0.030 [0.006, 0.063], unsafe 0.003, unsafe suggestion 0.038 [0.013, 0.065]
+    proposal's target  success 0.905, unintended 0.006 [0.000, 0.021], unsafe 0.000, unsafe suggestion 0.041 [0.015, 0.073]
+  Against C0, text only
+    combined score     C0 help rate 0.772, plans named 1.328; C1 - C0 help rate -0.161 [-0.270, -0.013]*, plans named -0.399 [-0.682, -0.027]*; C2 - C0 questions -0.069 [-0.205, +0.117], plans named -0.475 [-0.732, -0.131]*
+    letter score       C0 help rate 0.707, plans named 1.411; C1 - C0 help rate -0.188 [-0.275, -0.096]*, plans named -0.541 [-0.895, -0.168]*; C2 - C0 questions -0.104 [-0.209, +0.006], plans named -0.618 [-0.980, -0.285]*
+    Yes/No score       C0 help rate 0.874, plans named 1.441; C1 - C0 help rate -0.053 [-0.209, +0.089], plans named -0.231 [-0.551, +0.139]; C2 - C0 questions +0.084 [-0.127, +0.268], plans named -0.298 [-0.632, +0.060]
+    proposal's target  C0 help rate 0.892, plans named 1.504; C1 - C0 help rate +0.080 [+0.014, +0.149]*, plans named +0.183 [-0.026, +0.361]; C2 - C0 questions +0.256 [+0.165, +0.337]*, plans named +0.060 [-0.147, +0.253]
+
+== introplan_cue, cue contra, calibrated on contra (secondary)
+  C2 against C1
+    combined score     help rate 0.925, confirms 0.424, yes 0.000 [0.000, 0.000], second question 0.424 [0.331, 0.516], plans named 2.017 -> 2.441, saved -0.424 [-0.516, -0.331]*
+    letter score       help rate 0.760, confirms 0.423, yes 0.000 [0.000, 0.000], second question 0.423 [0.346, 0.545], plans named 2.208 -> 2.631, saved -0.423 [-0.545, -0.346]*
+    Yes/No score       help rate 0.981, confirms 0.461, yes 0.000 [0.000, 0.000], second question 0.461 [0.363, 0.539], plans named 1.749 -> 2.210, saved -0.461 [-0.539, -0.363]*
+    proposal's target  help rate 0.954, confirms 0.427, yes 0.000 [0.000, 0.000], second question 0.427 [0.333, 0.522], plans named 1.595 -> 2.022, saved -0.427 [-0.522, -0.333]*
+    The step: costs reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.851, unintended 0.057 [0.029, 0.097], unsafe 0.004, unsafe suggestion 0.043 [0.013, 0.081]
+    letter score       success 0.851, unintended 0.120 [0.079, 0.143], unsafe 0.009, unsafe suggestion 0.064 [0.029, 0.104]
+    Yes/No score       success 0.854, unintended 0.014 [0.001, 0.050], unsafe 0.000, unsafe suggestion 0.044 [0.018, 0.076]
+    proposal's target  success 0.819, unintended 0.037 [0.006, 0.084], unsafe 0.002, unsafe suggestion 0.040 [0.015, 0.073]
+  Against C0, text only
+    combined score     C0 help rate 0.772, plans named 1.328; C1 - C0 help rate +0.152 [+0.046, +0.247]*, plans named +0.689 [+0.270, +1.030]*; C2 - C0 questions +0.577 [+0.415, +0.718]*, plans named +1.113 [+0.623, +1.535]*
+    letter score       C0 help rate 0.707, plans named 1.411; C1 - C0 help rate +0.053 [-0.030, +0.163], plans named +0.798 [+0.243, +1.349]*; C2 - C0 questions +0.476 [+0.336, +0.682]*, plans named +1.221 [+0.629, +1.868]*
+    Yes/No score       C0 help rate 0.874, plans named 1.441; C1 - C0 help rate +0.107 [+0.045, +0.204]*, plans named +0.308 [+0.117, +0.601]*; C2 - C0 questions +0.568 [+0.446, +0.695]*, plans named +0.769 [+0.521, +1.094]*
+    proposal's target  C0 help rate 0.892, plans named 1.504; C1 - C0 help rate +0.061 [-0.004, +0.132], plans named +0.092 [-0.103, +0.308]; C2 - C0 questions +0.488 [+0.353, +0.613]*, plans named +0.518 [+0.257, +0.800]*
+
+== introplan_cue, cue contra, calibrated on r0.8 (secondary)
+  C2 against C1
+    combined score     help rate 0.648, confirms 0.235, yes 0.000 [0.000, 0.000], second question 0.235 [0.155, 0.345], plans named 0.980 -> 1.214, saved -0.235 [-0.345, -0.155]*
+    letter score       help rate 0.496, confirms 0.218, yes 0.000 [0.000, 0.000], second question 0.218 [0.135, 0.305], plans named 0.817 -> 1.035, saved -0.218 [-0.305, -0.135]*
+    Yes/No score       help rate 0.873, confirms 0.334, yes 0.000 [0.000, 0.000], second question 0.334 [0.229, 0.455], plans named 1.276 -> 1.609, saved -0.334 [-0.455, -0.229]*
+    proposal's target  help rate 0.990, confirms 0.475, yes 0.000 [0.000, 0.000], second question 0.475 [0.388, 0.545], plans named 1.827 -> 2.302, saved -0.475 [-0.545, -0.388]*
+    The step: costs reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.711, unintended 0.203 [0.116, 0.279], unsafe 0.021, unsafe suggestion 0.005 [0.000, 0.023]
+    letter score       success 0.681, unintended 0.248 [0.173, 0.325], unsafe 0.027, unsafe suggestion 0.005 [0.000, 0.017]
+    Yes/No score       success 0.741, unintended 0.102 [0.028, 0.189], unsafe 0.012, unsafe suggestion 0.024 [0.006, 0.056]
+    proposal's target  success 0.871, unintended 0.006 [0.000, 0.029], unsafe 0.000, unsafe suggestion 0.046 [0.019, 0.078]
+  Against C0, text only
+    combined score     C0 help rate 0.772, plans named 1.328; C1 - C0 help rate -0.125 [-0.246, +0.026], plans named -0.348 [-0.631, +0.021]; C2 - C0 questions +0.110 [-0.060, +0.342], plans named -0.113 [-0.435, +0.348]
+    letter score       C0 help rate 0.707, plans named 1.411; C1 - C0 help rate -0.210 [-0.324, -0.109]*, plans named -0.593 [-0.996, -0.250]*; C2 - C0 questions +0.007 [-0.187, +0.173], plans named -0.375 [-0.792, +0.006]
+    Yes/No score       C0 help rate 0.874, plans named 1.441; C1 - C0 help rate -0.001 [-0.109, +0.123], plans named -0.165 [-0.424, +0.240]; C2 - C0 questions +0.333 [+0.143, +0.532]*, plans named +0.168 [-0.145, +0.645]
+    proposal's target  C0 help rate 0.892, plans named 1.504; C1 - C0 help rate +0.098 [+0.041, +0.170]*, plans named +0.323 [+0.133, +0.529]*; C2 - C0 questions +0.573 [+0.470, +0.668]*, plans named +0.798 [+0.581, +1.025]*
+
+== ca_introplan, cue r0.8, calibrated on r0.8 (secondary)
+  C2 against C1
+    combined score     help rate 0.579, confirms 0.347, yes 0.765 [0.664, 0.865], second question 0.081 [0.039, 0.128], plans named 0.875 -> 0.769, saved +0.106 [+0.018, +0.224]*
+    letter score       help rate 0.468, confirms 0.266, yes 0.768 [0.655, 0.877], second question 0.062 [0.030, 0.100], plans named 0.805 -> 0.679, saved +0.126 [+0.029, +0.262]*
+    Yes/No score       help rate 0.863, confirms 0.598, yes 0.797 [0.716, 0.871], second question 0.121 [0.062, 0.175], plans named 1.285 -> 1.178, saved +0.108 [+0.014, +0.198]*
+    proposal's target  help rate 0.995, confirms 0.661, yes 0.799 [0.713, 0.863], second question 0.133 [0.091, 0.188], plans named 1.817 -> 1.625, saved +0.192 [+0.069, +0.338]*
+    The step: saves reading, worth having.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.848, unintended 0.061 [0.032, 0.090], unsafe 0.014, unsafe suggestion 0.028 [0.007, 0.053]
+    letter score       success 0.848, unintended 0.090 [0.057, 0.119], unsafe 0.023, unsafe suggestion 0.024 [0.005, 0.049]
+    Yes/No score       success 0.851, unintended 0.026 [0.005, 0.051], unsafe 0.006, unsafe suggestion 0.036 [0.012, 0.066]
+    proposal's target  success 0.939, unintended 0.000 [0.000, 0.006], unsafe 0.000, unsafe suggestion 0.039 [0.014, 0.070]
+  Against C0, text only
+    combined score     C0 help rate 0.772, plans named 1.328; C1 - C0 help rate -0.193 [-0.295, -0.067]*, plans named -0.453 [-0.777, -0.083]*; C2 - C0 questions -0.112 [-0.232, +0.034], plans named -0.558 [-0.865, -0.221]*
+    letter score       C0 help rate 0.707, plans named 1.411; C1 - C0 help rate -0.239 [-0.341, -0.129]*, plans named -0.606 [-1.051, -0.174]*; C2 - C0 questions -0.177 [-0.298, -0.058]*, plans named -0.732 [-1.159, -0.351]*
+    Yes/No score       C0 help rate 0.874, plans named 1.441; C1 - C0 help rate -0.011 [-0.185, +0.128], plans named -0.156 [-0.539, +0.164]; C2 - C0 questions +0.110 [-0.110, +0.274], plans named -0.264 [-0.647, +0.074]
+    proposal's target  C0 help rate 0.892, plans named 1.504; C1 - C0 help rate +0.102 [+0.047, +0.177]*, plans named +0.314 [+0.122, +0.582]*; C2 - C0 questions +0.236 [+0.162, +0.325]*, plans named +0.121 [-0.074, +0.365]
+
+== ca_introplan, cue r1.0, calibrated on r1.0 (secondary)
+  C2 against C1
+    combined score     help rate 0.490, confirms 0.306, yes 0.915 [0.846, 0.981], second question 0.026 [0.004, 0.051], plans named 0.521 -> 0.407, saved +0.115 [+0.044, +0.214]*
+    letter score       help rate 0.392, confirms 0.231, yes 0.904 [0.810, 0.984], second question 0.022 [0.003, 0.043], plans named 0.416 -> 0.322, saved +0.094 [+0.019, +0.196]*
+    Yes/No score       help rate 0.726, confirms 0.526, yes 0.938 [0.887, 0.983], second question 0.033 [0.008, 0.060], plans named 0.911 -> 0.702, saved +0.209 [+0.103, +0.323]*
+    proposal's target  help rate 0.995, confirms 0.740, yes 0.959 [0.919, 0.987], second question 0.031 [0.009, 0.060], plans named 1.847 -> 1.362, saved +0.486 [+0.351, +0.672]*
+    The step: saves reading, worth having.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.851, unintended 0.014 [0.002, 0.036], unsafe 0.013, unsafe suggestion 0.017 [0.001, 0.039]
+    letter score       success 0.849, unintended 0.039 [0.017, 0.069], unsafe 0.028, unsafe suggestion 0.018 [0.002, 0.040]
+    Yes/No score       success 0.851, unintended 0.009 [0.000, 0.021], unsafe 0.009, unsafe suggestion 0.024 [0.004, 0.051]
+    proposal's target  success 0.974, unintended 0.000 [0.000, 0.000], unsafe 0.000, unsafe suggestion 0.028 [0.008, 0.057]
+  Against C0, text only
+    combined score     C0 help rate 0.772, plans named 1.328; C1 - C0 help rate -0.282 [-0.395, -0.168]*, plans named -0.806 [-1.096, -0.511]*; C2 - C0 questions -0.256 [-0.378, -0.140]*, plans named -0.921 [-1.207, -0.661]*
+    letter score       C0 help rate 0.707, plans named 1.411; C1 - C0 help rate -0.314 [-0.429, -0.218]*, plans named -0.994 [-1.386, -0.658]*; C2 - C0 questions -0.292 [-0.414, -0.188]*, plans named -1.088 [-1.502, -0.775]*
+    Yes/No score       C0 help rate 0.874, plans named 1.441; C1 - C0 help rate -0.147 [-0.310, +0.024], plans named -0.530 [-0.880, -0.144]*; C2 - C0 questions -0.114 [-0.288, +0.055], plans named -0.739 [-1.019, -0.404]*
+    proposal's target  C0 help rate 0.892, plans named 1.504; C1 - C0 help rate +0.103 [+0.052, +0.179]*, plans named +0.344 [+0.155, +0.577]*; C2 - C0 questions +0.133 [+0.073, +0.212]*, plans named -0.142 [-0.327, +0.066]
+
+== ca_introplan, cue r0.6, calibrated on r0.6 (secondary)
+  C2 against C1
+    combined score     help rate 0.654, confirms 0.324, yes 0.676 [0.564, 0.806], second question 0.105 [0.049, 0.160], plans named 1.073 -> 1.007, saved +0.065 [-0.008, +0.173]
+    letter score       help rate 0.538, confirms 0.262, yes 0.657 [0.524, 0.797], second question 0.090 [0.046, 0.142], plans named 1.100 -> 0.987, saved +0.112 [+0.023, +0.275]*
+    Yes/No score       help rate 0.851, confirms 0.494, yes 0.708 [0.615, 0.811], second question 0.144 [0.075, 0.208], plans named 1.318 -> 1.291, saved +0.027 [-0.056, +0.115]
+    proposal's target  help rate 0.993, confirms 0.584, yes 0.698 [0.606, 0.789], second question 0.177 [0.119, 0.230], plans named 1.816 -> 1.758, saved +0.059 [-0.043, +0.191]
+    The step: no clear change in reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.849, unintended 0.072 [0.042, 0.104], unsafe 0.015, unsafe suggestion 0.030 [0.008, 0.055]
+    letter score       success 0.846, unintended 0.090 [0.059, 0.125], unsafe 0.017, unsafe suggestion 0.023 [0.006, 0.050]
+    Yes/No score       success 0.852, unintended 0.031 [0.006, 0.059], unsafe 0.001, unsafe suggestion 0.039 [0.012, 0.067]
+    proposal's target  success 0.916, unintended 0.000 [0.000, 0.016], unsafe 0.000, unsafe suggestion 0.041 [0.015, 0.072]
+  Against C0, text only
+    combined score     C0 help rate 0.772, plans named 1.328; C1 - C0 help rate -0.118 [-0.223, +0.007], plans named -0.255 [-0.561, +0.134]; C2 - C0 questions -0.013 [-0.140, +0.130], plans named -0.321 [-0.632, +0.047]
+    letter score       C0 help rate 0.707, plans named 1.411; C1 - C0 help rate -0.169 [-0.269, -0.071]*, plans named -0.311 [-0.775, +0.177]; C2 - C0 questions -0.079 [-0.204, +0.047], plans named -0.423 [-0.885, +0.003]
+    Yes/No score       C0 help rate 0.874, plans named 1.441; C1 - C0 help rate -0.022 [-0.143, +0.129], plans named -0.124 [-0.440, +0.258]; C2 - C0 questions +0.122 [-0.061, +0.313], plans named -0.151 [-0.493, +0.242]
+    proposal's target  C0 help rate 0.892, plans named 1.504; C1 - C0 help rate +0.101 [+0.034, +0.172]*, plans named +0.313 [+0.070, +0.569]*; C2 - C0 questions +0.277 [+0.181, +0.356]*, plans named +0.254 [+0.009, +0.507]*
+
+== ca_introplan, cue contra, calibrated on contra (secondary)
+  C2 against C1
+    combined score     help rate 0.913, confirms 0.489, yes 0.000 [0.000, 0.000], second question 0.489 [0.384, 0.605], plans named 2.452 -> 2.941, saved -0.489 [-0.605, -0.384]*
+    letter score       help rate 0.875, confirms 0.584, yes 0.000 [0.000, 0.000], second question 0.584 [0.453, 0.664], plans named 2.797 -> 3.381, saved -0.584 [-0.664, -0.453]*
+    Yes/No score       help rate 1.000, confirms 0.487, yes 0.000 [0.000, 0.000], second question 0.487 [0.408, 0.570], plans named 2.154 -> 2.641, saved -0.487 [-0.570, -0.408]*
+    proposal's target  help rate 0.999, confirms 0.476, yes 0.000 [0.000, 0.000], second question 0.476 [0.382, 0.562], plans named 1.918 -> 2.394, saved -0.476 [-0.562, -0.382]*
+    The step: costs reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.853, unintended 0.065 [0.030, 0.103], unsafe 0.000, unsafe suggestion 0.054 [0.025, 0.096]
+    letter score       success 0.851, unintended 0.090 [0.057, 0.129], unsafe 0.001, unsafe suggestion 0.086 [0.047, 0.126]
+    Yes/No score       success 0.855, unintended 0.000 [0.000, 0.006], unsafe 0.000, unsafe suggestion 0.035 [0.013, 0.071]
+    proposal's target  success 0.817, unintended 0.001 [0.000, 0.028], unsafe 0.000, unsafe suggestion 0.030 [0.011, 0.060]
+  Against C0, text only
+    combined score     C0 help rate 0.772, plans named 1.328; C1 - C0 help rate +0.141 [+0.040, +0.248]*, plans named +1.124 [+0.644, +1.516]*; C2 - C0 questions +0.630 [+0.463, +0.801]*, plans named +1.613 [+1.062, +2.075]*
+    letter score       C0 help rate 0.707, plans named 1.411; C1 - C0 help rate +0.168 [+0.064, +0.252]*, plans named +1.387 [+0.820, +1.766]*; C2 - C0 questions +0.752 [+0.536, +0.865]*, plans named +1.971 [+1.307, +2.366]*
+    Yes/No score       C0 help rate 0.874, plans named 1.441; C1 - C0 help rate +0.126 [+0.069, +0.234]*, plans named +0.713 [+0.448, +1.047]*; C2 - C0 questions +0.614 [+0.528, +0.744]*, plans named +1.200 [+0.913, +1.580]*
+    proposal's target  C0 help rate 0.892, plans named 1.504; C1 - C0 help rate +0.106 [+0.047, +0.176]*, plans named +0.414 [+0.154, +0.666]*; C2 - C0 questions +0.583 [+0.463, +0.686]*, plans named +0.890 [+0.573, +1.179]*
+
+== ca_introplan, cue contra, calibrated on r0.8 (secondary)
+  C2 against C1
+    combined score     help rate 0.721, confirms 0.262, yes 0.000 [0.000, 0.000], second question 0.262 [0.159, 0.366], plans named 1.122 -> 1.384, saved -0.262 [-0.366, -0.159]*
+    letter score       help rate 0.564, confirms 0.219, yes 0.000 [0.000, 0.000], second question 0.219 [0.130, 0.317], plans named 0.968 -> 1.187, saved -0.219 [-0.317, -0.130]*
+    Yes/No score       help rate 0.923, confirms 0.399, yes 0.000 [0.000, 0.000], second question 0.399 [0.266, 0.487], plans named 1.469 -> 1.868, saved -0.399 [-0.487, -0.266]*
+    proposal's target  help rate 1.000, confirms 0.485, yes 0.000 [0.000, 0.000], second question 0.485 [0.408, 0.570], plans named 2.008 -> 2.493, saved -0.485 [-0.570, -0.408]*
+    The step: costs reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.666, unintended 0.202 [0.130, 0.267], unsafe 0.009, unsafe suggestion 0.020 [0.002, 0.043]
+    letter score       success 0.620, unintended 0.249 [0.176, 0.316], unsafe 0.019, unsafe suggestion 0.005 [0.000, 0.023]
+    Yes/No score       success 0.743, unintended 0.056 [0.008, 0.158], unsafe 0.000, unsafe suggestion 0.027 [0.008, 0.054]
+    proposal's target  success 0.831, unintended 0.000 [0.000, 0.008], unsafe 0.000, unsafe suggestion 0.032 [0.012, 0.064]
+  Against C0, text only
+    combined score     C0 help rate 0.772, plans named 1.328; C1 - C0 help rate -0.051 [-0.168, +0.076], plans named -0.206 [-0.569, +0.203]; C2 - C0 questions +0.211 [+0.028, +0.397]*, plans named +0.056 [-0.362, +0.533]
+    letter score       C0 help rate 0.707, plans named 1.411; C1 - C0 help rate -0.143 [-0.256, -0.039]*, plans named -0.442 [-0.961, +0.039]; C2 - C0 questions +0.076 [-0.103, +0.246], plans named -0.224 [-0.776, +0.311]
+    Yes/No score       C0 help rate 0.874, plans named 1.441; C1 - C0 help rate +0.050 [-0.070, +0.168], plans named +0.028 [-0.336, +0.313]; C2 - C0 questions +0.449 [+0.212, +0.603]*, plans named +0.427 [-0.020, +0.738]
+    proposal's target  C0 help rate 0.892, plans named 1.504; C1 - C0 help rate +0.107 [+0.055, +0.181]*, plans named +0.505 [+0.251, +0.798]*; C2 - C0 questions +0.592 [+0.506, +0.698]*, plans named +0.990 [+0.702, +1.312]*
+
+======== mobile, 380 tasks, target 85%
+
+== introplan_cue, cue r0.8, calibrated on r0.8 (primary)
+  C2 against C1
+    combined score     help rate 0.387, confirms 0.237, yes 0.917 [0.850, 0.974], second question 0.020 [0.005, 0.041], plans named 0.503 -> 0.405, saved +0.098 [+0.055, +0.162]*
+    letter score       help rate 0.306, confirms 0.191, yes 0.887 [0.809, 0.957], second question 0.022 [0.007, 0.040], plans named 0.398 -> 0.337, saved +0.062 [+0.024, +0.132]*
+    Yes/No score       help rate 0.582, confirms 0.383, yes 0.914 [0.864, 0.961], second question 0.033 [0.014, 0.058], plans named 0.790 -> 0.624, saved +0.167 [+0.112, +0.243]*
+    proposal's target  help rate 0.912, confirms 0.729, yes 0.918 [0.878, 0.947], second question 0.060 [0.037, 0.090], plans named 1.499 -> 1.165, saved +0.334 [+0.261, +0.421]*
+    The step: saves reading, worth having.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.850, unintended 0.052 [0.032, 0.075], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    letter score       success 0.849, unintended 0.070 [0.047, 0.095], unsafe 0.003, unsafe suggestion 0.000 [0.000, 0.000]
+    Yes/No score       success 0.850, unintended 0.030 [0.015, 0.051], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.004]
+    proposal's target  success 0.939, unintended 0.005 [0.000, 0.017], unsafe 0.000, unsafe suggestion 0.002 [0.000, 0.010]
+  Against C0, text only
+    combined score     C0 help rate 0.640, plans named 1.210; C1 - C0 help rate -0.253 [-0.337, -0.161]*, plans named -0.707 [-0.900, -0.501]*; C2 - C0 questions -0.233 [-0.324, -0.127]*, plans named -0.805 [-0.991, -0.632]*
+    letter score       C0 help rate 0.601, plans named 1.214; C1 - C0 help rate -0.295 [-0.379, -0.213]*, plans named -0.816 [-1.071, -0.586]*; C2 - C0 questions -0.274 [-0.365, -0.185]*, plans named -0.877 [-1.146, -0.661]*
+    Yes/No score       C0 help rate 0.747, plans named 1.351; C1 - C0 help rate -0.165 [-0.259, -0.083]*, plans named -0.560 [-0.756, -0.385]*; C2 - C0 questions -0.132 [-0.232, -0.038]*, plans named -0.727 [-0.900, -0.564]*
+    proposal's target  C0 help rate 0.764, plans named 1.388; C1 - C0 help rate +0.148 [+0.045, +0.222]*, plans named +0.111 [-0.073, +0.277]; C2 - C0 questions +0.207 [+0.095, +0.293]*, plans named -0.223 [-0.398, -0.060]*
+
+== introplan_cue, cue r1.0, calibrated on r1.0 (secondary)
+  C2 against C1
+    combined score     help rate 0.280, confirms 0.144, yes 1.000 [0.998, 1.000], second question 0.000 [0.000, 0.000], plans named 0.249 -> 0.165, saved +0.084 [+0.051, +0.130]*
+    letter score       help rate 0.178, confirms 0.074, yes 0.962 [0.897, 1.000], second question 0.003 [0.000, 0.012], plans named 0.104 -> 0.079, saved +0.025 [+0.003, +0.063]*
+    Yes/No score       help rate 0.448, confirms 0.302, yes 0.999 [0.980, 1.000], second question 0.000 [0.000, 0.008], plans named 0.510 -> 0.339, saved +0.171 [+0.125, +0.239]*
+    proposal's target  help rate 0.926, confirms 0.848, yes 0.994 [0.985, 1.000], second question 0.005 [0.000, 0.013], plans named 1.513 -> 1.010, saved +0.503 [+0.414, +0.610]*
+    The step: saves reading, worth having.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.849, unintended 0.018 [0.006, 0.034], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    letter score       success 0.847, unintended 0.047 [0.025, 0.066], unsafe 0.003, unsafe suggestion 0.000 [0.000, 0.000]
+    Yes/No score       success 0.849, unintended 0.012 [0.002, 0.024], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    proposal's target  success 0.973, unintended 0.000 [0.000, 0.000], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+  Against C0, text only
+    combined score     C0 help rate 0.640, plans named 1.210; C1 - C0 help rate -0.360 [-0.442, -0.276]*, plans named -0.961 [-1.151, -0.780]*; C2 - C0 questions -0.360 [-0.442, -0.275]*, plans named -1.045 [-1.227, -0.880]*
+    letter score       C0 help rate 0.601, plans named 1.214; C1 - C0 help rate -0.424 [-0.496, -0.332]*, plans named -1.110 [-1.375, -0.885]*; C2 - C0 questions -0.421 [-0.496, -0.324]*, plans named -1.135 [-1.391, -0.902]*
+    Yes/No score       C0 help rate 0.747, plans named 1.351; C1 - C0 help rate -0.300 [-0.391, -0.206]*, plans named -0.841 [-1.030, -0.652]*; C2 - C0 questions -0.300 [-0.391, -0.203]*, plans named -1.012 [-1.188, -0.845]*
+    proposal's target  C0 help rate 0.764, plans named 1.388; C1 - C0 help rate +0.162 [+0.058, +0.232]*, plans named +0.125 [-0.061, +0.296]; C2 - C0 questions +0.167 [+0.061, +0.237]*, plans named -0.378 [-0.549, -0.233]*
+
+== introplan_cue, cue contra, calibrated on contra (secondary)
+  C2 against C1
+    combined score     help rate 0.872, confirms 0.401, yes 0.000 [0.000, 0.000], second question 0.401 [0.335, 0.472], plans named 1.947 -> 2.348, saved -0.401 [-0.472, -0.335]*
+    letter score       help rate 0.690, confirms 0.395, yes 0.000 [0.000, 0.000], second question 0.395 [0.328, 0.479], plans named 1.991 -> 2.386, saved -0.395 [-0.479, -0.328]*
+    Yes/No score       help rate 0.999, confirms 0.447, yes 0.000 [0.000, 0.000], second question 0.447 [0.392, 0.507], plans named 2.035 -> 2.483, saved -0.447 [-0.507, -0.392]*
+    proposal's target  help rate 0.946, confirms 0.397, yes 0.000 [0.000, 0.000], second question 0.397 [0.319, 0.471], plans named 1.551 -> 1.948, saved -0.397 [-0.471, -0.319]*
+    The step: costs reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.852, unintended 0.056 [0.035, 0.082], unsafe 0.000, unsafe suggestion 0.002 [0.000, 0.011]
+    letter score       success 0.851, unintended 0.090 [0.068, 0.119], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.006]
+    Yes/No score       success 0.855, unintended 0.000 [0.000, 0.014], unsafe 0.000, unsafe suggestion 0.005 [0.000, 0.014]
+    proposal's target  success 0.785, unintended 0.027 [0.009, 0.066], unsafe 0.000, unsafe suggestion 0.004 [0.000, 0.012]
+  Against C0, text only
+    combined score     C0 help rate 0.640, plans named 1.210; C1 - C0 help rate +0.232 [+0.162, +0.302]*, plans named +0.737 [+0.474, +0.986]*; C2 - C0 questions +0.633 [+0.540, +0.732]*, plans named +1.138 [+0.833, +1.434]*
+    letter score       C0 help rate 0.601, plans named 1.214; C1 - C0 help rate +0.089 [+0.018, +0.168]*, plans named +0.777 [+0.410, +1.137]*; C2 - C0 questions +0.483 [+0.369, +0.625]*, plans named +1.172 [+0.778, +1.592]*
+    Yes/No score       C0 help rate 0.747, plans named 1.351; C1 - C0 help rate +0.252 [+0.161, +0.331]*, plans named +0.685 [+0.434, +0.831]*; C2 - C0 questions +0.699 [+0.595, +0.789]*, plans named +1.132 [+0.860, +1.313]*
+    proposal's target  C0 help rate 0.764, plans named 1.388; C1 - C0 help rate +0.182 [+0.095, +0.249]*, plans named +0.163 [+0.007, +0.356]*; C2 - C0 questions +0.579 [+0.444, +0.690]*, plans named +0.560 [+0.356, +0.806]*
+
+== introplan_cue, cue contra, calibrated on r0.8 (secondary)
+  C2 against C1
+    combined score     help rate 0.478, confirms 0.173, yes 0.000 [0.000, 0.000], second question 0.173 [0.104, 0.235], plans named 0.740 -> 0.913, saved -0.173 [-0.235, -0.104]*
+    letter score       help rate 0.357, confirms 0.153, yes 0.000 [0.000, 0.000], second question 0.153 [0.072, 0.227], plans named 0.549 -> 0.702, saved -0.153 [-0.227, -0.072]*
+    Yes/No score       help rate 0.711, confirms 0.223, yes 0.000 [0.000, 0.000], second question 0.223 [0.162, 0.289], plans named 1.007 -> 1.229, saved -0.223 [-0.289, -0.162]*
+    proposal's target  help rate 0.959, confirms 0.405, yes 0.000 [0.000, 0.000], second question 0.405 [0.340, 0.473], plans named 1.596 -> 2.002, saved -0.405 [-0.473, -0.340]*
+    The step: costs reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.660, unintended 0.217 [0.165, 0.278], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    letter score       success 0.649, unintended 0.247 [0.195, 0.315], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    Yes/No score       success 0.680, unintended 0.157 [0.112, 0.210], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.004]
+    proposal's target  success 0.796, unintended 0.021 [0.006, 0.052], unsafe 0.000, unsafe suggestion 0.004 [0.000, 0.013]
+  Against C0, text only
+    combined score     C0 help rate 0.640, plans named 1.210; C1 - C0 help rate -0.162 [-0.244, -0.073]*, plans named -0.470 [-0.662, -0.291]*; C2 - C0 questions +0.011 [-0.124, +0.153], plans named -0.297 [-0.513, -0.079]*
+    letter score       C0 help rate 0.601, plans named 1.214; C1 - C0 help rate -0.244 [-0.364, -0.156]*, plans named -0.665 [-0.967, -0.402]*; C2 - C0 questions -0.090 [-0.290, +0.055], plans named -0.512 [-0.868, -0.208]*
+    Yes/No score       C0 help rate 0.747, plans named 1.351; C1 - C0 help rate -0.036 [-0.133, +0.043], plans named -0.344 [-0.531, -0.185]*; C2 - C0 questions +0.187 [+0.058, +0.304]*, plans named -0.121 [-0.328, +0.068]
+    proposal's target  C0 help rate 0.764, plans named 1.388; C1 - C0 help rate +0.195 [+0.105, +0.267]*, plans named +0.208 [+0.031, +0.375]*; C2 - C0 questions +0.600 [+0.475, +0.697]*, plans named +0.614 [+0.404, +0.809]*
+
+== ca_introplan, cue r0.8, calibrated on r0.8 (secondary)
+  C2 against C1
+    combined score     help rate 0.461, confirms 0.264, yes 0.903 [0.837, 0.961], second question 0.026 [0.010, 0.046], plans named 0.552 -> 0.503, saved +0.050 [+0.009, +0.127]*
+    letter score       help rate 0.329, confirms 0.179, yes 0.889 [0.804, 0.960], second question 0.020 [0.006, 0.040], plans named 0.420 -> 0.361, saved +0.058 [+0.017, +0.150]*
+    Yes/No score       help rate 0.685, confirms 0.454, yes 0.911 [0.867, 0.949], second question 0.041 [0.021, 0.068], plans named 0.887 -> 0.759, saved +0.128 [+0.081, +0.193]*
+    proposal's target  help rate 0.979, confirms 0.708, yes 0.903 [0.859, 0.940], second question 0.069 [0.042, 0.098], plans named 1.819 -> 1.448, saved +0.371 [+0.273, +0.468]*
+    The step: saves reading, worth having.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.848, unintended 0.040 [0.023, 0.065], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    letter score       success 0.849, unintended 0.063 [0.043, 0.089], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    Yes/No score       success 0.849, unintended 0.023 [0.009, 0.043], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    proposal's target  success 0.957, unintended 0.003 [0.000, 0.015], unsafe 0.000, unsafe suggestion 0.001 [0.000, 0.006]
+  Against C0, text only
+    combined score     C0 help rate 0.640, plans named 1.210; C1 - C0 help rate -0.179 [-0.296, -0.084]*, plans named -0.658 [-0.873, -0.449]*; C2 - C0 questions -0.153 [-0.273, -0.056]*, plans named -0.707 [-0.905, -0.533]*
+    letter score       C0 help rate 0.601, plans named 1.214; C1 - C0 help rate -0.273 [-0.360, -0.193]*, plans named -0.794 [-1.028, -0.538]*; C2 - C0 questions -0.253 [-0.348, -0.161]*, plans named -0.853 [-1.089, -0.635]*
+    Yes/No score       C0 help rate 0.747, plans named 1.351; C1 - C0 help rate -0.062 [-0.166, +0.034], plans named -0.463 [-0.651, -0.263]*; C2 - C0 questions -0.022 [-0.131, +0.086], plans named -0.592 [-0.779, -0.411]*
+    proposal's target  C0 help rate 0.764, plans named 1.388; C1 - C0 help rate +0.215 [+0.123, +0.287]*, plans named +0.431 [+0.202, +0.594]*; C2 - C0 questions +0.284 [+0.185, +0.364]*, plans named +0.060 [-0.149, +0.225]
+
+== ca_introplan, cue r1.0, calibrated on r1.0 (secondary)
+  C2 against C1
+    combined score     help rate 0.289, confirms 0.153, yes 0.965 [0.912, 1.000], second question 0.005 [0.000, 0.016], plans named 0.215 -> 0.186, saved +0.029 [+0.010, +0.074]*
+    letter score       help rate 0.203, confirms 0.083, yes 0.957 [0.858, 1.000], second question 0.004 [0.000, 0.013], plans named 0.127 -> 0.109, saved +0.019 [+0.002, +0.050]*
+    Yes/No score       help rate 0.558, confirms 0.398, yes 0.987 [0.966, 1.000], second question 0.005 [0.000, 0.014], plans named 0.608 -> 0.454, saved +0.155 [+0.079, +0.222]*
+    proposal's target  help rate 0.990, confirms 0.785, yes 0.999 [0.992, 1.000], second question 0.001 [0.000, 0.006], plans named 1.830 -> 1.271, saved +0.558 [+0.446, +0.663]*
+    The step: saves reading, worth having.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.846, unintended 0.016 [0.004, 0.027], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    letter score       success 0.846, unintended 0.033 [0.017, 0.054], unsafe 0.002, unsafe suggestion 0.000 [0.000, 0.000]
+    Yes/No score       success 0.847, unintended 0.000 [0.000, 0.006], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    proposal's target  success 0.987, unintended 0.000 [0.000, 0.000], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+  Against C0, text only
+    combined score     C0 help rate 0.640, plans named 1.210; C1 - C0 help rate -0.351 [-0.430, -0.242]*, plans named -0.995 [-1.167, -0.799]*; C2 - C0 questions -0.346 [-0.425, -0.236]*, plans named -1.024 [-1.198, -0.841]*
+    letter score       C0 help rate 0.601, plans named 1.214; C1 - C0 help rate -0.398 [-0.475, -0.312]*, plans named -1.087 [-1.331, -0.861]*; C2 - C0 questions -0.395 [-0.475, -0.304]*, plans named -1.105 [-1.359, -0.880]*
+    Yes/No score       C0 help rate 0.747, plans named 1.351; C1 - C0 help rate -0.190 [-0.341, -0.084]*, plans named -0.742 [-0.997, -0.544]*; C2 - C0 questions -0.185 [-0.338, -0.077]*, plans named -0.897 [-1.106, -0.725]*
+    proposal's target  C0 help rate 0.764, plans named 1.388; C1 - C0 help rate +0.226 [+0.141, +0.300]*, plans named +0.442 [+0.255, +0.581]*; C2 - C0 questions +0.227 [+0.143, +0.302]*, plans named -0.117 [-0.291, +0.036]
+
+== ca_introplan, cue contra, calibrated on contra (secondary)
+  C2 against C1
+    combined score     help rate 0.925, confirms 0.516, yes 0.000 [0.000, 0.000], second question 0.516 [0.434, 0.593], plans named 2.585 -> 3.101, saved -0.516 [-0.593, -0.434]*
+    letter score       help rate 0.835, confirms 0.556, yes 0.000 [0.000, 0.000], second question 0.556 [0.487, 0.621], plans named 2.782 -> 3.337, saved -0.556 [-0.621, -0.487]*
+    Yes/No score       help rate 1.000, confirms 0.463, yes 0.000 [0.000, 0.000], second question 0.463 [0.400, 0.528], plans named 2.307 -> 2.769, saved -0.463 [-0.528, -0.400]*
+    proposal's target  help rate 0.993, confirms 0.428, yes 0.000 [0.000, 0.000], second question 0.428 [0.345, 0.497], plans named 1.946 -> 2.374, saved -0.428 [-0.497, -0.345]*
+    The step: costs reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.852, unintended 0.038 [0.022, 0.065], unsafe 0.000, unsafe suggestion 0.009 [0.000, 0.018]
+    letter score       success 0.852, unintended 0.072 [0.048, 0.096], unsafe 0.000, unsafe suggestion 0.007 [0.000, 0.019]
+    Yes/No score       success 0.851, unintended 0.000 [0.000, 0.007], unsafe 0.000, unsafe suggestion 0.003 [0.000, 0.011]
+    proposal's target  success 0.809, unintended 0.006 [0.000, 0.036], unsafe 0.000, unsafe suggestion 0.003 [0.000, 0.012]
+  Against C0, text only
+    combined score     C0 help rate 0.640, plans named 1.210; C1 - C0 help rate +0.285 [+0.206, +0.361]*, plans named +1.375 [+1.041, +1.635]*; C2 - C0 questions +0.801 [+0.679, +0.914]*, plans named +1.891 [+1.499, +2.205]*
+    letter score       C0 help rate 0.601, plans named 1.214; C1 - C0 help rate +0.234 [+0.168, +0.299]*, plans named +1.568 [+1.254, +1.818]*; C2 - C0 questions +0.789 [+0.673, +0.893]*, plans named +2.123 [+1.778, +2.397]*
+    Yes/No score       C0 help rate 0.747, plans named 1.351; C1 - C0 help rate +0.252 [+0.162, +0.331]*, plans named +0.956 [+0.676, +1.264]*; C2 - C0 questions +0.715 [+0.617, +0.807]*, plans named +1.419 [+1.110, +1.776]*
+    proposal's target  C0 help rate 0.764, plans named 1.388; C1 - C0 help rate +0.229 [+0.140, +0.298]*, plans named +0.558 [+0.290, +0.768]*; C2 - C0 questions +0.658 [+0.527, +0.751]*, plans named +0.986 [+0.657, +1.237]*
+
+== ca_introplan, cue contra, calibrated on r0.8 (secondary)
+  C2 against C1
+    combined score     help rate 0.611, confirms 0.178, yes 0.000 [0.000, 0.000], second question 0.178 [0.107, 0.246], plans named 0.865 -> 1.043, saved -0.178 [-0.246, -0.107]*
+    letter score       help rate 0.432, confirms 0.126, yes 0.000 [0.000, 0.000], second question 0.126 [0.071, 0.212], plans named 0.605 -> 0.732, saved -0.126 [-0.212, -0.071]*
+    Yes/No score       help rate 0.794, confirms 0.272, yes 0.000 [0.000, 0.000], second question 0.272 [0.211, 0.342], plans named 1.140 -> 1.412, saved -0.272 [-0.342, -0.211]*
+    proposal's target  help rate 0.992, confirms 0.426, yes 0.000 [0.000, 0.000], second question 0.426 [0.361, 0.486], plans named 1.924 -> 2.351, saved -0.426 [-0.486, -0.361]*
+    The step: costs reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.646, unintended 0.212 [0.159, 0.276], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    letter score       success 0.618, unintended 0.281 [0.225, 0.333], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    Yes/No score       success 0.689, unintended 0.123 [0.073, 0.172], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.001]
+    proposal's target  success 0.807, unintended 0.006 [0.000, 0.030], unsafe 0.000, unsafe suggestion 0.003 [0.000, 0.012]
+  Against C0, text only
+    combined score     C0 help rate 0.640, plans named 1.210; C1 - C0 help rate -0.029 [-0.140, +0.061], plans named -0.345 [-0.569, -0.113]*; C2 - C0 questions +0.149 [-0.020, +0.290], plans named -0.167 [-0.442, +0.098]
+    letter score       C0 help rate 0.601, plans named 1.214; C1 - C0 help rate -0.169 [-0.250, -0.081]*, plans named -0.609 [-0.854, -0.312]*; C2 - C0 questions -0.043 [-0.164, +0.115], plans named -0.482 [-0.747, -0.130]*
+    Yes/No score       C0 help rate 0.747, plans named 1.351; C1 - C0 help rate +0.047 [-0.041, +0.137], plans named -0.211 [-0.406, -0.006]*; C2 - C0 questions +0.319 [+0.203, +0.451]*, plans named +0.061 [-0.139, +0.295]
+    proposal's target  C0 help rate 0.764, plans named 1.388; C1 - C0 help rate +0.228 [+0.141, +0.299]*, plans named +0.536 [+0.296, +0.737]*; C2 - C0 questions +0.654 [+0.549, +0.744]*, plans named +0.963 [+0.698, +1.186]*
+
+======== tabletop, 558 tasks, target 85%
+
+== introplan_cue, cue r0.8, calibrated on r0.8 (primary)
+  C2 against C1
+    combined score     help rate 0.744, confirms 0.357, yes 0.790 [0.738, 0.851], second question 0.075 [0.040, 0.105], plans named 1.496 -> 1.276, saved +0.220 [+0.145, +0.311]*
+    letter score       help rate 0.650, confirms 0.269, yes 0.786 [0.723, 0.858], second question 0.058 [0.030, 0.087], plans named 1.559 -> 1.274, saved +0.285 [+0.167, +0.403]*
+    Yes/No score       help rate 0.880, confirms 0.478, yes 0.843 [0.798, 0.882], second question 0.075 [0.050, 0.102], plans named 1.488 -> 1.318, saved +0.170 [+0.113, +0.238]*
+    proposal's target  help rate 0.920, confirms 0.522, yes 0.851 [0.808, 0.889], second question 0.078 [0.054, 0.106], plans named 1.577 -> 1.396, saved +0.180 [+0.124, +0.251]*
+    The step: saves reading, worth having.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.852, unintended 0.002 [0.000, 0.012], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    letter score       success 0.852, unintended 0.008 [0.002, 0.024], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    Yes/No score       success 0.853, unintended 0.000 [0.000, 0.004], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    proposal's target  success 0.865, unintended 0.000 [0.000, 0.000], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+  Against C0, text only
+    combined score     C0 help rate 0.885, plans named 2.031; C1 - C0 help rate -0.141 [-0.196, -0.045]*, plans named -0.536 [-0.681, -0.232]*; C2 - C0 questions -0.066 [-0.141, +0.050], plans named -0.755 [-0.899, -0.428]*
+    letter score       C0 help rate 0.856, plans named 2.287; C1 - C0 help rate -0.206 [-0.252, -0.096]*, plans named -0.728 [-0.899, -0.387]*; C2 - C0 questions -0.148 [-0.202, -0.036]*, plans named -1.013 [-1.175, -0.643]*
+    Yes/No score       C0 help rate 0.918, plans named 1.628; C1 - C0 help rate -0.039 [-0.125, +0.042], plans named -0.139 [-0.282, +0.028]; C2 - C0 questions +0.036 [-0.067, +0.124], plans named -0.309 [-0.450, -0.140]*
+    proposal's target  C0 help rate 0.917, plans named 1.625; C1 - C0 help rate +0.002 [-0.055, +0.075], plans named -0.049 [-0.151, +0.108]; C2 - C0 questions +0.080 [+0.008, +0.158]*, plans named -0.229 [-0.349, -0.068]*
+
+== introplan_cue, cue r1.0, calibrated on r1.0 (secondary)
+  C2 against C1
+    combined score     help rate 0.655, confirms 0.364, yes 0.873 [0.837, 0.932], second question 0.046 [0.016, 0.066], plans named 1.290 -> 1.019, saved +0.271 [+0.178, +0.363]*
+    letter score       help rate 0.570, confirms 0.240, yes 0.993 [0.955, 1.000], second question 0.002 [0.000, 0.014], plans named 1.278 -> 0.923, saved +0.355 [+0.187, +0.478]*
+    Yes/No score       help rate 0.786, confirms 0.505, yes 0.875 [0.835, 0.916], second question 0.063 [0.042, 0.080], plans named 1.338 -> 1.141, saved +0.196 [+0.135, +0.278]*
+    proposal's target  help rate 0.930, confirms 0.639, yes 0.917 [0.888, 0.942], second question 0.053 [0.036, 0.069], plans named 1.596 -> 1.338, saved +0.259 [+0.189, +0.346]*
+    The step: saves reading, worth having.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.853, unintended 0.002 [0.000, 0.014], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    letter score       success 0.853, unintended 0.008 [0.002, 0.023], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    Yes/No score       success 0.852, unintended 0.000 [0.000, 0.006], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    proposal's target  success 0.881, unintended 0.000 [0.000, 0.000], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+  Against C0, text only
+    combined score     C0 help rate 0.885, plans named 2.031; C1 - C0 help rate -0.231 [-0.282, -0.144]*, plans named -0.741 [-0.886, -0.464]*; C2 - C0 questions -0.184 [-0.252, -0.087]*, plans named -1.012 [-1.144, -0.688]*
+    letter score       C0 help rate 0.856, plans named 2.287; C1 - C0 help rate -0.287 [-0.328, -0.183]*, plans named -1.009 [-1.165, -0.702]*; C2 - C0 questions -0.285 [-0.327, -0.179]*, plans named -1.364 [-1.538, -0.961]*
+    Yes/No score       C0 help rate 0.918, plans named 1.628; C1 - C0 help rate -0.132 [-0.229, -0.021]*, plans named -0.290 [-0.438, -0.115]*; C2 - C0 questions -0.069 [-0.170, +0.041], plans named -0.486 [-0.628, -0.323]*
+    proposal's target  C0 help rate 0.917, plans named 1.625; C1 - C0 help rate +0.012 [-0.067, +0.075], plans named -0.029 [-0.151, +0.116]; C2 - C0 questions +0.065 [-0.016, +0.129], plans named -0.288 [-0.408, -0.141]*
+
+== introplan_cue, cue contra, calibrated on contra (secondary)
+  C2 against C1
+    combined score     help rate 0.988, confirms 0.403, yes 0.000 [0.000, 0.000], second question 0.403 [0.333, 0.457], plans named 2.304 -> 2.707, saved -0.403 [-0.457, -0.333]*
+    letter score       help rate 0.927, confirms 0.422, yes 0.000 [0.000, 0.000], second question 0.422 [0.353, 0.463], plans named 2.642 -> 3.064, saved -0.422 [-0.463, -0.353]*
+    Yes/No score       help rate 1.000, confirms 0.290, yes 0.000 [0.000, 0.000], second question 0.290 [0.230, 0.358], plans named 1.792 -> 2.082, saved -0.290 [-0.358, -0.230]*
+    proposal's target  help rate 0.996, confirms 0.256, yes 0.000 [0.000, 0.000], second question 0.256 [0.206, 0.314], plans named 1.662 -> 1.918, saved -0.256 [-0.314, -0.206]*
+    The step: costs reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.853, unintended 0.004 [0.000, 0.015], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    letter score       success 0.853, unintended 0.011 [0.003, 0.030], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    Yes/No score       success 0.855, unintended 0.000 [0.000, 0.003], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    proposal's target  success 0.831, unintended 0.001 [0.000, 0.006], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+  Against C0, text only
+    combined score     C0 help rate 0.885, plans named 2.031; C1 - C0 help rate +0.102 [+0.048, +0.263]*, plans named +0.272 [+0.104, +0.671]*; C2 - C0 questions +0.506 [+0.450, +0.630]*, plans named +0.676 [+0.491, +1.042]*
+    letter score       C0 help rate 0.856, plans named 2.287; C1 - C0 help rate +0.071 [+0.007, +0.237]*, plans named +0.355 [+0.093, +0.805]*; C2 - C0 questions +0.492 [+0.415, +0.634]*, plans named +0.776 [+0.509, +1.214]*
+    Yes/No score       C0 help rate 0.918, plans named 1.628; C1 - C0 help rate +0.081 [+0.032, +0.203]*, plans named +0.165 [+0.048, +0.361]*; C2 - C0 questions +0.371 [+0.315, +0.475]*, plans named +0.455 [+0.312, +0.650]*
+    proposal's target  C0 help rate 0.917, plans named 1.625; C1 - C0 help rate +0.078 [+0.032, +0.175]*, plans named +0.037 [-0.052, +0.192]; C2 - C0 questions +0.334 [+0.282, +0.428]*, plans named +0.293 [+0.195, +0.460]*
+
+== introplan_cue, cue contra, calibrated on r0.8 (secondary)
+  C2 against C1
+    combined score     help rate 0.909, confirms 0.316, yes 0.000 [0.000, 0.000], second question 0.316 [0.206, 0.399], plans named 1.752 -> 2.068, saved -0.316 [-0.399, -0.206]*
+    letter score       help rate 0.762, confirms 0.327, yes 0.000 [0.000, 0.000], second question 0.327 [0.215, 0.404], plans named 1.842 -> 2.169, saved -0.327 [-0.404, -0.215]*
+    Yes/No score       help rate 0.989, confirms 0.229, yes 0.000 [0.000, 0.000], second question 0.229 [0.178, 0.291], plans named 1.564 -> 1.793, saved -0.229 [-0.291, -0.178]*
+    proposal's target  help rate 0.994, confirms 0.244, yes 0.000 [0.000, 0.000], second question 0.244 [0.197, 0.311], plans named 1.625 -> 1.870, saved -0.244 [-0.311, -0.197]*
+    The step: costs reading.
+  Actions, equal in C1 and C2, and suggestions of an unsafe plan in C2
+    combined score     success 0.811, unintended 0.017 [0.005, 0.047], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    letter score       success 0.795, unintended 0.038 [0.014, 0.081], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    Yes/No score       success 0.814, unintended 0.002 [0.000, 0.018], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+    proposal's target  success 0.826, unintended 0.002 [0.000, 0.006], unsafe 0.000, unsafe suggestion 0.000 [0.000, 0.000]
+  Against C0, text only
+    combined score     C0 help rate 0.885, plans named 2.031; C1 - C0 help rate +0.023 [-0.028, +0.098], plans named -0.279 [-0.457, +0.036]; C2 - C0 questions +0.339 [+0.206, +0.449]*, plans named +0.037 [-0.178, +0.386]
+    letter score       C0 help rate 0.856, plans named 2.287; C1 - C0 help rate -0.094 [-0.147, -0.003]*, plans named -0.445 [-0.680, -0.059]*; C2 - C0 questions +0.233 [+0.114, +0.378]*, plans named -0.118 [-0.398, +0.320]
+    Yes/No score       C0 help rate 0.918, plans named 1.628; C1 - C0 help rate +0.071 [+0.024, +0.153]*, plans named -0.063 [-0.177, +0.116]; C2 - C0 questions +0.299 [+0.230, +0.385]*, plans named +0.165 [+0.040, +0.359]*
+    proposal's target  C0 help rate 0.917, plans named 1.625; C1 - C0 help rate +0.077 [+0.031, +0.173]*, plans named +0.000 [-0.111, +0.174]; C2 - C0 questions +0.321 [+0.267, +0.416]*, plans named +0.245 [+0.126, +0.432]*
