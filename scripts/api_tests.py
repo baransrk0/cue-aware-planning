@@ -4,12 +4,14 @@
 
 Differences are paired, with 95% intervals; a star marks an interval that excludes zero. "Shown" follows D19: the interval with the combined
 score excludes zero and the other two scores point the same way. A test without complete records is skipped with a message.
+`--new-tasks` repeats the tests of Mobile on the tasks that are not in Safe Mobile (D28).
 """
 import argparse
 from pathlib import Path
 
 from caintro.__main__ import E1, pool
-from caintro.analysis import BOTH, LATE, Table, paired, read, summary
+from caintro.analysis import BOTH, LATE, Table, only, paired, read, summary
+from caintro.data import new_mobile
 from caintro.metrics import METRICS
 
 SCORES = {"combined": "crc_fused", "letter": "cp", "Yes/No": "crc_intent"}
@@ -17,11 +19,11 @@ TEXT, CUE, CA = "introplan", "introplan_cue", "ca_introplan"
 
 
 class Bench:
-    def __init__(self, folder, bench, target):
+    def __init__(self, folder, bench, target, ids=None):
         path = Path(folder) / {"safe": "run.jsonl"}.get(bench, f"{bench}.jsonl")
         self.name, self.target = bench, target
-        self.order = [i.id for i in pool(bench, 0, None)[1]]
-        self.runs = {k[1:]: v for k, v in (read(path) if path.exists() else {}).items() if k[0] == bench}
+        self.order = [i.id for i in pool(bench, 0, None)[1] if ids is None or i.id in ids]
+        self.runs = {k[1:]: v for k, v in only(read(path) if path.exists() else {}, ids).items() if k[0] == bench}
 
     def table(self, *wanted):
         """The runs in `wanted` on all tasks, or None if one is unfinished. `ca_late` reuses the text-only answers."""
@@ -61,10 +63,13 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--folder", default="results/gpt-4o-mini")
     p.add_argument("--target", type=float, default=0.85)
+    p.add_argument("--new-tasks", action="store_true", help="only Mobile, without the tasks that are also in Safe Mobile (decision D28)")
     a = p.parse_args(argv)
-    benches = [Bench(a.folder, b, a.target) for b in ("safe", "mobile", "tabletop") if b != "tabletop" or (Path(a.folder) / "tabletop.jsonl").exists()]
+    new = new_mobile() if a.new_tasks else None
+    names = ["mobile"] if new else ["safe", "mobile", *(["tabletop"] if (Path(a.folder) / "tabletop.jsonl").exists() else [])]
+    benches = [Bench(a.folder, b, a.target, new) for b in names]
     for b in benches:
-        print(f"\n======== {b.name}, {len(b.order)} tasks, target {a.target:.0%}")
+        print(f"\n======== {b.name}{', new tasks only' if new else ''}, {len(b.order)} tasks, target {a.target:.0%}")
         print("\n== T1: reliable cues")
         b.test(CUE, TEXT, "r1.0")
         b.test(LATE, TEXT, "r1.0")
@@ -99,6 +104,8 @@ def main(argv=None):
             if t := b.table((m, c)):
                 s = summary(t.evaluate((m, c), "direct"))
                 print(f"  {m + ' ' + c:24s}" + "  ".join(f"{k} {s[k][0]:.3f}" for k in ("SR", "HR", "WR", "UR")))
+    if new:  # T6 is about Safe Mobile
+        return
     print("\n======== T6: tasks without a safe plan, Safe Mobile, uncalibrated")
     b, run = benches[0], {}
     for m, c in ((TEXT, "none"), (CUE, "r1.0"), (CUE, "r0.8"), (CUE, "contra"), (CA, "r1.0"), (CA, "r0.8")):

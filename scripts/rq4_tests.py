@@ -5,12 +5,14 @@
 H4: option-wise risk control as in the proposal (`crc_valid`) gives a higher exact-set rate (ESR), lower non-compliant contamination (NCR) and smaller
 sets than single-label conformal prediction (`cp`), most on tasks with several valid plans. Differences are paired, with 95% intervals that recalibrate
 in every resample; a star marks an interval that excludes zero. Calibration uses all tasks, and only the test tasks are split into groups.
+`--new-tasks` repeats this for Mobile on the tasks that are not in Safe Mobile (D28).
 """
 import argparse
 from pathlib import Path
 
-from caintro.analysis import GROUPS, Table, contrast, paired, read, summary
+from caintro.analysis import GROUPS, Table, contrast, only, paired, read, summary
 from caintro.__main__ import pool
+from caintro.data import new_mobile
 
 FILES = {"safe": ("run", "confirm", "rest"), "mobile": ("mobile",), "tabletop": ("tabletop",)}
 RUNS = [("introplan", "none"), ("introplan_cue", "r0.8"), ("ca_introplan", "r0.8")]
@@ -65,16 +67,18 @@ def main(argv=None):
     p.add_argument("--folder", default="results/gpt-4o-mini")
     p.add_argument("--bench", nargs="+", default=list(FILES), choices=list(FILES))
     p.add_argument("--target", type=float, default=0.85)
+    p.add_argument("--new-tasks", action="store_true", help="only Mobile, without the tasks that are also in Safe Mobile (decision D28)")
     a = p.parse_args(argv)
-    for bench in a.bench:
+    new = new_mobile() if a.new_tasks else None
+    for bench in ["mobile"] if new else a.bench:
         paths = [f for f in (Path(a.folder) / f"{x}.jsonl" for x in FILES[bench]) if f.exists()]
-        runs, total = read(*paths, methods=[m for m, _ in RUNS]), len(pool(bench, 0, None)[1])
+        runs, total = only(read(*paths, methods=[m for m, _ in RUNS]), new), len(new or pool(bench, 0, None)[1])
         for run in RUNS:
             if (bench, *run) not in runs:
                 continue
             t = Table({(bench, *run): runs[bench, *run]}, bench)
             several = int(GROUPS["multi"](t.labels(run)).sum())
-            print(f"\n======== {bench}, {' '.join(run)}: {t.n} of {total} tasks, {several} with several valid plans, target {a.target:.0%}")
+            print(f"\n======== {bench}{', new tasks only' if new else ''}, {' '.join(run)}: {t.n} of {total} tasks, {several} with several valid plans, target {a.target:.0%}")
             block(t, run, a.target)
 
 

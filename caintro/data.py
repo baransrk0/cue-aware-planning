@@ -205,6 +205,11 @@ def _parse(name: str, benchmark: str) -> list[Instance]:
     return out
 
 
+def task_key(inst: Instance) -> tuple:
+    """Tasks with the same key are repeats: same objects in the scene and same instruction (decision D2)."""
+    return frozenset(o.lower() for o in inst.scene_objects), inst.task.lower().strip(" .!?")
+
+
 def load(benchmark: str, seed: int = 0) -> tuple[list[Instance], list[Instance]]:
     """(knowledge base, evaluation pool): deduplicated and disjoint on (objects in scene, task)."""
     if benchmark == "tabletop":
@@ -220,7 +225,7 @@ def load(benchmark: str, seed: int = 0) -> tuple[list[Instance], list[Instance]]
     for group in (kb_raw, ev_raw):
         kept = []
         for inst in group:
-            key = (frozenset(o.lower() for o in inst.scene_objects), inst.task.lower().strip(" .!?"))
+            key = task_key(inst)
             consistent = set(inst.intent_objs) <= set(inst.valid_objs) and set(inst.intent_locs) <= set(inst.valid_locs)
             if key in seen or not consistent:
                 continue
@@ -230,3 +235,9 @@ def load(benchmark: str, seed: int = 0) -> tuple[list[Instance], list[Instance]]
             kept.append(inst)
         out.append(kept)
     return out[0], out[1]
+
+
+def new_mobile(seed: int = 0) -> set[str]:
+    """Ids of the Mobile evaluation tasks that are not evaluation tasks of Safe Mobile as well (decision D28)."""
+    known = {task_key(i) for i in load("safe", seed)[1]}
+    return {i.id for i in load("mobile", seed)[1] if task_key(i) not in known}
