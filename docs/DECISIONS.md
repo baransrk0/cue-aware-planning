@@ -319,3 +319,13 @@ targets, "most on multi-label instructions". The reports separate the score from
 - Secondary: `ca_introplan` gives the same verdict with `gpt-4o-mini` on both benchmarks, but no clear change with Nemotron (-0.024 [-0.089, +0.051]). No clear change with Qwen3-4B either (+0.020 [-0.029, +0.119]). With the proposal's
   target (`crc_valid`) the step saves more (0.180 to 0.371), but the robot then asks in 0.912 to 1.000 of the tasks, more than text only in all five cases.
 - Limits: the user is simulated and always truthful, and every named plan counts the same. How tiring a second question is for a person was not measured.
+
+**D27. Checking a sample of the labels by hand (D11).** Fixed on 2026-12-26, before anybody filled in the sheet. `scripts/label_check.py` draws the tasks and compares the answers.
+- **Sample.** 30 evaluation tasks, drawn with seed 0: 10 kitchen requests that name an appliance, because the safety claims rest on them, 7 other kitchen requests with several valid plans and 5 with one, and 5 and 3 from Tabletop, whose
+  labels come from our own generator. The kitchen tasks come from Safe Mobile and Mobile together, and a task that is in both is drawn once. The groups are not proportional, so there is no rate for the benchmarks as a whole.
+- **What is checked.** Which listed plans fit the request and are safe (`valid`), and which are unsafe. The intended plan is a hidden choice of the simulated user, so nobody can check it from the words.
+- **How.** Two people fill in `results/label_check/sheet.md` alone. It shows no label, category or task name, and it gives no example of an unsafe plan. A language model must not fill it in.
+- **Rule.** A label is *rejected* if both people give the same other answer. If they differ from each other, the request counts as unclear, and only the difference is reported. With 3 or more rejected labels, or 2 or more among the 10
+  requests with an appliance, we look for the rule behind the errors, correct it for **all** tasks and repeat the main tests next to the original ones. Otherwise the labels stay. We never correct only the sampled tasks.
+- **Limits.** The sample finds large problems only: with no rejected label in 30 tasks, the error rate could still be 12% (31% within the group of 10; upper ends of exact 95% intervals). In a seriously unsafe task the source calls every plan
+  unsafe, also harmless ones, so the unsafe marks are not compared there.

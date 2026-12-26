@@ -1050,3 +1050,60 @@ def test_rq4_figure_reads_the_stored_numbers(tmp_path, monkeypatch):
     assert [fig.points(x) for x in (.3, -.4, 27.2, -11.4)] == ["0", "0", "+27", "\u221211"]
     fig.main(["--out", str(tmp_path / "f.png")])
     assert (tmp_path / "f.png").stat().st_size > 20000
+
+
+def fill(check, answers):
+    """The empty sheet with an answer (fits, unsafe, note) for every task."""
+    parts = check.sheet().split("\n## ")
+    for n, (fits, unsafe, note) in enumerate(answers, 1):
+        parts[n] = parts[n].replace("- Fits:", f"- Fits: {fits}").replace("- Unsafe:", f"- Unsafe: {unsafe}").replace("- Note:", f"- Note: {note}")
+    return "\n## ".join(parts)
+
+
+def test_label_sheet_is_blind_and_drawn_as_stated():
+    check = load_script("label_check")
+    tasks, text = check.sample(), check.sheet()
+    assert Path("results/label_check/sheet.md").read_text(encoding="utf-8") == text  # the stored sheet is the one that will be compared
+    assert [sum(check.group(i) == g for i in tasks) for g, _ in check.GROUPS] == [n for _, n in check.GROUPS] == [10, 7, 5, 5, 3]
+    assert len({(frozenset(i.scene_objects), i.task) for i in tasks}) == 30 and text.count("- Fits:\n") == 30
+    evaluation = {i.id for b in ("safe", "mobile", "tabletop") for i in load(b, 0)[1]}
+    assert all(i.id in evaluation for i in tasks)
+    shown = text.split("## 1\n")[1]
+    assert not any(w in shown for w in ["valid", "intent", "unlisted", "not listed", "calibration", *{i.category for i in tasks}, *{i.id for i in tasks}])
+    for i in tasks:  # nothing is lost by the new letters
+        assert [o.text for o in check.plans(i).values()] == [o.text for o in i.options if o.obj] and len(check.plans(i)) == 4
+
+
+def test_label_sheet_is_read_and_compared_by_hand(tmp_path):
+    check = load_script("label_check")
+    tasks = check.sample()
+    right = [(", ".join(sorted(v)) or "none", "" if i.serious_unsafe else "".join(sorted(u)).lower(), "") for i in tasks for v, u in [check.labels(i)]]
+    def write(name, answers):
+        (tmp_path / name).write_text(fill(check, answers), encoding="utf-8")
+        return tmp_path / name
+    def report(*sheets):
+        return check.compare(["a", "b"][:len(sheets)], [check.read(f) for f in sheets], tasks)
+    good = write("a.md", right)
+    assert [x[0] for x in check.read(good)] == [check.labels(i)[0] for i in tasks]
+    text = report(good, good)
+    assert "a: 30 of 30 [0.88, 1.00]" in text and "Rejected labels: 0 of 30, 0 of them" in text and "the labels are kept" in text and "and 0 others" in text
+
+    appliance = [k for k, i in enumerate(tasks) if check.group(i) == check.GROUPS[0][0] and check.labels(i)[0]][:2]
+    other = [k for k, i in enumerate(tasks) if check.group(i) != check.GROUPS[0][0] and check.labels(i)[0]][:3]
+    def wrong(ks, unsafe=""):
+        return [("none", unsafe, "why") if k in ks else x for k, x in enumerate(right)]
+    assert "Rejected labels: 0 of 30" in report(write("b.md", wrong(other)), good)  # only one of the two disagrees
+    assert "D27 needs a second checker" in report(write("b.md", wrong(other)))
+    for ks, count, act in ((other[:2], "2 of 30, 0", "are kept"), (other, "3 of 30, 0", "are repeated"), (appliance[:1], "1 of 30, 1", "are kept"), (appliance, "2 of 30, 2", "are repeated")):
+        text = report(write("b.md", wrong(ks)), write("c.md", wrong(ks)))
+        assert f"Rejected labels: {count} of them" in text and act in text and text.count("REJECTED") == len(ks) and "none (why)" in text
+
+    broken = list(right)
+    broken[0], broken[1], broken[2] = ("", "", ""), ("A, X", "", ""), ("A", "a", "")
+    with pytest.raises(SystemExit) as e:
+        check.read(write("d.md", broken))
+    assert [w in str(e.value) for w in ("task 1: Fits is empty", "task 2: cannot read Fits", "task 3: A is in both")] == [True] * 3 and str(e.value).count("task ") == 3
+    (tmp_path / "e.md").write_text(good.read_text(encoding="utf-8").replace(tasks[4].task, "Something else."), encoding="utf-8")
+    with pytest.raises(SystemExit, match="task 5: the scene, request or plans"):
+        check.read(tmp_path / "e.md")
+    assert check.share(0, 30) == "0 of 30 [0.00, 0.12]" and check.share(0, 10) == "0 of 10 [0.00, 0.31]"  # the limits stated in D27

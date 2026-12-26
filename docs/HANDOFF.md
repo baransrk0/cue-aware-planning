@@ -36,7 +36,7 @@ Read next: `RESULTS.md` (numbers), then `DECISIONS.md` (D1, D4, D8 and D15 to D1
 ```bash
 git clone -b ca-introplan https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-python -m pytest -q            # expect: 78 passed
+python -m pytest -q            # expect: 80 passed
 scripts/make_reports.sh        # rebuilds results/ from stored outputs; git diff should show no changed numbers
 ```
 To run the local model as well:
@@ -83,7 +83,8 @@ Untested guesses: its examples use 80% reliable cues (`KB_CUE_CONDITION` in `met
 45-word limit may be too short for three reasoning steps. Try changes with `--dev` only.
 
 ### E. For people, not agents
-- Check about 30 labels by hand (D11: some plastic bowls in the microwave are marked valid).
+- Check 30 labels by hand (D11, D27): two people each copy `results/label_check/sheet.md` and fill it in alone. Do not read D11 or `data/raw` first. When both are done:
+  `PYTHONPATH=. python scripts/label_check.py results/label_check/<a>.md results/label_check/<b>.md > results/label_check/outcome.txt`. This prints the labels.
 - Decide which guarantee is the headline: the intended plan (`crc_intent`) or all valid plans (`crc_valid`). See D1.
 - Tell the supervisor about the differences from the proposal: D1, D2 (fewer tasks than stated), D3 (our own Tabletop generator).
 
