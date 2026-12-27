@@ -1,4 +1,4 @@
-// Which object does a hand (or a head) point at? Works in the flat camera picture: a straight line in the room is also a straight line in the
+// Which object does a hand point at, or a person look at? Works in the flat camera picture: a straight line in the room is also a straight line in the
 // picture, so an object that is pointed at lies on the finger's line, however far away it is. All positions are in pixels.
 
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: (a.z ?? 0) - (b.z ?? 0) });
@@ -20,10 +20,16 @@ export function fingerRay(landmarks, w, h) {
   return n < 0.3 * palm || n < 8 ? null : { x: tip.x, y: tip.y, dx: d.x / n, dy: d.y / n };
 }
 
-/** Line from the nose in the direction of the face. `m` is MediaPipe's 4x4 matrix, column by column; null when the person looks at the camera. */
-export function headRay(m, nose, w, h) {
-  const dx = m[8], dy = -m[9], n = Math.hypot(dx, dy);
-  return n < 0.35 ? null : { x: nose.x * w, y: nose.y * h, dx: dx / n, dy: dy / n };
+/** Line from between the eyes to where the person looks, or null when that is at the camera. `m` is MediaPipe's 4x4 matrix of the head, column by
+ *  column, and `eyes` its eyeLook... scores (0 to 1). People turn head and eyes together, and the matrix shows too little of a nod, so the head alone
+ *  misses most looks at a table. The weights are degrees, fitted on photos with known head angles and on rendered faces that move only their eyes. */
+export function gazeRay(m, eyes, from, w, h) {
+  const deg = Math.PI / 180, turn = (v) => Math.asin(Math.min(1, Math.max(-1, v))) / deg, limit = (a) => Math.min(85, Math.max(-85, a)) * deg;
+  const across = (eyes.eyeLookOutLeft + eyes.eyeLookInRight - eyes.eyeLookInLeft - eyes.eyeLookOutRight) / 2;  // their left is the picture's right
+  const below = (eyes.eyeLookDownLeft + eyes.eyeLookDownRight - eyes.eyeLookUpLeft - eyes.eyeLookUpRight) / 2;
+  const right = limit(1.35 * turn(m[8]) + 35 * across), down = limit(1.7 * turn(-m[9]) + 45 * below + 5);
+  const dx = Math.sin(right) * Math.cos(down), dy = Math.sin(down), n = Math.hypot(dx, dy);
+  return n < Math.sin(18 * deg) ? null : { x: from.x * w, y: from.y * h, dx: dx / n, dy: dy / n };
 }
 
 /** The object nearest to the line, or null if none is close to it or two are about equally close. */

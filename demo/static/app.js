@@ -1,6 +1,6 @@
 import { Ears } from "./speech.js";
 import { speak } from "./voice.js";
-import { Memory, fingerRay, headRay, isPointing, target } from "./pointing.js";
+import { Memory, fingerRay, gazeRay, isPointing, target } from "./pointing.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -195,12 +195,13 @@ function look(now) {
   let head = null;
   if (options.gaze && face) {
     const f = face.detectForVideo(video, now), m = f.facialTransformationMatrixes?.[0]?.data;
-    const r = m && headRay(m, f.faceLandmarks[0][1], w, h);
+    const r = m && gazeRay(m, Object.fromEntries(f.faceBlendshapes[0].categories.map((c) => [c.categoryName, c.score])), f.faceLandmarks[0][168], w, h);
     head = r ? target(r, at, w, 25) : null;
     heads.add(now, head);
   } else if (options.gaze && !making) {
     making = true;
-    build("FaceLandmarker", "face_landmarker.task", { numFaces: 1, outputFacialTransformationMatrixes: true }).then((f) => { face = f; }, () => { options.gaze = false; });
+    build("FaceLandmarker", "face_landmarker.task", { numFaces: 1, outputFacialTransformationMatrixes: true, outputFaceBlendshapes: true })
+      .then((f) => { face = f; }, (e) => { console.error(e); options.gaze = false; note("Following your eyes could not start. Point at things instead."); });
   }
   if (!busy && !pending && (name !== saw.pointing || head !== saw.gaze)) { saw = { pointing: name, gaze: head }; markCued(); }
   drawRay(ray, at.find((o) => o.name === name), w);
@@ -235,7 +236,7 @@ function clearPlan() {
 function showSaw(cue) {
   const parts = [];
   if (cue.pointing) parts.push(["You pointed at the ", cue.pointing]);
-  if (cue.gaze) parts.push([parts.length ? ", with your head turned to the " : "Your head was turned to the ", cue.gaze]);
+  if (cue.gaze) parts.push([parts.length ? " and looked at the " : "You looked at the ", cue.gaze]);
   $("saw").replaceChildren(...parts.flatMap(([a, b]) => [a, el("b", { textContent: b })]), parts.length ? "." : "No pointing.");
 }
 let plans = [], backed = [];
