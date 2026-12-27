@@ -37,6 +37,7 @@ Requests from the experiments have stored answers of `gpt-4o-mini` and Nemotron.
 - **Models without stored results** are not calibrated. The page says so and shows the model's own answer.
 - **Finding objects.** The page draws a numbered grid on the picture, because the model reads a position from it more easily than it guesses one. The answer only sets the markers; the planner gets the names, as before.
 - **Pointing.** MediaPipe finds the hand in the browser; the line through the index finger is matched to the markers. A cue needs 0.4 s on one object during the request. Between two objects that are close together it gives no cue, so the robot asks.
+- **Looking** is off until you tick "Also use where I look" in Settings. The page adds the turn of the head and of the eyes. The marker of an object lights up while you look at it. Looking at the camera, or less than about 18° away from it, gives no cue.
 
 ## Privacy
 - The server listens on this computer only. The camera picture stays in the browser, with one exception: **Find objects** sends one picture, with you in it if you are in view, to the provider of the model. It is not stored here.
