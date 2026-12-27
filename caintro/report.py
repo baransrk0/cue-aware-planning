@@ -16,6 +16,8 @@ MAIN = ["SR", "HR", "ESR", "OAR", "OSR", "NCR", "UCR", "UR", "size"]
 CUE = ["SR", "HR", "confirm", "open", "OAR", "WR", "UR", "ESRc", "size"]
 SCORES = {"crc_intent": "Yes/No score, the proposal's", "cp": "Letter score", "crc_fused": "Combined score, decision D15", "direct": "Uncalibrated predictions"}
 ORDER = ["none", "r1.0", "r0.8", "r0.6", "contra"]
+PRICES = {"gpt-4o-mini": (.15, .60), "gpt-6-luna": (.125, .50)}  # dollars per million prompt and output tokens on PRICE_DATE
+PRICE_DATE = "2026-12-26"
 NAMES = {"none": "no cue", "r1.0": "reliable 100%", "r0.8": "reliable 80%", "r0.6": "reliable 60%", "contra": "contradicting"}
 
 
@@ -28,6 +30,23 @@ def _diff_table(rows, metrics):
         return f"**{s}**" if v[1] > 0 or v[2] < 0 else s
     out = ["| Comparison (A - B) | " + " | ".join(metrics) + " |", "|---" * (len(metrics) + 1) + "|"]
     return "\n".join(out + [f"| {n} | " + " | ".join(cell(d[m]) for m in metrics) + " |" for n, d in rows])
+
+
+def cost_table(use: dict[str, list[dict]], llm: str = "") -> list[str]:
+    """Mean usage per request of every planner, with the price in dollars if the model has one in PRICES."""
+    keys, price = ("calls", "prompt_tokens", "output_tokens", "seconds"), PRICES.get(llm)
+    head, note = ["Planner", "calls", "prompt tokens", "output tokens", "seconds (this machine)"], ""
+    if price:
+        head.append("dollars per 1,000 requests")
+        note = (f" Dollars: tokens times the list price of `{llm}` on {PRICE_DATE}, ${price[0]:g} per million prompt tokens and ${price[1]:g} per million output tokens, "
+                "without the discount for prompts that the provider had cached.")
+    md = ["### Cost per request\n", "Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included."
+          + note + "\n", "| " + " | ".join(head) + " |", "|---" * len(head) + "|"]
+    for m, u in use.items():
+        mean = {k: np.mean([x[k] for x in u]) for k in keys}
+        row = [f"{mean[k]:.1f}" for k in keys] + ([f"{(mean['prompt_tokens'] * price[0] + mean['output_tokens'] * price[1]) / 1000:.2f}"] if price else [])
+        md.append(f"| {m} | " + " | ".join(row) + " |")
+    return md + [""]
 
 
 def _axes(title, xlabel, ylabel, size=(6.4, 3.8)):
@@ -102,7 +121,7 @@ def shift(ev, method, calibrator, conds) -> list[str]:
     return md
 
 
-def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
+def section(t: Table, bench: str, target: float, out: Path, llm: str = "") -> list[str]:
     md, has, ok = [f"## {bench} ({t.n} tasks)\n"], lambda *r: r in t.runs, t.has
     if t.dropped:
         md += ["Left out because unfinished: " + ", ".join(f"{m} {c} ({n} tasks)" for (m, c), n in t.dropped.items()) + ".\n"]
@@ -206,9 +225,7 @@ def section(t: Table, bench: str, target: float, out: Path) -> list[str]:
         if m in (LATE, BOTH):  # no calls of their own
             continue
         use.setdefault(m, []).extend(r["usage"] for r in recs)
-    md += ["### Cost per request\n", "Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included.\n", "| Planner | calls | prompt tokens | output tokens | seconds (this machine) |", "|---|---|---|---|---|"]
-    md += [f"| {m} | " + " | ".join(f"{np.mean([x[k] for x in u]):.1f}" for k in ("calls", "prompt_tokens", "output_tokens", "seconds")) + " |" for m, u in use.items()]
-    return md + [""]
+    return md + cost_table(use, llm)
 
 
 def build(src: list[str], dst: str, target: float = 0.85, methods: list[str] | None = None) -> None:
@@ -225,6 +242,6 @@ def build(src: list[str], dst: str, target: float = 0.85, methods: list[str] | N
           "Re-running the LLM is not included. Calibration holds the success rate near the target by construction, so its interval is narrow.\n",
           "Metrics: " + "; ".join(f"**{k}** {v}" for k, v in METRICS.items() if k not in DIALOGUE) + ".\n", f"Run: `{json.dumps(info)}`\n"]
     for b in dict.fromkeys(k[0] for k in runs):
-        md += section(Table(runs, b), b, target, out)
+        md += section(Table(runs, b), b, target, out, models[0] if len(models) == 1 else "")
     (out / "README.md").write_text("\n".join(md))
     print("wrote", out / "README.md")

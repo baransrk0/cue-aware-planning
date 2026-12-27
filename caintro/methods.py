@@ -152,6 +152,7 @@ class Planner:
         self.use["prompt_tokens"] += rep.prompt_tokens
         self.use["output_tokens"] += rep.output_tokens
         self.use["seconds"] += rep.seconds
+        self.models.add(rep.model)
 
     def _choose(self, messages, labels):
         lp, reps = self.c.choice(messages, labels)
@@ -162,6 +163,7 @@ class Planner:
     def run(self, inst: Instance, condition: str, scores: tuple[str, ...] = ("letter", "option"), seen: Cue | None = None) -> dict:
         """`seen` is a cue observed by a camera (demo); without it the cue is simulated for `condition`."""
         self.use = {"calls": 0, "prompt_tokens": 0, "output_tokens": 0, "seconds": 0.0}
+        self.models = set()
         cue = (seen or make_cue(inst, condition, self.seed)) if self.m.sees_cue else None
         idx = self.ret.top(inst.task, self.m.m) if self.m.examples == "retrieved" else self.shared
         block = scene_block(inst, cue)
@@ -203,5 +205,5 @@ class Planner:
                     q = (f"Is the set {{{', '.join(combo)}}} exactly the set of all valid options for the request? Answer Yes or No."
                          if combo else "Is there no valid option? Answer Yes or No.")
                     rec["powerset"].append([list(combo) or [inst.other], self._choose(query(q), ["Yes", "No"])["Yes"]])
-        rec["usage"] = self.use
+        rec["usage"], rec["model"] = self.use, sorted(self.models - {""})
         return rec

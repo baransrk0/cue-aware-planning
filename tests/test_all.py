@@ -23,7 +23,7 @@ from caintro.guard import Precedents, forbidden, guarded
 from caintro.llm import Client, FakeLLM, make_backend
 from caintro.methods import FORMAT, KITCHEN, METHODS, SAFETY, Planner, parse_letters, scene_block
 from caintro.metrics import METRICS, RESPLITS, Labels, Tally, contrast, paired, resamples, summary, terms
-from caintro.report import build
+from caintro.report import build, cost_table
 
 BENCH = ["safe", "mobile", "tabletop"]
 
@@ -889,6 +889,32 @@ def test_settings_of_openai_models(monkeypatch):
         assert make_backend(f"openai:{model}").generate([], 1, 0, 0, ["A"]).first == {"A": -.1}
     assert sent[0]["top_k"] == 7 and sent[0]["max_tokens"] == 1 and sent[0]["top_logprobs"] == 20 and "reasoning_effort" not in sent[0]
     assert sent[1]["max_completion_tokens"] == 16 and sent[1]["top_logprobs"] == 5 and sent[1]["reasoning_effort"] == "none" and "max_tokens" not in sent[1]
+
+
+def test_model_version_is_recorded_and_old_answers_still_load(tmp_path, monkeypatch):
+    class Answer(io.BytesIO):
+        __enter__, __exit__ = lambda s: s, lambda s, *a: None
+
+    def urlopen(req, timeout):
+        body = json.loads(req.data)
+        text = "Explain: so.\nPrediction: A" if body["max_tokens"] > 1 else "A"
+        return Answer(json.dumps({"model": "gpt-4o-mini-2024-07-18", "choices": [{"message": {"content": text}}]}).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    c = Client(make_backend("openai:gpt-4o-mini"), tmp_path / "c.db")
+    kb, ev = pool("safe", 0, 1)
+    run = lambda: Planner(METHODS["introplan"], c, kb, "tfidf").run(ev[0], "none")
+    assert run()["model"] == ["gpt-4o-mini-2024-07-18"]
+    calls = c.new_calls
+    for k, reply in c.db.execute("select k, reply from r").fetchall():  # as stored before the field existed
+        c.db.execute("update r set reply=? where k=?", (json.dumps({n: v for n, v in json.loads(reply).items() if n != "model"}), k))
+    assert run()["model"] == [] and c.new_calls == calls
+
+
+def test_cost_table_by_hand():
+    use = {"introplan": [{"calls": 7, "prompt_tokens": 1000, "output_tokens": 50, "seconds": 1}, {"calls": 7, "prompt_tokens": 3000, "output_tokens": 150, "seconds": 3}]}
+    assert "| introplan | 7.0 | 2000.0 | 100.0 | 2.0 | 0.36 |" in cost_table(use, "gpt-4o-mini")  # (2000 * 0.15 + 100 * 0.60) / 1000
+    assert "| introplan | 7.0 | 2000.0 | 100.0 | 2.0 |" in cost_table(use, "a-local-model.gguf")
 
 
 def test_both_scores_by_hand(tmp_path):
