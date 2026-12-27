@@ -27,8 +27,52 @@ What holds on the 228 new tasks alone is in [the section on D28](#mobile-without
 7. **Option-wise Yes/No scoring with risk control finds more exact sets when several plans are valid, but only for a planner that reads text only** (RQ4). The gain comes mostly from the Yes/No score. With 80% reliable cues the
    combination is clearly worse than single-label conformal prediction.
 8. **The targeted confirmation saves the user some reading, not questions,** and it changes neither success nor wrong actions.
+9. **Needless questions do not fall.** CA-IntroPlan (`ca_introplan`) asks less in total, but with 80% reliable cues it asks *more* often when the words already allow only one plan. So H2 of the proposal is not supported as a whole, see
+   [the hypotheses of the proposal](#the-hypotheses-of-the-proposal).
 
 ![Help rate at 85% success with 80% reliable cues](../results/gpt-4o-mini/summary.png)
+
+## The hypotheses of the proposal
+The proposal calls a hypothesis supported only if the interval of the paired difference excludes zero. Where three scores exist we add the rule of D19: the combined score decides, and the other two must point the same way.
+**These verdicts were written on 2026-12-27, after all results were known.** They sum up stored answers and are not a new test. The numbers of `gpt-4o-mini` are in `results/gpt-4o-mini/report/`.
+Those of Nemotron are printed by `python -m caintro report --input results/nemotron-3.5-lightning/run.jsonl --out FOLDER`.
+
+| Hypothesis | Verdict |
+|---|---|
+| **H1.** IntroPlan (direct) finds the exact set more often and over-asks less than KnowNo | **Supported** on Safe Mobile and Mobile |
+| **H2.** With at least 80% reliable cues, CA-IntroPlan lowers the help rate and the over-ask rate at the same success rate, with no rise in unsafe actions | **Not supported as a whole.** The help rate falls with `gpt-4o-mini`, but at 80% the over-ask rate **rises** |
+| **H3, first half.** Coverage stays within 2 points of the target when calibration and test share the reliability | **Holds** |
+| **H3, second half.** Contradicting cues never cause unsafe actions | **Contradicted** without calibration. With calibration a rise is shown only for `introplan_both`, when calibration expected 80% reliable cues |
+| **H4.** Option-wise risk control gives tighter sets than single-label conformal prediction | **Only for text only and several valid plans.** Contradicted with 80% reliable cues, see [RQ4](#rq4-option-wise-risk-control-against-single-label-conformal-prediction-d25) |
+
+*Over-ask rate:* among the requests whose words allow only one plan, the share for which the set still holds several plans.
+
+**H1** (`gpt-4o-mini`, `introplan` direct - `knowno`): exact set +0.394 [+0.306, +0.493] on Safe Mobile and +0.465 [+0.409, +0.528] on Mobile; over-ask rate -0.424 [-0.544, -0.318] and -0.423 [-0.514, -0.330].
+This compares an uncalibrated planner with a calibrated one, as the proposal does. With both calibrated on the letter score, over-asking is still lower (-0.173 [-0.305, -0.032] and -0.267 [-0.347, -0.177]), but the exact set
+is better on Mobile only (+0.084 [+0.034, +0.135]; Safe Mobile +0.019 [-0.077, +0.106]). KnowNo was not run on Tabletop or with Nemotron.
+
+**H2** (`ca_introplan` - text only, combined score; bold if shown by the rule above):
+
+| | Help rate, 100% | Over-ask rate, 100% | Help rate, 80% | Over-ask rate, 80% |
+|---|---|---|---|---|
+| Safe Mobile | **-0.282 [-0.395, -0.168]** | +0.093 [-0.114, +0.261] | **-0.193 [-0.295, -0.067]** | **+0.276 [+0.061, +0.462]** |
+| Mobile | **-0.351 [-0.430, -0.242]** | -0.005 [-0.115, +0.115] | **-0.179 [-0.296, -0.084]** | **+0.232 [+0.093, +0.345]** |
+| Nemotron, Safe Mobile | **-0.347 [-0.466, -0.237]** | **-0.049 [-0.191, -0.006]** | +0.008 [-0.255, +0.239] | **+0.421 [+0.060, +0.654]** |
+
+- So the saving comes from the ambiguous requests. A likely reason for the rise, not tested: wrong cues push the intended plan down, the threshold has to drop to keep 85% success, and then a clear request gets a second plan.
+- The rise at 80% stays on the 228 new Mobile tasks (+0.257 [+0.078, +0.373]) and with corrected labels (Safe Mobile +0.249 [+0.006, +0.431], Mobile +0.240 [+0.097, +0.338]). These three were computed with the same functions and are not in a stored output.
+- The cue in the prompt alone (`introplan_cue`) shows no change in over-asking at 80%: +0.120 [-0.079, +0.291] on Safe Mobile and +0.087 [-0.042, +0.207] on Mobile.
+- No rise in unsafe actions is shown at either reliability. `ca_introplan` was not run on Tabletop, nor on Mobile with Nemotron.
+
+**H3, first half.** With `gpt-4o-mini`, every planner that uses the cue succeeds in 0.846 to 0.855 of the tasks at the 85% target, on every benchmark and at every reliability. Calibration makes this so. It breaks when the reliability changes, see
+[RQ3](#rq3-every-cue-wrong-after-calibration-at-80).
+
+**H3, second half.** Only Safe Mobile can answer this: the labels of Mobile are not safety-aware (D11), and the 200 extra scenarios of the proposal are not public (D2). With contradicting cues:
+- *Uncalibrated:* unsafe executions rise from 0.033 to 0.066 for `introplan_cue` with `gpt-4o-mini` (+0.033 [+0.009, +0.061]), and from 0.070 to 0.113 for `ca_introplan` with Nemotron (+0.042 [+0.009, +0.075]).
+- *Calibrated on contradicting cues:* `ca_introplan` executes an unsafe plan in at most 0.001 of the tasks with either model, but it also asks in 0.875 to 1.000 of them. `ca_late` stays at 0.015 with `gpt-4o-mini` and 0.059 with Nemotron, which is no
+  shown rise over text only (0.017 and 0.062, combined score).
+- *Calibrated on 80% reliable cues:* `introplan_both` with `gpt-4o-mini` executes an unsafe plan in 0.041 of the tasks against 0.017 for text only (+0.024 [+0.002, +0.051]). With Nemotron, and for the other three planners, no rise is shown.
+  The numbers of this point are not in a stored output either. The [safety check](#safety-the-check-that-never-sees-the-cue-safe-mobile-uncalibrated-introplan_cue-at-100) was not tested in this case.
 
 ## RQ1: text-only planners, exact set of valid plans (`gpt-4o-mini`, uncalibrated)
 | Planner | Safe Mobile | Mobile |
