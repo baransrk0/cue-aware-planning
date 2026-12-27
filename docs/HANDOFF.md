@@ -9,7 +9,7 @@ State on 2026-12-27, branch `main`. The presentation is on 2026-12-30. Still ope
 - **Safe Mobile and Mobile share 152 tasks** (D28), so only 228 of the 380 Mobile tasks are new. The tests were repeated on those: the main ones survive, and a few are open, such as `introplan_cue` against `ca_late` at 80%.
   The table is in `RESULTS_API.md`. Do not call the 380 tasks new, and do not count the two benchmarks as separate cases. `--new-tasks` restricts the test scripts to the 228.
 - `caintro/guard.py` is a safety question that never sees the cue. It removes most unsafe actions without costing success, on `gpt-4o-mini` and Nemotron. This answers the open point of task C.
-- The cue-aware knowledge base still shows no advantage. The paper should not present it as the reason for the gain.
+- The cue-aware knowledge base still shows no advantage, also with retrieval by instruction, scene and cue as the proposal describes it (D30). The paper should not present it as the reason for the gain.
 - RQ4 and the ablation C0, C1, C2 are done (D25 and D26, two sections in `RESULTS_API.md`). H4 holds for several valid plans with text only, and is contradicted with 80% reliable cues.
   The targeted confirmation saves some reading, adds second questions, and does not change success. The hand check of 30 labels is done, and the main claims hold with corrected labels (D27, D29).
 - A live demo website with real objects, camera pointing and speech is in `demo/`. Start with `demo/README.md`; the 85% target does not carry over to it.
@@ -39,7 +39,7 @@ Read next: `RESULTS_API.md` (main numbers), `RESULTS.md` (Qwen3-4B), then `DECIS
 ```bash
 git clone https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt   # Windows: Git Bash, source .venv/Scripts/activate
-python -m pytest -q            # expect: 89 passed, a few minutes
+python -m pytest -q            # expect: 92 passed, a few minutes
 scripts/make_reports.sh        # rebuilds results/ from stored outputs; git diff should show no changed numbers
 ```
 To run the local model as well:
@@ -64,9 +64,9 @@ With 80% reliable cues, `introplan_cue` has since been shown to ask less than te
 the letter and Yes/No scores now point in opposite directions.
 
 ### B. Run on an API model - done on 2026-12-26
-The outcome is in `RESULTS_API.md`, the tests in D19 to D29. `gpt-4o-mini` ran on all three benchmarks, Nemotron on Safe Mobile and Mobile, `gpt-6-luna` on Safe Mobile, for $3.92 in total. To continue or repeat a run:
+The outcome is in `RESULTS_API.md`, the tests in D19 to D29. `gpt-4o-mini` ran on all three benchmarks, Nemotron on Safe Mobile and Mobile, `gpt-6-luna` on Safe Mobile, for $3.92 in total (`results/COSTS.md` has every run). To continue or repeat a run:
 ```bash
-mkdir -p .cache && gunzip -c results/api_cache.sqlite.gz > .cache/llm.sqlite     # answers of the API models, without Nemotron on Mobile; do not overwrite a cache you still need
+mkdir -p .cache && gunzip -c results/api_cache.sqlite.gz > .cache/llm.sqlite     # answers of the API models; do not overwrite a cache you still need
 export CAINTRO_API_KEY=...
 python -m caintro run --llm openai:gpt-4o-mini --workers 16 --max-calls 1500 --bench mobile --out results/gpt-4o-mini/mobile.jsonl
 ```

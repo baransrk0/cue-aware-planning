@@ -39,6 +39,7 @@ for M in gpt-4o-mini nemotron-3.5-lightning qwen3-4b; do
 done
 PYTHONPATH=. python scripts/rq4_figure.py
 PYTHONPATH=. python scripts/hypotheses.py > $G/hypotheses.txt   # H1 to H3 of the proposal, and the gap between direct and conformal prediction
+PYTHONPATH=. python scripts/retrieval_key_tests.py > $G/retrieval_key.txt   # Decision D30: examples retrieved by instruction, scene and cue
 # Decision D28: Mobile without the 152 tasks that are also in Safe Mobile
 for M in gpt-4o-mini nemotron-3.5-lightning; do
   PYTHONPATH=. python scripts/api_tests.py --folder results/$M --new-tasks > results/$M/tests_new_tasks.txt
