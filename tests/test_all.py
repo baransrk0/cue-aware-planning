@@ -1,13 +1,17 @@
+import http.client
 import importlib.util
 import io
 import itertools
 import json
 import math
 import re
+import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 
 import numpy as np
@@ -1147,6 +1151,50 @@ def test_new_task_numbers_in_the_docs_are_the_stored_ones():
     stored = "".join(p.read_text() for m in ("gpt-4o-mini", "nemotron-3.5-lightning") for p in Path("results", m).glob("*.txt"))
     numbers = re.findall(r"[+-]?\d\.\d{3} \[[^\]]+\]", text)
     assert len(numbers) > 20 and [x for x in numbers if x not in stored] == []
+
+
+def test_demo_cache_starts_from_the_stored_answers(tmp_path, monkeypatch):
+    """Windows refuses to attach or delete a file that is still open, so this also shows that the demo can start there."""
+    monkeypatch.syspath_prepend("demo")
+    live = importlib.import_module("live")
+    (tmp_path / "tmp").mkdir()
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path / "tmp"))
+    monkeypatch.setattr(live, "CACHE", tmp_path / "cache" / "demo.sqlite")
+    live.prepare_cache()
+    with closing(sqlite3.connect(live.CACHE)) as db:
+        models = {m for m, in db.execute("select distinct model from r")}
+    assert {m.name for m in live.MODELS.values() if m.answers} <= models
+    assert [p.name for p in live.CACHE.parent.iterdir()] == ["demo.sqlite"] and not any((tmp_path / "tmp").iterdir())
+
+
+def test_demo_tells_a_closed_page_from_a_provider_that_hangs_up(monkeypatch, capsys):
+    """Both are connection errors. Only the second one is worth a message, on the page and in the terminal."""
+    pytest.importorskip("certifi")
+    monkeypatch.syspath_prepend("demo")
+    server = importlib.import_module("server")
+
+    def ask(plan, read) -> tuple[bytes, str]:
+        monkeypatch.setattr(server.ROBOT, "plan", plan)
+        with server.Server(("127.0.0.1", 0), server.Handler) as httpd:
+            httpd.daemon_threads = False  # leaving this block then waits until the request is over
+            threading.Thread(target=httpd.serve_forever).start()
+            page = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=20)
+            page.request("POST", "/api/plan", "{}", {"Content-Type": "application/json"})
+            with page.getresponse() as answer:
+                got = read(answer)
+            page.close()
+            httpd.shutdown()
+        return got, capsys.readouterr().err
+
+    def endless(_, emit):
+        while True:
+            emit({"type": "why", "text": "x" * 1000})
+
+    def hang_up(*_):
+        raise http.client.RemoteDisconnected("the provider closed the connection")
+    assert ask(endless, lambda answer: answer.read(9)) == (b'{"type": ', "")
+    got, terminal = ask(hang_up, lambda answer: answer.read())
+    assert json.loads(got)["type"] == "error" and "RemoteDisconnected" in terminal
 
 
 def test_demo_tells_identical_objects_apart(monkeypatch):

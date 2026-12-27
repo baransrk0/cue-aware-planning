@@ -8,6 +8,9 @@ bash demo/start.sh            # from the project folder; the first start downloa
 ```
 Open http://localhost:8000 in **Chrome** and allow the camera and the microphone. `--local` also installs Qwen3-4B, which needs no key (2.4 GB). `--port 8001` changes the port.
 
+**Windows:** install Python 3.10 or newer and [Git for Windows](https://git-scm.com/download/win), open **Git Bash** in the project folder and run the same command.
+In PowerShell or the Command Prompt, `bash` may start WSL instead. `--local` may need the C++ build tools of Visual Studio.
+
 1. **Turn on the camera.** Place it so that it sees you and the objects. An iPhone also works as the camera: choose it in Settings.
 2. **Press Find objects**, and `gpt-4o-mini` names the objects and places the markers. It needs an OpenAI key (step 3). Its positions are rough, and pointing depends on them, so check each one: drag a marker to
    move it, click it to rename it. Undo brings the earlier markers back. You can also click an object in the picture and name it yourself. Objects with the same name are numbered, `phone 1` and `phone 2`: say "the phone" and point at the one you mean. Drag a marker if you move the object. Keep the objects well apart, seen from the camera.

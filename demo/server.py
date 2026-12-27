@@ -68,6 +68,17 @@ def settings(req: dict) -> dict:
     return {"message": message, **info()}
 
 
+class PageClosed(ConnectionError):
+    """The page was closed while an answer was on its way. A type of its own, because a provider that hangs up raises a ConnectionError too."""
+
+
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        """A closed page is no fault. A Mac reports it as a BrokenPipeError, Windows as a ConnectionResetError or a ConnectionAbortedError."""
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(request, client_address)
+
+
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = SimpleHTTPRequestHandler.extensions_map | {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".task": "application/octet-stream"}
 
@@ -119,8 +130,6 @@ class Handler(SimpleHTTPRequestHandler):
             self.send(200, live.reply(req) if self.path == "/api/reply" else settings(req))
         except live.Problem as e:
             self.send(400, {"error": str(e)})
-        except BrokenPipeError:
-            pass
 
     def stream(self, req: dict):
         """One JSON object per line, sent as soon as each step is done."""
@@ -131,14 +140,17 @@ class Handler(SimpleHTTPRequestHandler):
 
         def emit(event: dict):
             with write:
-                self.wfile.write(json.dumps(event).encode() + b"\n")
-                self.wfile.flush()
+                try:
+                    self.wfile.write(json.dumps(event).encode() + b"\n")
+                    self.wfile.flush()
+                except ConnectionError:
+                    raise PageClosed from None
         try:
             with ROBOT.lock:
                 ROBOT.plan(req, emit)
         except live.Problem as e:
             emit({"type": "error", "text": str(e)})
-        except BrokenPipeError:
+        except PageClosed:
             pass
         except Exception:
             traceback.print_exc()
@@ -161,7 +173,7 @@ def main():
     live.parts()
     for m in live.MODELS:
         live.thresholds(m)
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = Server(("127.0.0.1", port), Handler)
     print(f"Open http://localhost:{port} in Chrome. Press Control-C here to stop; API keys are forgotten then.", flush=True)
     try:
         server.serve_forever()

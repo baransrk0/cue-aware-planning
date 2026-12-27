@@ -15,6 +15,7 @@ import sqlite3
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
@@ -295,18 +296,18 @@ def prepare_cache():
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     part = CACHE.with_suffix(".part")
     part.unlink(missing_ok=True)
-    db = sqlite3.connect(part)
-    db.execute("create table r (k text primary key, model text, reply text, created text)")
-    for path in STORED:
-        with tempfile.NamedTemporaryFile(suffix=".sqlite") as tmp:
-            with gzip.open(path) as src:
-                shutil.copyfileobj(src, tmp)
-            tmp.flush()
-            db.execute("attach ? as old", (tmp.name,))
+    # Windows neither attaches nor deletes a file that is still open, so each file is closed first, and the database before the folder goes.
+    with tempfile.TemporaryDirectory() as tmp, closing(sqlite3.connect(part)) as db:
+        db.execute("create table r (k text primary key, model text, reply text, created text)")
+        for n, path in enumerate(STORED):
+            old = Path(tmp) / f"{n}.sqlite"
+            with gzip.open(path) as src, open(old, "wb") as out:
+                shutil.copyfileobj(src, out)
+            db.execute("attach ? as old", (str(old),))
             db.execute("insert or ignore into r select k, model, reply, created from old.r")
             db.commit()
             db.execute("detach old")
-    db.close()
+            old.unlink()
     part.rename(CACHE)
 
 

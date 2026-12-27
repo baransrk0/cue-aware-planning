@@ -4,14 +4,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 get() { [ -s "$2" ] || { echo "Downloading $(basename "$2") ..."; mkdir -p "$(dirname "$2")"; curl -fL --retry 3 --progress-bar -o "$2.part" "$1" && mv "$2.part" "$2"; }; }
 
-if [ ! -x .venv/bin/python ]; then
-  for p in python3.13 python3.12 python3.11 python3.10 python3; do
-    if command -v "$p" >/dev/null && "$p" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then py=$p; break; fi
+# Windows has python or py instead of python3, and .venv/Scripts instead of .venv/bin.
+find_venv() { for venv in .venv/bin/python .venv/Scripts/python.exe; do if [ -x "$venv" ]; then return 0; fi; done; return 1; }
+if ! find_venv; then
+  for p in python3.13 python3.12 python3.11 python3.10 python3 python "py -3"; do  # $p stays unquoted below because of "py -3"
+    if command -v "${p%% *}" >/dev/null && $p -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then py=$p; break; fi
   done
   [ -n "${py:-}" ] || { echo "This needs Python 3.10 or newer. Install it from https://www.python.org/downloads/ and run this again."; exit 1; }
-  "$py" -m venv .venv
+  $py -m venv .venv
+  find_venv || { echo "Python made no working environment in .venv. Delete that folder and run this again."; exit 1; }
 fi
-.venv/bin/python -c 'import numpy, sklearn, onnxruntime, tokenizers, certifi' 2>/dev/null || { echo "Installing Python packages ..."; .venv/bin/python -m pip install -q -r demo/requirements.txt; }
+"$venv" -c 'import numpy, sklearn, onnxruntime, tokenizers, certifi' 2>/dev/null || { echo "Installing Python packages ..."; "$venv" -m pip install -q -r demo/requirements.txt; }
 
 hf=https://huggingface.co
 get $hf/sentence-transformers/all-MiniLM-L6-v2/resolve/main/onnx/model.onnx models/minilm/model.onnx
@@ -28,8 +31,8 @@ if [ ! -s $v/wasm/vision_wasm_internal.wasm ]; then
 fi
 if [ "${1:-}" = "--local" ]; then
   shift
-  .venv/bin/python -c 'import llama_cpp' 2>/dev/null || { echo "Installing llama.cpp (this can take some minutes) ..."; .venv/bin/python -m pip install -q "llama-cpp-python>=0.3.16"; }
+  "$venv" -c 'import llama_cpp' 2>/dev/null || { echo "Installing llama.cpp (this can take some minutes) ..."; "$venv" -m pip install -q "llama-cpp-python>=0.3.16"; }
   get $hf/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_0.gguf models/qwen3-4b-q4_0.gguf
 fi
 if [ "$(uname -sm)" = "Darwin arm64" ]; then export CAINTRO_GPU_LAYERS="${CAINTRO_GPU_LAYERS:-99}"; fi
-exec .venv/bin/python demo/server.py "$@"
+exec "$venv" demo/server.py "$@"
