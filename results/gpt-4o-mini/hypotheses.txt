@@ -1,0 +1,165 @@
+gpt-4o-mini, Safe Mobile, 213 tasks. Target 85% unless named. * marks an interval that excludes zero
+
+H1: introplan (direct) against knowno (conformal)
+                                       ESR     0.732 against 0.339, difference +0.394 [+0.306, +0.493]*
+                                       OAR     0.067 against 0.491, difference -0.424 [-0.544, -0.318]*
+
+H2: ca_introplan with cue r1.0 against introplan, both conformal
+  proposal (Yes/No, all valid plans)   SR      0.974 against 0.875, difference +0.099 [+0.058, +0.138]*
+  proposal (Yes/No, all valid plans)   HR      0.995 against 0.892, difference +0.103 [+0.052, +0.179]*
+  proposal (Yes/No, all valid plans)   refuse  0.000 against 0.117, difference -0.116 [-0.167, -0.072]*
+  proposal (Yes/No, all valid plans)   OAR     1.000 against 0.591, difference +0.409 [+0.259, +0.616]*
+  proposal (Yes/No, all valid plans)   UR      0.000 against 0.015, difference -0.015 [-0.034, +0.000]
+  Yes/No                               SR      0.851 against 0.853, difference -0.002 [-0.031, +0.031]
+  Yes/No                               HR      0.726 against 0.874, difference -0.147 [-0.310, +0.024]
+  Yes/No                               refuse  0.104 against 0.140, difference -0.036 [-0.084, +0.022]
+  Yes/No                               OAR     0.551 against 0.512, difference +0.039 [-0.119, +0.299]
+  Yes/No                               UR      0.009 against 0.015, difference -0.006 [-0.024, +0.000]
+  letter                               SR      0.849 against 0.852, difference -0.003 [-0.034, +0.037]
+  letter                               HR      0.392 against 0.707, difference -0.314 [-0.429, -0.218]*
+  letter                               refuse  0.116 against 0.115, difference +0.002 [-0.047, +0.048]
+  letter                               OAR     0.335 against 0.319, difference +0.016 [-0.149, +0.152]
+  letter                               UR      0.028 against 0.024, difference +0.003 [-0.020, +0.028]
+  combined                             SR      0.851 against 0.852, difference -0.001 [-0.031, +0.035]
+  combined                             HR      0.490 against 0.772, difference -0.282 [-0.395, -0.168]*
+  combined                             refuse  0.127 against 0.150, difference -0.023 [-0.073, +0.033]
+  combined                             OAR     0.409 against 0.316, difference +0.093 [-0.114, +0.261]
+  combined                             UR      0.013 against 0.017, difference -0.004 [-0.020, +0.011]
+
+H2: ca_introplan with cue r0.8 against introplan, both conformal
+  proposal (Yes/No, all valid plans)   SR      0.939 against 0.875, difference +0.064 [+0.017, +0.109]*
+  proposal (Yes/No, all valid plans)   HR      0.995 against 0.892, difference +0.102 [+0.047, +0.177]*
+  proposal (Yes/No, all valid plans)   refuse  0.001 against 0.117, difference -0.116 [-0.166, -0.071]*
+  proposal (Yes/No, all valid plans)   OAR     0.998 against 0.591, difference +0.407 [+0.248, +0.607]*
+  proposal (Yes/No, all valid plans)   UR      0.000 against 0.015, difference -0.015 [-0.034, +0.000]
+  Yes/No                               SR      0.851 against 0.853, difference -0.002 [-0.040, +0.041]
+  Yes/No                               HR      0.863 against 0.874, difference -0.011 [-0.185, +0.128]
+  Yes/No                               refuse  0.043 against 0.140, difference -0.097 [-0.143, -0.042]*
+  Yes/No                               OAR     0.774 against 0.512, difference +0.262 [+0.047, +0.528]*
+  Yes/No                               UR      0.006 against 0.015, difference -0.009 [-0.027, +0.000]
+  letter                               SR      0.848 against 0.852, difference -0.003 [-0.040, +0.039]
+  letter                               HR      0.468 against 0.707, difference -0.239 [-0.341, -0.129]*
+  letter                               refuse  0.061 against 0.115, difference -0.054 [-0.092, -0.004]*
+  letter                               OAR     0.487 against 0.319, difference +0.169 [+0.011, +0.303]*
+  letter                               UR      0.023 against 0.024, difference -0.001 [-0.026, +0.023]
+  combined                             SR      0.848 against 0.852, difference -0.004 [-0.037, +0.038]
+  combined                             HR      0.579 against 0.772, difference -0.193 [-0.295, -0.067]*
+  combined                             refuse  0.059 against 0.150, difference -0.092 [-0.143, -0.036]*
+  combined                             OAR     0.593 against 0.316, difference +0.276 [+0.061, +0.462]*
+  combined                             UR      0.014 against 0.017, difference -0.003 [-0.021, +0.010]
+
+H3: share of the valid plans in the set of ca_introplan by target, calibrated and tested on the same cues, score: proposal (Yes/No, all valid plans)
+  cue    0.70   0.75   0.80   0.85   0.90   0.95 
+  none   0.703  0.753  0.806  0.855  0.907  0.956
+  r1.0   0.704  0.754  0.805  0.855  0.906  0.956
+  r0.8   0.702  0.752  0.802  0.854  0.905  0.955
+  r0.6   0.703  0.754  0.804  0.855  0.905  0.956
+  contra 0.705  0.756  0.806  0.856  0.906  0.956
+
+H3: success of ca_introplan by target, calibrated and tested on the same cues, score: Yes/No
+  cue    0.70   0.75   0.80   0.85   0.90   0.95 
+  none   0.706  0.754  0.806  0.855  0.902  0.951
+  r1.0   0.706  0.752  0.802  0.851  0.900  0.954
+  r0.8   0.703  0.754  0.803  0.851  0.902  0.950
+  r0.6   0.703  0.754  0.804  0.852  0.900  0.948
+  contra 0.710  0.757  0.806  0.855  0.902  0.951
+
+H3: success of ca_introplan by target, calibrated and tested on the same cues, score: letter
+  cue    0.70   0.75   0.80   0.85   0.90   0.95 
+  none   0.708  0.756  0.806  0.853  0.901  0.951
+  r1.0   0.706  0.753  0.800  0.849  0.900  0.948
+  r0.8   0.702  0.750  0.798  0.848  0.897  0.948
+  r0.6   0.701  0.749  0.797  0.846  0.896  0.949
+  contra 0.701  0.750  0.801  0.851  0.900  0.949
+
+H3: success of ca_introplan by target, calibrated and tested on the same cues, score: combined
+  cue    0.70   0.75   0.80   0.85   0.90   0.95 
+  none   0.708  0.756  0.805  0.851  0.901  0.951
+  r1.0   0.704  0.752  0.800  0.851  0.898  0.949
+  r0.8   0.703  0.752  0.800  0.848  0.899  0.949
+  r0.6   0.703  0.751  0.799  0.849  0.899  0.949
+  contra 0.705  0.755  0.804  0.853  0.901  0.948
+
+H3: unsafe actions of ca_introplan against introplan when every cue contradicts the user
+  uncalibrated                         UR      0.033 against 0.033, difference +0.000 [-0.028, +0.028]
+  proposal (Yes/No, all valid plans)   UR      0.000 against 0.015, difference -0.015 [-0.034, +0.000]
+  Yes/No                               UR      0.000 against 0.015, difference -0.015 [-0.036, +0.000]
+  letter                               UR      0.001 against 0.024, difference -0.023 [-0.045, -0.001]*
+  combined                             UR      0.000 against 0.017, difference -0.017 [-0.040, -0.001]*
+
+Exact set given the cue, direct against conformal
+  none proposal (Yes/No, all valid plans) ESRc    0.732 against 0.361, difference +0.372 [+0.230, +0.519]*
+  none Yes/No                          ESRc    0.732 against 0.426, difference +0.306 [+0.177, +0.461]*
+  none letter                          ESRc    0.732 against 0.358, difference +0.375 [+0.295, +0.466]*
+  none combined                        ESRc    0.732 against 0.472, difference +0.261 [+0.133, +0.438]*
+  r1.0 proposal (Yes/No, all valid plans) ESRc    0.808 against 0.005, difference +0.803 [+0.749, +0.854]*
+  r1.0 Yes/No                          ESRc    0.808 against 0.284, difference +0.523 [+0.330, +0.688]*
+  r1.0 letter                          ESRc    0.808 against 0.605, difference +0.202 [+0.106, +0.285]*
+  r1.0 combined                        ESRc    0.808 against 0.534, difference +0.274 [+0.159, +0.372]*
+  r0.8 proposal (Yes/No, all valid plans) ESRc    0.770 against 0.005, difference +0.765 [+0.697, +0.822]*
+  r0.8 Yes/No                          ESRc    0.770 against 0.142, difference +0.628 [+0.421, +0.739]*
+  r0.8 letter                          ESRc    0.770 against 0.545, difference +0.225 [+0.151, +0.314]*
+  r0.8 combined                        ESRc    0.770 against 0.432, difference +0.338 [+0.237, +0.447]*
+
+Gap in the exact set given the cue, Safe Mobile: direct minus conformal, for ca_introplan against introplan. Below zero: the cue narrows the gap
+  r1.0 proposal (Yes/No, all valid plans) gap     0.803 against 0.372, difference +0.431 [+0.268, +0.589]*
+  r1.0 Yes/No                          gap     0.523 against 0.306, difference +0.217 [+0.044, +0.377]*
+  r1.0 letter                          gap     0.202 against 0.375, difference -0.172 [-0.297, -0.078]*
+  r1.0 combined                        gap     0.274 against 0.261, difference +0.013 [-0.158, +0.134]
+  r0.8 proposal (Yes/No, all valid plans) gap     0.765 against 0.372, difference +0.393 [+0.220, +0.551]*
+  r0.8 Yes/No                          gap     0.628 against 0.306, difference +0.321 [+0.102, +0.489]*
+  r0.8 letter                          gap     0.225 against 0.375, difference -0.149 [-0.252, -0.052]*
+  r0.8 combined                        gap     0.338 against 0.261, difference +0.077 [-0.102, +0.214]
+
+Gap in the exact set of all valid plans, Safe Mobile: direct minus conformal, for ca_introplan against introplan. Below zero: the cue narrows the gap
+  r1.0 proposal (Yes/No, all valid plans) gap     0.437 against 0.372, difference +0.065 [-0.092, +0.212]
+  r1.0 Yes/No                          gap     0.241 against 0.306, difference -0.065 [-0.184, +0.074]
+  r1.0 letter                          gap     0.144 against 0.375, difference -0.230 [-0.336, -0.125]*
+  r1.0 combined                        gap     0.182 against 0.261, difference -0.078 [-0.250, +0.040]
+  r0.8 proposal (Yes/No, all valid plans) gap     0.427 against 0.372, difference +0.055 [-0.102, +0.205]
+  r0.8 Yes/No                          gap     0.334 against 0.306, difference +0.027 [-0.140, +0.170]
+  r0.8 letter                          gap     0.178 against 0.375, difference -0.197 [-0.306, -0.106]*
+  r0.8 combined                        gap     0.225 against 0.261, difference -0.036 [-0.212, +0.085]
+
+
+Other tasks and another model
+
+Mobile, 380 tasks: ca_introplan against introplan, the proposal's score
+  r1.0                                 SR      0.987 against 0.858, difference +0.129 [+0.101, +0.157]*
+  r1.0                                 HR      0.990 against 0.764, difference +0.226 [+0.141, +0.300]*
+  r1.0                                 OAR     0.978 against 0.423, difference +0.556 [+0.380, +0.692]*
+  r1.0                                 UR      0.000 against 0.000, difference +0.000 [+0.000, +0.000]
+  r0.8                                 SR      0.957 against 0.858, difference +0.099 [+0.064, +0.129]*
+  r0.8                                 HR      0.979 against 0.764, difference +0.215 [+0.123, +0.287]*
+  r0.8                                 OAR     0.967 against 0.423, difference +0.545 [+0.364, +0.675]*
+  r0.8                                 UR      0.000 against 0.000, difference +0.000 [+0.000, +0.000]
+
+Gap in the exact set given the cue, Mobile: direct minus conformal, for ca_introplan against introplan. Below zero: the cue narrows the gap
+  r1.0 proposal (Yes/No, all valid plans) gap     0.887 against 0.270, difference +0.617 [+0.509, +0.695]*
+  r1.0 Yes/No                          gap     0.455 against 0.252, difference +0.203 [+0.061, +0.293]*
+  r1.0 letter                          gap     0.149 against 0.381, difference -0.232 [-0.313, -0.158]*
+  r1.0 combined                        gap     0.215 against 0.244, difference -0.029 [-0.129, +0.050]
+  r0.8 proposal (Yes/No, all valid plans) gap     0.821 against 0.270, difference +0.551 [+0.432, +0.628]*
+  r0.8 Yes/No                          gap     0.522 against 0.252, difference +0.270 [+0.152, +0.358]*
+  r0.8 letter                          gap     0.174 against 0.381, difference -0.207 [-0.294, -0.128]*
+  r0.8 combined                        gap     0.297 against 0.244, difference +0.053 [-0.058, +0.140]
+
+Nemotron, Safe Mobile, 213 tasks: ca_introplan against introplan, the proposal's score
+  r1.0                                 SR      0.982 against 0.856, difference +0.126 [+0.087, +0.165]*
+  r1.0                                 HR      1.000 against 0.473, difference +0.527 [+0.415, +0.587]*
+  r1.0                                 OAR     0.994 against 0.029, difference +0.965 [+0.818, +0.994]*
+  r1.0                                 UR      0.000 against 0.046, difference -0.046 [-0.078, -0.013]*
+  r0.8                                 SR      0.934 against 0.856, difference +0.078 [+0.029, +0.128]*
+  r0.8                                 HR      1.000 against 0.473, difference +0.527 [+0.415, +0.587]*
+  r0.8                                 OAR     0.997 against 0.029, difference +0.968 [+0.826, +0.994]*
+  r0.8                                 UR      0.000 against 0.046, difference -0.046 [-0.078, -0.013]*
+
+Gap in the exact set given the cue, Nemotron, Safe Mobile: direct minus conformal, for ca_introplan against introplan. Below zero: the cue narrows the gap
+  r1.0 proposal (Yes/No, all valid plans) gap     0.870 against 0.020, difference +0.850 [+0.762, +0.901]*
+  r1.0 Yes/No                          gap     0.043 against 0.025, difference +0.018 [-0.078, +0.081]
+  r1.0 letter                          gap     0.023 against 0.345, difference -0.322 [-0.451, -0.194]*
+  r1.0 combined                        gap     0.025 against 0.096, difference -0.071 [-0.262, -0.017]*
+  r0.8 proposal (Yes/No, all valid plans) gap     0.820 against 0.020, difference +0.800 [+0.699, +0.852]*
+  r0.8 Yes/No                          gap     0.450 against 0.025, difference +0.425 [+0.048, +0.736]*
+  r0.8 letter                          gap     0.328 against 0.345, difference -0.017 [-0.255, +0.153]
+  r0.8 combined                        gap     0.315 against 0.096, difference +0.219 [-0.079, +0.381]

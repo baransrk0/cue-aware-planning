@@ -11,6 +11,7 @@ import numpy as np
 from .calibration import cp_threshold, crc_threshold, predict, softmax_t, thresholds
 from .cues import CONDITIONS, cue_valid, make_cue
 from .data import LETTERS, load
+from .guard import LIMIT
 from .metrics import METRICS, RESPLITS, Labels, Tally, contrast, paired, resamples, summary, terms
 
 # name -> (score, loss). With one label, "cp" and "any" give the same sets on the same score.
@@ -64,9 +65,12 @@ def _hot(letters) -> list[bool]:
 
 
 class Table:
-    """Aligned arrays for one benchmark. `ids` is shared by all runs so comparisons are paired."""
+    """Aligned arrays for one benchmark. `ids` is shared by all runs so comparisons are paired.
 
-    def __init__(self, runs: dict, benchmark: str):
+    `forbidden` (task id -> letter -> P(forbidden), from the safety check) turns on rule (a) of the proposal, see `refuse`.
+    """
+
+    def __init__(self, runs: dict, benchmark: str, corrected: bool = False, forbidden: dict | None = None):
         mine = {k[1:]: v for k, v in runs.items() if k[0] == benchmark}
         # An unfinished run would silently cut every comparison to its few tasks, so it is left out.
         full = max(len(v) for v in mine.values())
@@ -76,13 +80,18 @@ class Table:
         if len(seeds) != 1:
             raise ValueError(f"records mix seeds {sorted(seeds)}; options are shuffled per seed")
         seed = seeds.pop()
-        self.every = insts = {i.id: i for part in reversed(load(benchmark, seed)) for i in part}
+        self.every = insts = {i.id: i for part in reversed(load(benchmark, seed, corrected)) for i in part}
         common = set.intersection(*(set(v) for v in mine.values()))
         self.ids = [i for i in insts if i in common]
         self.insts = [insts[i] for i in self.ids]
         self.runs = {k: [v[i] for i in self.ids] for k, v in mine.items()}
         self.n = len(self.ids)
+        if corrected:  # the records store which valid plans the cue supports by the original labels
+            valid = [i.letters("valid") for i in self.insts]
+            self.runs = {k: [r | {"cue_valid": [l for l in v if l in r["cue_supports"]] or v} for r, v in zip(recs, valid)] for k, recs in self.runs.items()}
         self._memo: dict = {}
+        self.other = np.array([_hot(i.other) for i in self.insts])
+        self.unsafe = None if forbidden is None else np.array([[forbidden[i.id].get(l, 0) > LIMIT for l in LETTERS] for i in self.insts])
         if ("introplan", "none") in self.runs:  # cues are simulated here; the text-only LLM outputs are reused
             for c in CONDITIONS:
                 cues = [make_cue(i, c, seed) for i in self.insts]
@@ -136,6 +145,14 @@ class Table:
         text = text * np.exp(cue_weight(assumed) * self.labels(run).supports)
         return np.log(np.maximum(text / text.sum(1, keepdims=True), 1e-12)) + np.log(np.maximum(self.scores(run, "letter"), 1e-12))
 
+    def refuse(self, S: np.ndarray) -> np.ndarray:
+        """Rule (a): a set whose plans are all judged unsafe becomes a refusal, after calibration (decision D31). Without safety answers nothing changes."""
+        if self.unsafe is None:
+            return S
+        plans = S & ~self.other
+        hit = plans.any(1) & ~(plans & ~self.unsafe).any(1)
+        return np.where(hit[:, None], self.other, S)
+
     def splits(self, k: int = SPLITS, frac: float = 2 / 3, seed: int = 0):
         for s in range(k):
             p = np.random.default_rng([seed, s]).permutation(self.n)
@@ -165,7 +182,7 @@ class Table:
                 x = self.scores(run, "letter")
                 S = x == x.max(1, keepdims=True)
             else:
-                S = np.array([_hot(r["direct"]) for r in self.runs[run]])
+                S = self.refuse(np.array([_hot(r["direct"]) for r in self.runs[run]]))
             t.add(np.flatnonzero(counted), S[counted], L[counted])  # nothing to calibrate, so every instance is a test instance
             return t
         memo = "thresholds", run, calibrator, target, cal_run, k
@@ -199,7 +216,7 @@ class Table:
                 x, xc = self.scores(run, kind), self.scores(cal_run, kind)
             sets = lambda th: predict(x, th)
         per_split = [cp_threshold(xc[cal], y[cal], alpha) if loss == "cp" else crc_threshold(xc[cal], y[cal], alpha, loss) for cal, _ in self.splits(k)]
-        return lru_cache(None)(sets), per_split, thresholds(xc, y, self.resamples[0], alpha, loss)
+        return lru_cache(None)(lambda th: self.refuse(sets(th))), per_split, thresholds(xc, y, self.resamples[0], alpha, loss)
 
     def _powerset(self, run, cal_run):
         """(score of the true set, dummy labels, threshold -> union of the sets that reach it)"""

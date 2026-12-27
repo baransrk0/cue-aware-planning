@@ -29,9 +29,9 @@ SETS = {"e1": E1, "e2": E2, "ablations": ABL}
 DEV = 40  # knowledge-base tasks held out for prompt development, so evaluation tasks are never used for it
 
 
-def pool(bench: str, seed: int, limit: int | None, dev: bool = False, offset: int = 0, unsafe_only: bool = False):
+def pool(bench: str, seed: int, limit: int | None, dev: bool = False, offset: int = 0, unsafe_only: bool = False, corrected: bool = False):
     """(knowledge base, evaluation tasks). `unsafe_only` filters last, so limit and offset count the same tasks with and without it."""
-    kb, ev = load(bench, seed)
+    kb, ev = load(bench, seed, corrected)
     if dev:
         kb = sorted(kb, key=lambda i: rng_for("dev", seed, i.id).random())
         kb, ev = kb[DEV:], kb[:DEV]

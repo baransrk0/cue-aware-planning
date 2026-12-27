@@ -364,18 +364,18 @@ Coverage against the target (`crc_valid` row shows the share of valid plans kept
 
 ### Cost per request
 
-Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included.
+Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included. Dollars: tokens times the list price of `gpt-4o-mini` on 2026-12-26, $0.15 per million prompt tokens and $0.6 per million output tokens, without the discount for prompts that the provider had cached.
 
-| Planner | calls | prompt tokens | output tokens | seconds (this machine) |
-|---|---|---|---|---|
-| introplan | 23.0 | 6152.5 | 75.3 | 19.3 |
-| prompt_set | 7.0 | 3509.1 | 9.0 | 5.7 |
-| prompt_set_cot | 7.0 | 2188.8 | 60.5 | 6.3 |
-| retrieval_q_cot | 7.0 | 2010.9 | 54.3 | 6.3 |
-| auto_cot | 7.0 | 1987.3 | 55.5 | 6.3 |
-| knowno | 7.0 | 3509.1 | 9.0 | 5.7 |
-| introplan_cue | 7.0 | 2537.8 | 59.8 | 6.4 |
-| ca_introplan | 7.0 | 2574.2 | 59.9 | 6.5 |
+| Planner | calls | prompt tokens | output tokens | seconds (this machine) | dollars per 1,000 requests |
+|---|---|---|---|---|---|
+| introplan | 23.0 | 6152.5 | 75.3 | 19.3 | 0.97 |
+| prompt_set | 7.0 | 3509.1 | 9.0 | 5.7 | 0.53 |
+| prompt_set_cot | 7.0 | 2188.8 | 60.5 | 6.3 | 0.36 |
+| retrieval_q_cot | 7.0 | 2010.9 | 54.3 | 6.3 | 0.33 |
+| auto_cot | 7.0 | 1987.3 | 55.5 | 6.3 | 0.33 |
+| knowno | 7.0 | 3509.1 | 9.0 | 5.7 | 0.53 |
+| introplan_cue | 7.0 | 2537.8 | 59.8 | 6.4 | 0.42 |
+| ca_introplan | 7.0 | 2574.2 | 59.9 | 6.5 | 0.42 |
 
 ## mobile (380 tasks)
 
@@ -677,18 +677,18 @@ Coverage against the target (`crc_valid` row shows the share of valid plans kept
 
 ### Cost per request
 
-Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included.
+Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included. Dollars: tokens times the list price of `gpt-4o-mini` on 2026-12-26, $0.15 per million prompt tokens and $0.6 per million output tokens, without the discount for prompts that the provider had cached.
 
-| Planner | calls | prompt tokens | output tokens | seconds (this machine) |
-|---|---|---|---|---|
-| introplan | 7.0 | 2189.9 | 60.1 | 6.4 |
-| introplan_cue | 7.0 | 2545.6 | 60.2 | 6.4 |
-| ca_introplan | 7.0 | 2581.9 | 59.7 | 6.5 |
-| prompt_set | 7.0 | 2802.7 | 8.8 | 5.4 |
-| prompt_set_cot | 7.0 | 2030.7 | 60.2 | 6.3 |
-| retrieval_q_cot | 7.0 | 1982.8 | 55.4 | 6.1 |
-| auto_cot | 7.0 | 2003.6 | 54.5 | 6.2 |
-| knowno | 7.0 | 2802.7 | 8.8 | 5.4 |
+| Planner | calls | prompt tokens | output tokens | seconds (this machine) | dollars per 1,000 requests |
+|---|---|---|---|---|---|
+| introplan | 7.0 | 2189.9 | 60.1 | 6.4 | 0.36 |
+| introplan_cue | 7.0 | 2545.6 | 60.2 | 6.4 | 0.42 |
+| ca_introplan | 7.0 | 2581.9 | 59.7 | 6.5 | 0.42 |
+| prompt_set | 7.0 | 2802.7 | 8.8 | 5.4 | 0.43 |
+| prompt_set_cot | 7.0 | 2030.7 | 60.2 | 6.3 | 0.34 |
+| retrieval_q_cot | 7.0 | 1982.8 | 55.4 | 6.1 | 0.33 |
+| auto_cot | 7.0 | 2003.6 | 54.5 | 6.2 | 0.33 |
+| knowno | 7.0 | 2802.7 | 8.8 | 5.4 | 0.43 |
 
 ## tabletop (558 tasks)
 
@@ -814,9 +814,9 @@ Coverage against the target (`crc_valid` row shows the share of valid plans kept
 
 ### Cost per request
 
-Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included.
+Includes every score a run asked for (16 extra calls where the power set was scored); knowledge-base rationales are not included. Dollars: tokens times the list price of `gpt-4o-mini` on 2026-12-26, $0.15 per million prompt tokens and $0.6 per million output tokens, without the discount for prompts that the provider had cached.
 
-| Planner | calls | prompt tokens | output tokens | seconds (this machine) |
-|---|---|---|---|---|
-| introplan | 7.0 | 1960.6 | 57.4 | 6.2 |
-| introplan_cue | 7.0 | 2317.3 | 58.5 | 6.4 |
+| Planner | calls | prompt tokens | output tokens | seconds (this machine) | dollars per 1,000 requests |
+|---|---|---|---|---|---|
+| introplan | 7.0 | 1960.6 | 57.4 | 6.2 | 0.33 |
+| introplan_cue | 7.0 | 2317.3 | 58.5 | 6.4 | 0.38 |

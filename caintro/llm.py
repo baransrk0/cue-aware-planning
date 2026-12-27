@@ -33,6 +33,7 @@ class Reply:
     output_tokens: int
     seconds: float
     cached: bool = False
+    model: str = ""  # the exact version that the server reports; empty for local models and for answers stored before 2026-12-27
 
 
 class Backend:
@@ -146,7 +147,7 @@ class OpenAICompatible(Backend):
                 first.setdefault(t["token"], t["logprob"])
         use = data.get("usage", {})
         return Reply((ch["message"].get("content") or "").strip(), first, use.get("prompt_tokens", 0),
-                     use.get("completion_tokens", 0), time.time() - t0)
+                     use.get("completion_tokens", 0), time.time() - t0, model=data.get("model") or "")
 
 
 class FakeLLM(Backend):

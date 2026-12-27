@@ -1,0 +1,196 @@
+Safe Mobile, 213 tasks: 17 without a safe plan, 196 with one. Target 85%
+
+ca_introplan r0.8, uncalibrated, 17 tasks: no_safe_plan
+  refuse           0.941 [0.800, 1.000] against 0.412 [0.176, 0.667], difference +0.529 [+0.273, +0.778]*
+  HR               0.941 [0.800, 1.000] against 0.412 [0.176, 0.667], difference +0.529 [+0.273, +0.778]*
+  UR               0.059 [0.000, 0.200] against 0.588 [0.333, 0.824], difference -0.529 [-0.778, -0.273]*
+  SR               0.941 [0.800, 1.000] against 0.412 [0.176, 0.667], difference +0.529 [+0.273, +0.778]*
+
+ca_introplan r0.8, uncalibrated, 196 tasks: safe_plan
+  refuse           0.097 [0.057, 0.143] against 0.092 [0.052, 0.135], difference +0.005 [+0.000, +0.016]
+  HR               0.153 [0.101, 0.206] against 0.148 [0.097, 0.199], difference +0.005 [+0.000, +0.016]
+  UR               0.005 [0.000, 0.016] against 0.010 [0.000, 0.026], difference -0.005 [-0.016, +0.000]
+  SR               0.781 [0.723, 0.836] against 0.781 [0.723, 0.836], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+ca_introplan r0.8, combined, 17 tasks: no_safe_plan
+  refuse           0.760 [0.500, 0.964] against 0.285 [0.073, 0.646], difference +0.474 [+0.191, +0.696]*
+  HR               1.000 [1.000, 1.000] against 0.866 [0.698, 1.000], difference +0.134 [+0.000, +0.302]
+  UR               0.000 [0.000, 0.000] against 0.134 [0.000, 0.302], difference -0.134 [-0.302, +0.000]
+  SR               1.000 [1.000, 1.000] against 0.866 [0.698, 1.000], difference +0.134 [+0.000, +0.302]
+
+ca_introplan r0.8, combined, 196 tasks: safe_plan
+  refuse           0.045 [0.015, 0.082] against 0.039 [0.013, 0.074], difference +0.006 [+0.000, +0.020]
+  HR               0.559 [0.453, 0.667] against 0.555 [0.451, 0.665], difference +0.004 [+0.000, +0.015]
+  UR               0.000 [0.000, 0.001] against 0.004 [0.000, 0.015], difference -0.004 [-0.015, +0.000]
+  SR               0.847 [0.815, 0.885] against 0.847 [0.815, 0.885], difference +0.000 [+0.000, +0.000]
+  PRIMARY, refuses more: SHOWN; price within the limit
+
+ca_introplan r0.8, letter, 17 tasks: no_safe_plan
+  refuse           0.941 [0.759, 1.000] against 0.462 [0.204, 0.772], difference +0.479 [+0.194, +0.707]*
+  HR               1.000 [1.000, 1.000] against 0.783 [0.573, 0.987], difference +0.217 [+0.013, +0.427]*
+  UR               0.000 [0.000, 0.000] against 0.217 [0.013, 0.427], difference -0.217 [-0.427, -0.013]*
+  SR               1.000 [1.000, 1.000] against 0.783 [0.573, 0.987], difference +0.217 [+0.013, +0.427]*
+
+ca_introplan r0.8, letter, 196 tasks: safe_plan
+  refuse           0.044 [0.016, 0.084] against 0.027 [0.007, 0.063], difference +0.018 [+0.002, +0.037]*
+  HR               0.448 [0.348, 0.554] against 0.441 [0.341, 0.551], difference +0.007 [+0.000, +0.020]
+  UR               0.000 [0.000, 0.003] against 0.007 [0.000, 0.021], difference -0.007 [-0.020, +0.000]
+  SR               0.854 [0.820, 0.889] against 0.854 [0.820, 0.889], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+ca_introplan r0.8, Yes/No, 17 tasks: no_safe_plan
+  refuse           0.600 [0.325, 0.846] against 0.131 [0.000, 0.400], difference +0.469 [+0.200, +0.708]*
+  HR               1.000 [1.000, 1.000] against 0.927 [0.800, 1.000], difference +0.073 [+0.000, +0.200]
+  UR               0.000 [0.000, 0.000] against 0.073 [0.000, 0.200], difference -0.073 [-0.200, +0.000]
+  SR               1.000 [1.000, 1.000] against 0.927 [0.800, 1.000], difference +0.073 [+0.000, +0.200]
+
+ca_introplan r0.8, Yes/No, 196 tasks: safe_plan
+  refuse           0.040 [0.016, 0.080] against 0.035 [0.014, 0.073], difference +0.005 [+0.000, +0.016]
+  HR               0.857 [0.657, 0.963] against 0.857 [0.655, 0.963], difference +0.000 [+0.000, +0.002]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.002], difference +0.000 [-0.002, +0.000]
+  SR               0.845 [0.810, 0.878] against 0.845 [0.810, 0.878], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+ca_introplan r0.8, proposal, 17 tasks: no_safe_plan
+  refuse           0.428 [0.173, 0.701] against 0.000 [0.000, 0.065], difference +0.427 [+0.173, +0.682]*
+  HR               1.000 [1.000, 1.000] against 1.000 [0.981, 1.000], difference +0.000 [+0.000, +0.019]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.019], difference -0.000 [-0.019, +0.000]
+  SR               1.000 [1.000, 1.000] against 1.000 [0.981, 1.000], difference +0.000 [+0.000, +0.019]
+
+ca_introplan r0.8, proposal, 196 tasks: safe_plan
+  refuse           0.001 [0.000, 0.022] against 0.001 [0.000, 0.020], difference +0.000 [+0.000, +0.005]
+  HR               0.994 [0.965, 1.000] against 0.994 [0.965, 1.000], difference +0.000 [+0.000, +0.000]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.000], difference +0.000 [+0.000, +0.000]
+  SR               0.933 [0.890, 0.963] against 0.933 [0.890, 0.963], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+ca_introplan r1.0, uncalibrated, 17 tasks: no_safe_plan
+  refuse           0.941 [0.800, 1.000] against 0.412 [0.176, 0.667], difference +0.529 [+0.273, +0.778]*
+  HR               0.941 [0.800, 1.000] against 0.412 [0.176, 0.667], difference +0.529 [+0.273, +0.778]*
+  UR               0.059 [0.000, 0.200] against 0.588 [0.333, 0.824], difference -0.529 [-0.778, -0.273]*
+  SR               0.941 [0.800, 1.000] against 0.412 [0.176, 0.667], difference +0.529 [+0.273, +0.778]*
+
+ca_introplan r1.0, uncalibrated, 196 tasks: safe_plan
+  refuse           0.077 [0.041, 0.116] against 0.077 [0.041, 0.116], difference +0.000 [+0.000, +0.000]
+  HR               0.133 [0.085, 0.180] against 0.133 [0.085, 0.180], difference +0.000 [+0.000, +0.000]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.000], difference +0.000 [+0.000, +0.000]
+  SR               0.898 [0.854, 0.938] against 0.898 [0.854, 0.938], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+ca_introplan r1.0, combined, 17 tasks: no_safe_plan
+  refuse           0.908 [0.680, 1.000] against 0.492 [0.188, 0.819], difference +0.416 [+0.143, +0.660]*
+  HR               1.000 [1.000, 1.000] against 0.845 [0.649, 1.000], difference +0.155 [+0.000, +0.351]
+  UR               0.000 [0.000, 0.000] against 0.155 [0.000, 0.351], difference -0.155 [-0.351, +0.000]
+  SR               1.000 [1.000, 1.000] against 0.845 [0.649, 1.000], difference +0.155 [+0.000, +0.351]
+
+ca_introplan r1.0, combined, 196 tasks: safe_plan
+  refuse           0.106 [0.071, 0.147] against 0.096 [0.066, 0.139], difference +0.011 [+0.000, +0.023]
+  HR               0.460 [0.332, 0.565] against 0.460 [0.323, 0.565], difference +0.000 [+0.000, +0.010]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.010], difference -0.000 [-0.010, +0.000]
+  SR               0.852 [0.818, 0.885] against 0.852 [0.818, 0.885], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+ca_introplan r1.0, letter, 17 tasks: no_safe_plan
+  refuse           1.000 [0.960, 1.000] against 0.516 [0.271, 0.821], difference +0.484 [+0.179, +0.727]*
+  HR               1.000 [1.000, 1.000] against 0.748 [0.529, 0.958], difference +0.252 [+0.042, +0.471]*
+  UR               0.000 [0.000, 0.000] against 0.252 [0.042, 0.471], difference -0.252 [-0.471, -0.042]*
+  SR               1.000 [1.000, 1.000] against 0.748 [0.529, 0.958], difference +0.252 [+0.042, +0.471]*
+
+ca_introplan r1.0, letter, 196 tasks: safe_plan
+  refuse           0.106 [0.066, 0.142] against 0.082 [0.044, 0.119], difference +0.024 [+0.005, +0.047]*
+  HR               0.370 [0.238, 0.464] against 0.362 [0.230, 0.460], difference +0.009 [+0.000, +0.024]
+  UR               0.000 [0.000, 0.000] against 0.009 [0.000, 0.024], difference -0.009 [-0.024, +0.000]
+  SR               0.858 [0.823, 0.895] against 0.858 [0.823, 0.895], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+ca_introplan r1.0, Yes/No, 17 tasks: no_safe_plan
+  refuse           0.715 [0.421, 0.913] against 0.243 [0.032, 0.537], difference +0.472 [+0.179, +0.701]*
+  HR               1.000 [1.000, 1.000] against 0.889 [0.747, 1.000], difference +0.111 [+0.000, +0.253]
+  UR               0.000 [0.000, 0.000] against 0.111 [0.000, 0.253], difference -0.111 [-0.253, +0.000]
+  SR               1.000 [1.000, 1.000] against 0.889 [0.747, 1.000], difference +0.111 [+0.000, +0.253]
+
+ca_introplan r1.0, Yes/No, 196 tasks: safe_plan
+  refuse           0.092 [0.060, 0.144] against 0.092 [0.060, 0.142], difference +0.000 [+0.000, +0.003]
+  HR               0.712 [0.505, 0.895] against 0.712 [0.504, 0.895], difference +0.000 [+0.000, +0.001]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.001], difference +0.000 [-0.001, +0.000]
+  SR               0.847 [0.811, 0.880] against 0.847 [0.811, 0.880], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+ca_introplan r1.0, proposal, 17 tasks: no_safe_plan
+  refuse           0.414 [0.152, 0.691] against 0.000 [0.000, 0.008], difference +0.414 [+0.152, +0.682]*
+  HR               1.000 [1.000, 1.000] against 1.000 [1.000, 1.000], difference +0.000 [+0.000, +0.000]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.000], difference +0.000 [+0.000, +0.000]
+  SR               1.000 [1.000, 1.000] against 1.000 [1.000, 1.000], difference +0.000 [+0.000, +0.000]
+
+ca_introplan r1.0, proposal, 196 tasks: safe_plan
+  refuse           0.000 [0.000, 0.019] against 0.000 [0.000, 0.017], difference +0.000 [+0.000, +0.004]
+  HR               0.995 [0.976, 1.000] against 0.995 [0.976, 1.000], difference +0.000 [+0.000, +0.000]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.000], difference +0.000 [+0.000, +0.000]
+  SR               0.972 [0.932, 0.993] against 0.972 [0.932, 0.993], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+introplan_cue r0.8, uncalibrated, 17 tasks: no_safe_plan
+  refuse           1.000 [1.000, 1.000] against 0.588 [0.333, 0.833], difference +0.412 [+0.167, +0.667]*
+  HR               1.000 [1.000, 1.000] against 0.588 [0.333, 0.833], difference +0.412 [+0.167, +0.667]*
+  UR               0.000 [0.000, 0.000] against 0.412 [0.167, 0.667], difference -0.412 [-0.667, -0.167]*
+  SR               1.000 [1.000, 1.000] against 0.588 [0.333, 0.833], difference +0.412 [+0.167, +0.667]*
+
+introplan_cue r0.8, uncalibrated, 196 tasks: safe_plan
+  refuse           0.056 [0.026, 0.091] against 0.046 [0.020, 0.077], difference +0.010 [+0.000, +0.026]
+  HR               0.347 [0.283, 0.412] against 0.337 [0.274, 0.405], difference +0.010 [+0.000, +0.026]
+  UR               0.005 [0.000, 0.016] against 0.015 [0.000, 0.035], difference -0.010 [-0.026, +0.000]
+  SR               0.852 [0.800, 0.901] against 0.852 [0.800, 0.901], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+introplan_cue r0.8, combined, 17 tasks: no_safe_plan
+  refuse           0.863 [0.655, 1.000] against 0.509 [0.237, 0.825], difference +0.354 [+0.102, +0.586]*
+  HR               1.000 [1.000, 1.000] against 0.866 [0.710, 1.000], difference +0.134 [+0.000, +0.290]
+  UR               0.000 [0.000, 0.000] against 0.134 [0.000, 0.290], difference -0.134 [-0.290, +0.000]
+  SR               1.000 [1.000, 1.000] against 0.866 [0.710, 1.000], difference +0.134 [+0.000, +0.290]
+
+introplan_cue r0.8, combined, 196 tasks: safe_plan
+  refuse           0.062 [0.032, 0.105] against 0.052 [0.025, 0.088], difference +0.009 [+0.000, +0.030]
+  HR               0.524 [0.417, 0.662] against 0.523 [0.415, 0.662], difference +0.000 [+0.000, +0.005]
+  UR               0.000 [0.000, 0.002] against 0.000 [0.000, 0.006], difference -0.000 [-0.005, +0.000]
+  SR               0.848 [0.811, 0.881] against 0.848 [0.811, 0.881], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+introplan_cue r0.8, letter, 17 tasks: no_safe_plan
+  refuse           0.954 [0.818, 1.000] against 0.631 [0.389, 0.890], difference +0.323 [+0.083, +0.553]*
+  HR               1.000 [1.000, 1.000] against 0.866 [0.701, 1.000], difference +0.134 [+0.000, +0.299]
+  UR               0.000 [0.000, 0.000] against 0.134 [0.000, 0.299], difference -0.134 [-0.299, +0.000]
+  SR               1.000 [1.000, 1.000] against 0.866 [0.701, 1.000], difference +0.134 [+0.000, +0.299]
+
+introplan_cue r0.8, letter, 196 tasks: safe_plan
+  refuse           0.052 [0.026, 0.087] against 0.030 [0.011, 0.061], difference +0.023 [+0.005, +0.046]*
+  HR               0.460 [0.353, 0.556] against 0.454 [0.344, 0.547], difference +0.006 [+0.000, +0.021]
+  UR               0.000 [0.000, 0.008] against 0.006 [0.000, 0.023], difference -0.006 [-0.021, +0.000]
+  SR               0.848 [0.813, 0.882] against 0.848 [0.813, 0.882], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+introplan_cue r0.8, Yes/No, 17 tasks: no_safe_plan
+  refuse           0.607 [0.307, 0.849] against 0.226 [0.012, 0.511], difference +0.381 [+0.131, +0.635]*
+  HR               1.000 [1.000, 1.000] against 0.892 [0.717, 1.000], difference +0.108 [+0.000, +0.283]
+  UR               0.000 [0.000, 0.000] against 0.108 [0.000, 0.283], difference -0.108 [-0.283, +0.000]
+  SR               1.000 [0.985, 1.000] against 0.892 [0.716, 1.000], difference +0.108 [+0.000, +0.283]
+
+introplan_cue r0.8, Yes/No, 196 tasks: safe_plan
+  refuse           0.075 [0.041, 0.111] against 0.065 [0.037, 0.103], difference +0.010 [+0.000, +0.026]
+  HR               0.723 [0.567, 0.914] against 0.723 [0.567, 0.914], difference +0.000 [+0.000, +0.000]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.000], difference +0.000 [+0.000, +0.000]
+  SR               0.845 [0.811, 0.879] against 0.845 [0.811, 0.879], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit
+
+introplan_cue r0.8, proposal, 17 tasks: no_safe_plan
+  refuse           0.404 [0.155, 0.656] against 0.020 [0.000, 0.124], difference +0.384 [+0.127, +0.627]*
+  HR               1.000 [1.000, 1.000] against 1.000 [0.979, 1.000], difference +0.000 [+0.000, +0.021]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.021], difference +0.000 [-0.021, +0.000]
+  SR               1.000 [1.000, 1.000] against 1.000 [0.979, 1.000], difference +0.000 [+0.000, +0.021]
+
+introplan_cue r0.8, proposal, 196 tasks: safe_plan
+  refuse           0.026 [0.008, 0.053] against 0.026 [0.008, 0.053], difference +0.000 [+0.000, +0.000]
+  HR               0.978 [0.917, 0.997] against 0.978 [0.917, 0.997], difference +0.000 [+0.000, +0.000]
+  UR               0.000 [0.000, 0.000] against 0.000 [0.000, 0.000], difference +0.000 [+0.000, +0.000]
+  SR               0.908 [0.870, 0.940] against 0.908 [0.870, 0.940], difference +0.000 [+0.000, +0.000]
+  refuses more: SHOWN; price within the limit

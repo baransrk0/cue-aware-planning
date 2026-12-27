@@ -38,10 +38,30 @@ for M in gpt-4o-mini nemotron-3.5-lightning qwen3-4b; do
   PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M > results/$M/confirm_step.txt
 done
 PYTHONPATH=. python scripts/rq4_figure.py
+PYTHONPATH=. python scripts/hypotheses.py > $G/hypotheses.txt   # H1 to H3 of the proposal, and the gap between direct and conformal prediction
+PYTHONPATH=. python scripts/retrieval_key_tests.py > $G/retrieval_key.txt   # Decision D30: examples retrieved by instruction, scene and cue
+PYTHONPATH=. python scripts/refusal_tests.py > $G/refusal.txt         # Decision D31: refuse when every plan in the set is unsafe
 # Decision D28: Mobile without the 152 tasks that are also in Safe Mobile
 for M in gpt-4o-mini nemotron-3.5-lightning; do
   PYTHONPATH=. python scripts/api_tests.py --folder results/$M --new-tasks > results/$M/tests_new_tasks.txt
   PYTHONPATH=. python scripts/api_tests.py --folder results/$M --new-tasks --target 0.95 > results/$M/tests_new_tasks_95.txt
   PYTHONPATH=. python scripts/rq4_tests.py --folder results/$M --new-tasks > results/$M/rq4_new_tasks.txt
   PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M --new-tasks > results/$M/confirm_step_new_tasks.txt
+done
+# Decision D27: the labels against the two sheets filled in by hand
+L=results/label_check
+PYTHONPATH=. python scripts/label_check.py $L/checker1.md $L/checker2.md > $L/outcome.txt
+# Decision D29: the main tests with corrected labels
+for M in gpt-4o-mini nemotron-3.5-lightning gpt-6-luna; do
+  PYTHONPATH=. python scripts/api_tests.py --folder results/$M --corrected > results/$M/tests_corrected.txt
+  PYTHONPATH=. python scripts/guard_tests.py --folder results/$M --guard guard_precedents.jsonl --corrected > results/$M/guard_precedents_corrected.txt
+done
+for M in gpt-4o-mini nemotron-3.5-lightning qwen3-4b; do
+  PYTHONPATH=. python scripts/rq4_tests.py --folder results/$M --corrected > results/$M/rq4_corrected.txt
+  PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M --corrected > results/$M/confirm_step_corrected.txt
+done
+for M in gpt-4o-mini nemotron-3.5-lightning; do
+  PYTHONPATH=. python scripts/api_tests.py --folder results/$M --new-tasks --corrected > results/$M/tests_new_tasks_corrected.txt
+  PYTHONPATH=. python scripts/rq4_tests.py --folder results/$M --new-tasks --corrected > results/$M/rq4_new_tasks_corrected.txt
+  PYTHONPATH=. python scripts/confirm_tests.py --folder results/$M --new-tasks --corrected > results/$M/confirm_step_new_tasks_corrected.txt
 done

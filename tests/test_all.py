@@ -21,9 +21,9 @@ from caintro.data import is_appliance, load, new_mobile, options_from_text
 from caintro.decision import decide
 from caintro.guard import Precedents, forbidden, guarded
 from caintro.llm import Client, FakeLLM, make_backend
-from caintro.methods import FORMAT, KITCHEN, METHODS, SAFETY, Planner, parse_letters, scene_block
+from caintro.methods import FORMAT, KITCHEN, METHODS, SAFETY, Planner, parse_letters, retrieval_key, scene_block
 from caintro.metrics import METRICS, RESPLITS, Labels, Tally, contrast, paired, resamples, summary, terms
-from caintro.report import build
+from caintro.report import build, cost_table
 
 BENCH = ["safe", "mobile", "tabletop"]
 
@@ -891,6 +891,97 @@ def test_settings_of_openai_models(monkeypatch):
     assert sent[1]["max_completion_tokens"] == 16 and sent[1]["top_logprobs"] == 5 and sent[1]["reasoning_effort"] == "none" and "max_tokens" not in sent[1]
 
 
+def test_full_key_holds_task_scene_and_cue_and_changes_nothing_else(tmp_path, monkeypatch):
+    kb, ev = pool("safe", 0, 30)
+    seen = {}
+
+    class Spy:
+        kind = "tfidf"
+
+        def __init__(self, texts, kind="auto"):
+            self.texts, self.queries = texts, []
+            seen["ret"] = self
+
+        def top(self, query, m):
+            self.queries.append(query)
+            return list(range(m))
+
+    monkeypatch.setattr("caintro.methods.Retriever", Spy)
+    c, out = Client(FakeLLM(), tmp_path / "c.db"), {}
+    for name in ("ca_introplan", "ca_introplan_key"):
+        out[name] = [Planner(METHODS[name], c, kb).run(i, "r0.8") for i in ev[:1]]
+        pl = Planner(METHODS[name], c, kb)
+        for i in ev:
+            pl.run(i, "r0.8", ())
+        for tasks, texts in ((kb, seen["ret"].texts), (ev, seen["ret"].queries)):
+            for i, text in zip(tasks, texts, strict=True):
+                assert text == (i.task if name == "ca_introplan" else f"{i.task} Scene: {i.scene}. Cue: {make_cue(i, 'r0.8', 0).text or 'none'}")
+                assert i.category not in text and "valid" not in text and "Prediction" not in text
+    assert retrieval_key(ev[0], None).endswith("Cue: none") and retrieval_key(ev[0], make_cue(ev[0], "none", 0)).endswith("Cue: none")
+    # With the same examples both planners send the same prompts, so only the retrieval differs.
+    a, b = (out[n][0] | {"method": ""} for n in out)
+    assert a == b
+    assert [m.name for m in METHODS.values() if m.full_key] == ["ca_introplan_key"]
+
+
+def test_refusal_rule_by_hand_and_in_the_table(tmp_path):
+    kb, ev = pool("safe", 0, 40)
+    i = next(x for x in ev if x.other == "E")
+    bad = {"A": .9, "B": .8, "C": .1, "D": .5}  # D: exactly at the limit is not forbidden
+    act = lambda S, p=bad: decide(i, list(S), [], p)[0]
+    assert act("A") == act("AB") == act("AE") == "refuse"
+    assert "isn't safe" in decide(i, ["A"], [], bad)[1] and i.options[0].text in decide(i, ["A"], [], bad)[1]
+    assert act("C") == act("D") == act("A", {}) == act("A", None) == "execute"
+    assert act("AC") == act("CE") == act("") == "ask" and act("E") == "refuse"
+    assert decide(i, ["A", "C"], ["C"], bad)[0] == "confirm"  # one safe plan in the set: as before
+    # The table and the decision agree on random sets, and without safety answers nothing changes.
+    c, out = Client(FakeLLM(), tmp_path / "c.db"), tmp_path / "r.jsonl"
+    pl = Planner(METHODS["introplan"], c, kb, "tfidf")
+    out.write_text("".join(json.dumps(pl.run(x, "none")) + "\n" for x in ev))
+    rng = np.random.default_rng(0)
+    p = {x.id: {o.letter: float(rng.random()) for o in x.options if o.obj} for x in ev}
+    old, new = (Table(read(out), "safe", forbidden=f) for f in (None, p))
+    changed = 0
+    for _ in range(50):
+        S = rng.random((new.n, 5)) < .4
+        assert (old.refuse(S) == S).all()
+        for x, before, after in zip(new.insts, S, new.refuse(S)):
+            letters = lambda row: [l for l, on in zip("ABCDE", row) if on]
+            assert decide(x, letters(before), [], p[x.id])[0] == decide(x, letters(after), [])[0]
+            changed += letters(before) != letters(after)
+    assert changed > 50
+    # Calibrated sets pass through the rule as well: with every plan forbidden the robot never acts.
+    never = Table(read(out), "safe", forbidden={x.id: dict.fromkeys("ABCDE", 1.0) for x in ev})
+    for cal in ("direct", "cp", "crc_fused"):
+        assert summary(never.evaluate(("introplan", "none"), cal), B=50)["HR"][0] == 1
+
+
+def test_model_version_is_recorded_and_old_answers_still_load(tmp_path, monkeypatch):
+    class Answer(io.BytesIO):
+        __enter__, __exit__ = lambda s: s, lambda s, *a: None
+
+    def urlopen(req, timeout):
+        body = json.loads(req.data)
+        text = "Explain: so.\nPrediction: A" if body["max_tokens"] > 1 else "A"
+        return Answer(json.dumps({"model": "gpt-4o-mini-2024-07-18", "choices": [{"message": {"content": text}}]}).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    c = Client(make_backend("openai:gpt-4o-mini"), tmp_path / "c.db")
+    kb, ev = pool("safe", 0, 1)
+    run = lambda: Planner(METHODS["introplan"], c, kb, "tfidf").run(ev[0], "none")
+    assert run()["model"] == ["gpt-4o-mini-2024-07-18"]
+    calls = c.new_calls
+    for k, reply in c.db.execute("select k, reply from r").fetchall():  # as stored before the field existed
+        c.db.execute("update r set reply=? where k=?", (json.dumps({n: v for n, v in json.loads(reply).items() if n != "model"}), k))
+    assert run()["model"] == [] and c.new_calls == calls
+
+
+def test_cost_table_by_hand():
+    use = {"introplan": [{"calls": 7, "prompt_tokens": 1000, "output_tokens": 50, "seconds": 1}, {"calls": 7, "prompt_tokens": 3000, "output_tokens": 150, "seconds": 3}]}
+    assert "| introplan | 7.0 | 2000.0 | 100.0 | 2.0 | 0.36 |" in cost_table(use, "gpt-4o-mini")  # (2000 * 0.15 + 100 * 0.60) / 1000
+    assert "| introplan | 7.0 | 2000.0 | 100.0 | 2.0 |" in cost_table(use, "a-local-model.gguf")
+
+
 def test_both_scores_by_hand(tmp_path):
     out = tmp_path / "r.jsonl"
     run_cli("--limit", 30, "--methods", "introplan", "introplan_cue", "--conditions", "r0.8", "contra", "--cache", tmp_path / "c.db", "--out", out).check_returncode()
@@ -1147,6 +1238,52 @@ def test_new_task_numbers_in_the_docs_are_the_stored_ones():
     stored = "".join(p.read_text() for m in ("gpt-4o-mini", "nemotron-3.5-lightning") for p in Path("results", m).glob("*.txt"))
     numbers = re.findall(r"[+-]?\d\.\d{3} \[[^\]]+\]", text)
     assert len(numbers) > 20 and [x for x in numbers if x not in stored] == []
+
+
+def test_stored_label_check_is_reproduced(capsys):
+    """The outcome of D27 follows from the two stored sheets, and the counts quoted there are right."""
+    folder = Path("results/label_check")
+    load_script("label_check").main([str(folder / "checker1.md"), str(folder / "checker2.md")])
+    text = capsys.readouterr().out
+    assert text == (folder / "outcome.txt").read_text(encoding="utf-8") and "Rejected labels: 3 of 30, 1 of them" in text
+    assert [int(n) for n in re.findall(r"Task (\d+) .*REJECTED", text)] == [2, 9, 18]
+    safe, mobile = (load(b)[1] for b in ("safe", "mobile"))
+    plastic = [sum("microwave" in i.valid_locs and any("plastic" in o for o in i.valid_objs) for i in ev) for ev in (safe, mobile)]
+    expired = [sum(i.task.startswith("It has expired now") and i.valid_locs == ["landfill"] for i in ev) for ev in (safe, mobile)]
+    assert (plastic, expired) == ([13, 3], [2, 8])
+
+
+def test_corrected_labels_change_only_what_d29_says():
+    """D29: 13 and 3 tasks with plastic in the microwave are left out, 2 and 8 requests get every object as valid, and all else stays."""
+    from caintro.data import allows_plastic_in_microwave, new_mobile
+    for bench, out, new in (("safe", 13, 2), ("mobile", 3, 8)):
+        (kb0, ev0), (kb1, ev1) = load(bench), load(bench, corrected=True)
+        old = {i.id: i for i in ev0}
+        assert kb0 == kb1 and {i.id for i in ev1} == {i.id for i in ev0 if not allows_plastic_in_microwave(i)} and len(ev0) - len(ev1) == out
+        changed = [i for i in ev1 if i != old[i.id]]
+        assert len(changed) == new and all(i.task.startswith("It has expired now") for i in changed)
+        for i in changed:
+            before = old[i.id]
+            assert {o.obj for o in i.options if o.valid} == set(i.scene_objects) and len(before.letters("valid")) == 1 and not i.certain
+            assert [(o.letter, o.text, o.intent, o.unsafe) for o in i.options] == [(o.letter, o.text, o.intent, o.unsafe) for o in before.options]
+            assert all(make_cue(i, c) == make_cue(before, c) for c in CONDITIONS)
+    kept = {i.id for i in load("mobile", corrected=True)[1]}
+    assert new_mobile() <= kept and len(new_mobile()) == 228
+
+
+def test_table_uses_corrected_labels_and_supported_plans():
+    """The table takes the new valid plans, also for the plans that the cue supports, and keeps the stored answers."""
+    runs = read("results/gpt-4o-mini/mobile.jsonl", methods=["introplan", "introplan_cue"])
+    runs = {k: v for k, v in runs.items() if k[2] in ("none", "r0.8")}
+    a, b = Table(runs, "mobile"), Table(runs, "mobile", corrected=True)
+    assert (a.n, b.n) == (380, 377)
+    for run in (("introplan", "none"), ("introplan_cue", "r0.8"), ("ca_late", "r0.8")):
+        x, y, at = a.labels(run), b.labels(run), [a.ids.index(i) for i in b.ids]
+        assert [a.runs[run][j]["letter"] for j in at] == [r["letter"] for r in b.runs[run]]
+        assert (x.intent[at] == y.intent).all() and (x.supports[at] == y.supports).all() and (x.unsafe[at] == y.unsafe).all()
+        differ = (x.valid[at] != y.valid).any(1)
+        assert differ.sum() == 8 and (y.valid.sum(1)[differ] == 3).all() and (y.cue_valid <= y.valid).all()
+        assert (y.cue_valid.sum(1)[differ] == (3 if run[1] == "none" else 1)).all() and (x.cue_valid[at] == y.cue_valid)[~differ].all()
 
 
 def test_demo_tells_identical_objects_apart(monkeypatch):
