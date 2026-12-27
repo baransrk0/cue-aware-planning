@@ -416,3 +416,11 @@ says that the Mobile tasks influenced no design, and D22 confirmed `introplan_bo
 - **Checked** with a second program that uses no code of this repository except the list of plans: it applies the corrections to the raw files itself and gives the same estimates for D22, T2 against text only, H4, T5 and the safety check. The confirmation step was not checked again this way. The bootstrap of this program gives
   the same conclusions with 20 or 60 splits per resample. With only 4 splits the intervals are wider, and those of D22 (letter score) and H4 (Safe Mobile, `gpt-4o-mini`) then include zero; D8 fixes 20.
 - **What the write-up may say.** The main claims do not depend on the two label rules that the hand check rejected. It may not say that the labels are now correct, or that the corrected numbers are a second confirmation: tasks and answers are almost the same.
+
+**D30. Retrieval by instruction, scene and cue (`ca_introplan_key`).** Fixed on 2026-12-27, before any answer of this planner was requested. The proposal says that "retrieval keys are embeddings of instruction, scene and cue",
+but the code embedded the instruction alone. So the cue-aware knowledge base has not been tested as proposed. The new planner is `ca_introplan` with the full key and nothing else changed; the cue in the key of a knowledge-base task is the one
+that its example shows. `ca_introplan` keeps its behaviour.
+- **Run.** Safe Mobile, 213 tasks, `gpt-4o-mini`, all five cue settings, at most 7,500 new calls. Target 85%, rules of D19 for what counts as shown.
+- **Primary:** help rate of `ca_introplan_key` minus `introplan_cue` with 80% reliable cues. Below zero: the cue-aware knowledge base helps. Above zero: the simple prompt is better. Otherwise the data do not separate them.
+- **Secondary:** the same at 100%; both against `ca_introplan`; both against text only, which is H2 of the proposal; and over-asking, unintended and unsafe actions for each of these pairs.
+- **Limits, known before.** These tasks have been used before, with this model as well, so this is not a confirmation on new tasks. There is no correction for the number of tests. Everything is reported whatever the outcome.

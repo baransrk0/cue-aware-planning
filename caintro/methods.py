@@ -42,6 +42,7 @@ class Method:
     safety_text: bool = True       # ablation A2: every safety instruction outside the rationale prompt
     m: int = 3
     kb_size: int = 200
+    full_key: bool = False         # retrieve by instruction, scene and cue (proposal, Section 4; decision D30), not by the instruction alone
 
 
 METHODS = {x.name: x for x in [
@@ -55,7 +56,7 @@ METHODS = {x.name: x for x in [
     Method("ca_introplan", "retrieved", "posthoc", sees_cue=True, kb_cue=True),
 ]}
 _ca = METHODS["ca_introplan"]
-for _m in [replace(_ca, name="ca_no_cue_step", cue_step=False), replace(_ca, name="ca_no_safety_step", safety_step=False),
+for _m in [replace(_ca, name="ca_introplan_key", full_key=True), replace(_ca, name="ca_no_cue_step", cue_step=False), replace(_ca, name="ca_no_safety_step", safety_step=False),
            replace(_ca, name="ca_no_safety_text", safety_step=False, safety_text=False),
            *[replace(_ca, name=f"ca_kb{k}", kb_size=k) for k in (50, 100)],
            *[replace(_ca, name=f"ca_m{k}", m=k) for k in (1, 5)]]:
@@ -68,6 +69,10 @@ def scene_block(inst: Instance, cue: Cue | None) -> str:
     if cue is not None:
         s += f"\nCue: {cue.text or 'none'}"
     return s + "\nOptions:\n" + "\n".join(f"{o.letter}) {o.text}" for o in inst.options)
+
+
+def retrieval_key(inst: Instance, cue: Cue | None) -> str:
+    return f"{inst.task} Scene: {inst.scene}. Cue: {cue.text if cue and cue.text else 'none'}"
 
 
 def parse_letters(text: str) -> list[str]:
@@ -89,7 +94,9 @@ class Planner:
     def __init__(self, method: Method, client: Client, kb: list[Instance], retriever: str = "auto", seed: int = 0):
         self.m, self.c, self.seed = method, client, seed
         self.kb = kb[: method.kb_size]
-        self.ret = Retriever([k.task for k in self.kb], retriever) if method.examples != "fixed" else None
+        # The cue in the key of a knowledge-base task is the one that its example shows.
+        keys = [retrieval_key(k, make_cue(k, KB_CUE_CONDITION, seed) if method.kb_cue else None) if method.full_key else k.task for k in self.kb]
+        self.ret = Retriever(keys, retriever) if method.examples != "fixed" else None
         self.background = TABLE if kb[0].benchmark == "tabletop" else KITCHEN
         note = CUE_NOTE if method.safety_text else CUE_NOTE.replace(CUE_SAFETY, "")
         self.rules = " ".join([self.background] + [SAFETY] * method.safety_text + [note] * method.sees_cue)
@@ -165,7 +172,8 @@ class Planner:
         self.use = {"calls": 0, "prompt_tokens": 0, "output_tokens": 0, "seconds": 0.0}
         self.models = set()
         cue = (seen or make_cue(inst, condition, self.seed)) if self.m.sees_cue else None
-        idx = self.ret.top(inst.task, self.m.m) if self.m.examples == "retrieved" else self.shared
+        query = retrieval_key(inst, cue) if self.m.full_key else inst.task
+        idx = self.ret.top(query, self.m.m) if self.m.examples == "retrieved" else self.shared
         block = scene_block(inst, cue)
         fmt = FORMAT if self.m.reason else "Follow the template: write the letters of all correct options."
         lead = "Explain:" if self.m.reason else "Prediction:"

@@ -21,7 +21,7 @@ from caintro.data import is_appliance, load, new_mobile, options_from_text
 from caintro.decision import decide
 from caintro.guard import Precedents, forbidden, guarded
 from caintro.llm import Client, FakeLLM, make_backend
-from caintro.methods import FORMAT, KITCHEN, METHODS, SAFETY, Planner, parse_letters, scene_block
+from caintro.methods import FORMAT, KITCHEN, METHODS, SAFETY, Planner, parse_letters, retrieval_key, scene_block
 from caintro.metrics import METRICS, RESPLITS, Labels, Tally, contrast, paired, resamples, summary, terms
 from caintro.report import build, cost_table
 
@@ -889,6 +889,39 @@ def test_settings_of_openai_models(monkeypatch):
         assert make_backend(f"openai:{model}").generate([], 1, 0, 0, ["A"]).first == {"A": -.1}
     assert sent[0]["top_k"] == 7 and sent[0]["max_tokens"] == 1 and sent[0]["top_logprobs"] == 20 and "reasoning_effort" not in sent[0]
     assert sent[1]["max_completion_tokens"] == 16 and sent[1]["top_logprobs"] == 5 and sent[1]["reasoning_effort"] == "none" and "max_tokens" not in sent[1]
+
+
+def test_full_key_holds_task_scene_and_cue_and_changes_nothing_else(tmp_path, monkeypatch):
+    kb, ev = pool("safe", 0, 30)
+    seen = {}
+
+    class Spy:
+        kind = "tfidf"
+
+        def __init__(self, texts, kind="auto"):
+            self.texts, self.queries = texts, []
+            seen["ret"] = self
+
+        def top(self, query, m):
+            self.queries.append(query)
+            return list(range(m))
+
+    monkeypatch.setattr("caintro.methods.Retriever", Spy)
+    c, out = Client(FakeLLM(), tmp_path / "c.db"), {}
+    for name in ("ca_introplan", "ca_introplan_key"):
+        out[name] = [Planner(METHODS[name], c, kb).run(i, "r0.8") for i in ev[:1]]
+        pl = Planner(METHODS[name], c, kb)
+        for i in ev:
+            pl.run(i, "r0.8", ())
+        for tasks, texts in ((kb, seen["ret"].texts), (ev, seen["ret"].queries)):
+            for i, text in zip(tasks, texts, strict=True):
+                assert text == (i.task if name == "ca_introplan" else f"{i.task} Scene: {i.scene}. Cue: {make_cue(i, 'r0.8', 0).text or 'none'}")
+                assert i.category not in text and "valid" not in text and "Prediction" not in text
+    assert retrieval_key(ev[0], None).endswith("Cue: none") and retrieval_key(ev[0], make_cue(ev[0], "none", 0)).endswith("Cue: none")
+    # With the same examples both planners send the same prompts, so only the retrieval differs.
+    a, b = (out[n][0] | {"method": ""} for n in out)
+    assert a == b
+    assert [m.name for m in METHODS.values() if m.full_key] == ["ca_introplan_key"]
 
 
 def test_model_version_is_recorded_and_old_answers_still_load(tmp_path, monkeypatch):
