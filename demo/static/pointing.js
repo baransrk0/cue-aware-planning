@@ -51,12 +51,12 @@ export class Memory {
     this.seen.push({ t, name });
     while (this.seen.length && this.seen[0].t < t - this.keep) this.seen.shift();
   }
-  /** Needs 0.4 s on one object, and 60% of all the time spent on any object. */
-  best(from, to) {
+  /** Needs 0.4 s on one object, and 60% of all the time spent on any object that is not in `skip`. */
+  best(from, to, skip = []) {
     const time = new Map(); let all = 0;
     for (let i = 1; i < this.seen.length; i++) {
       const a = this.seen[i - 1], b = this.seen[i];
-      if (a.t < from || b.t > to || !a.name || b.t - a.t > 1200) continue;
+      if (a.t < from || b.t > to || !a.name || skip.includes(a.name) || b.t - a.t > 1200) continue;
       time.set(a.name, (time.get(a.name) ?? 0) + b.t - a.t);
       all += b.t - a.t;
     }
