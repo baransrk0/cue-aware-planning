@@ -1,5 +1,7 @@
 # Handoff for teammates' agents
 
+**What to do next is in [`NEXT_STEPS.md`](NEXT_STEPS.md) (27 December).** This page describes how the project got here.
+
 State on 2026-12-24, branch `ca-introplan`. The presentation is on 2026-12-30, so the work below is ordered by importance.
 
 ## 1. Where things stand
@@ -99,7 +101,7 @@ Untested guesses: its examples use 80% reliable cues (`KB_CUE_CONDITION` in `met
    calibration and test tasks alike, so the guarantee is not affected.
 4. `FakeLLM` is for tests only. Its output never goes into `results/`.
 5. No keys in files, and no paid call without a person's approval. `--max-calls` is the safety limit.
-6. Work on a feature branch and open a pull request into `ca-introplan`. Leave `main` alone.
+6. Work on a feature branch and open a pull request into `main`.
 7. Report negative results and intervals, not only the best row.
 
 ## 5. Things that will trip you up
