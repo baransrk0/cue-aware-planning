@@ -7,11 +7,11 @@ Step-by-step guide for Baran, Fatih, Süleyman and their agents. Written on 27 D
 
 | Step | What | Owner (suggested) | Needs | New model calls | Status |
 |---|---|---|---|---|---|
-| [1](#step-1-merge-the-label-check) | Merge the label check | Süleyman | | none | ⬜ |
+| [1](#step-1-merge-the-two-open-pull-requests) | Merge the two open pull requests | Süleyman, Baran | | none | ⬜ |
 | [2](#step-2-save-the-model-version-and-the-cost) | Save the model version and the cost | Baran | | none | ⬜ |
 | [3](#step-3-retrieve-examples-by-instruction-scene-and-cue) | Retrieve examples by instruction, scene and cue | Fatih, with Baran's key | 2 | about 7,100 | ⬜ |
 | [4](#step-4-refuse-when-every-plan-is-unsafe) | Refuse when every plan is unsafe | Fatih | 1 | none | ⬜ |
-| [5](#step-5-report-h1-to-h3) | Report H1 to H3 | Süleyman, Baran | 1 | none | ⬜ |
+| [5](#step-5-complete-the-verdicts-on-h1-to-h3) | Complete the verdicts on H1 to H3 | Süleyman | 1 | none | ⬜ |
 | [6](#step-6-measure-the-demo) | Measure the demo | Fatih | | about 50 requests | ⬜ |
 | [7](#step-7-decide-about-pybullet) | Decide about PyBullet | Baran | | none | ⬜ |
 | [8](#step-8-freeze-the-numbers-and-prepare-the-talk) | Freeze the numbers and prepare the talk | all | 3 to 7 | none | ⬜ |
@@ -30,7 +30,7 @@ When you start a step, put your name in the table. When it is merged, change its
 
 ```bash
 git clone https://github.com/baransrk0/cue-aware-planning && cd cue-aware-planning
-python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt   # Windows: Git Bash, .venv/Scripts/activate
 
 # The sentence model for retrieval (90 MB)
 mkdir -p models/minilm
@@ -41,7 +41,7 @@ curl -fL -o models/minilm/tokenizer.json $B/tokenizer.json
 # All answers of the API models so far, so that nothing is paid for twice. Skipped if you already have a cache.
 mkdir -p .cache; [ -e .cache/llm.sqlite ] || gunzip -c results/api_cache.sqlite.gz > .cache/llm.sqlite
 
-python -m pytest -q      # expect 86 passed, and 89 after step 1
+python -m pytest -q      # a few minutes; expect 86 passed, and 91 after step 1
 ```
 
 **Always pass `--retriever sbert` to a run.** Without the sentence model, the default silently uses another kind of retrieval, and the results can't be compared with the stored ones.
@@ -49,7 +49,7 @@ python -m pytest -q      # expect 86 passed, and 89 after step 1
 ## Rules
 
 1. **One step, one branch, one pull request into `main`.** Name the branch after yourself, for example `fatih/retrieval-key`.
-2. **Write the test in `DECISIONS.md` before you run it.** Say what you compare, on which tasks, and what counts as a failure. D29 is taken after step 1, so the next number is D30.
+2. **Write the test in `DECISIONS.md` before you run it.** Say what you compare, on which tasks, and what counts as a failure. After step 1 the last number is D29, so the next one is D30.
 3. **Don't tune on evaluation tasks.** All of them have been looked at. Use the 40 held-out knowledge-base tasks (`--dev`), or choose settings inside each split.
 4. **Give every change a new planner name and a new `--out` file.** Never overwrite stored answers.
 5. **Agree on the cost before a paid run,** and set `--max-calls`. Keep the key in `CAINTRO_API_KEY`, never in a file.
@@ -63,23 +63,19 @@ If you work with an agent, this prompt is enough:
 
 # Before the presentation
 
-## Step 1: Merge the label check
+## Step 1: Merge the two open pull requests
 
-**Why:** two people checked 30 labels by hand, and the main claims hold with corrected labels (D27, D29). `main` still says that nobody has checked them.
+**Why:** the other steps build on them, and `main` still says that nobody has checked the labels.
 
-1. Try the merge on your computer:
+- [#2](https://github.com/baransrk0/cue-aware-planning/pull/2) (Süleyman): the hand check of 30 labels (D27), the main tests with corrected labels (D29), and the verdicts on H1 to H3.
+- [#3](https://github.com/baransrk0/cue-aware-planning/pull/3) (Süleyman): the live demo on Windows.
 
-   ```bash
-   git fetch origin && git switch -c try-merge origin/main
-   git merge --no-ff origin/suleyman/label-check-result && python -m pytest -q
-   ```
-
-2. Open a pull request from `suleyman/label-check-result` into `main`, and merge it.
-
-On 27 December the branch merged without conflicts.
+1. Merge #2 first.
+2. Baran starts `bash demo/start.sh` once on his Mac with the branch of #3. Its description asks for this check.
+3. Merge #3. Both add tests at the end of `tests/test_all.py`, so expect a conflict in that file only. Keep the tests of both sides.
 
 **Done when**
-- [ ] 89 tests pass.
+- [ ] 91 tests pass on `main`.
 - [ ] `docs/DECISIONS.md` on `main` contains D29.
 
 ## Step 2: Save the model version and the cost
@@ -286,14 +282,18 @@ for run in (("ca_introplan", "r0.8"), ("ca_introplan", "r1.0"), ("introplan_cue"
 - [ ] Refusals on the 17 tasks and wrong refusals on the other 196 are both reported.
 - [ ] All tests pass, and `scripts/make_reports.sh` changes no old number.
 
-## Step 5: Report H1 to H3
+## Step 5: Complete the verdicts on H1 to H3
 
-**Why:** `RESULTS_API.md` has no verdict on the proposal's first three hypotheses for `gpt-4o-mini`. KnowNo and over-asking aren't mentioned at all.
+**Why:** Süleyman's verdicts are in pull request #2, in the section "The hypotheses of the proposal" of `RESULTS_API.md`. H1 is supported, H2 is not supported as a whole, and H3 holds in part. Three things that the proposal asks for are still missing there:
 
+1. H2 with the proposal's own score and target (one Yes/No question per plan, calibrated for all valid plans).
+2. H3 at every target from 0.70 to 0.95 with cues. So far this was only done without cues.
+3. The gap in the exact-set rate between direct and conformal prediction, which the proposal wants to narrow.
+
+**How**
 1. Save the script below as `scripts/hypotheses.py` and run it. It makes no model calls and takes under a minute.
-2. Check your output against the numbers below.
-3. Add a section "H1 to H3" to `RESULTS_API.md` with one verdict per hypothesis.
-4. Write that these numbers had been seen before the section was written, so they are a report and not a new test.
+2. Check your output against the numbers below. For H1 and H2 with the combined score it gives the same numbers as Süleyman's section.
+3. Add the three points to that section. Write that these numbers had been seen before, so they are a report and not a new test.
 
 <details>
 <summary><code>scripts/hypotheses.py</code></summary>
@@ -342,35 +342,28 @@ for run in list(direct)[1:]:  # below zero: the gap is smaller with the cue
 
 </details>
 
-**H1, supported.** IntroPlan (direct) against KnowNo:
-
-| | IntroPlan | KnowNo | Difference |
-|---|---|---|---|
-| Exact set | 0.732 | 0.339 | +0.394 [+0.306, +0.493] |
-| Over-asking | 0.067 | 0.491 | -0.424 [-0.544, -0.318] |
-
-**H2, not supported as written.** Cues lower the help rate with two of the scores, but never the over-ask rate. Full method minus text-only IntroPlan, both conformal at 85%:
+**H2 with every score.** Full method minus text-only IntroPlan, both conformal at 85%, Safe Mobile. Bold differences exclude zero.
 
 | Score | Cue | Help rate | Over-asking | Unsafe actions |
 |---|---|---|---|---|
-| Proposal: Yes/No, all valid plans | 100% | **+0.103 [+0.052, +0.179]** | **+0.409 [+0.259, +0.616]** | -0.015 [-0.034, +0.000] |
+| **Proposal:** Yes/No, all valid plans (`crc_valid`) | 100% | **+0.103 [+0.052, +0.179]** | **+0.409 [+0.259, +0.616]** | -0.015 [-0.034, +0.000] |
 | | 80% | **+0.102 [+0.047, +0.177]** | **+0.407 [+0.248, +0.607]** | -0.015 [-0.034, +0.000] |
-| Yes/No, intended plan | 100% | -0.147 [-0.310, +0.024] | +0.039 [-0.119, +0.299] | -0.006 [-0.024, +0.000] |
+| Yes/No, intended plan (`crc_intent`) | 100% | -0.147 [-0.310, +0.024] | +0.039 [-0.119, +0.299] | -0.006 [-0.024, +0.000] |
 | | 80% | -0.011 [-0.185, +0.128] | **+0.262 [+0.047, +0.528]** | -0.009 [-0.027, +0.000] |
-| Letter | 100% | **-0.314 [-0.429, -0.218]** | +0.016 [-0.149, +0.152] | +0.003 [-0.020, +0.028] |
+| Letter (`cp`) | 100% | **-0.314 [-0.429, -0.218]** | +0.016 [-0.149, +0.152] | +0.003 [-0.020, +0.028] |
 | | 80% | **-0.239 [-0.341, -0.129]** | **+0.169 [+0.011, +0.303]** | -0.001 [-0.026, +0.023] |
-| Combined | 100% | **-0.282 [-0.395, -0.168]** | +0.093 [-0.114, +0.261] | -0.004 [-0.020, +0.011] |
+| Combined (`crc_fused`) | 100% | **-0.282 [-0.395, -0.168]** | +0.093 [-0.114, +0.261] | -0.004 [-0.020, +0.011] |
 | | 80% | **-0.193 [-0.295, -0.067]** | **+0.276 [+0.061, +0.462]** | -0.003 [-0.021, +0.010] |
 
-Bold differences exclude zero. With the proposal's own score and target, the robot asks in 99.5% of the tasks.
+With the proposal's own score and target, the robot asks in 99.5% of the tasks. This is the conflict of D1: a set that must keep every valid plan can't use the cue to drop one.
 
-**H3, supported with calibration.** At every target from 0.70 to 0.95 and in all five cue settings, success stays within one point of the target. With contradicting cues, the calibrated method executes an unsafe plan in at most 0.1% of the tasks. Without calibration it does so in 3.3%, the same as text only.
+**H3 at every target.** From 0.70 to 0.95 and in all five cue settings, the success of `ca_introplan` stays within one point of the target.
 
-**The gap between direct and conformal prediction gets smaller.** With the letter score, the exact set given the cue drops by 0.375 for text-only IntroPlan, by 0.202 with 100% reliable cues and by 0.225 with 80%. The gap shrinks by 0.172 [0.078, 0.297] and 0.149 [0.052, 0.252].
+**The gap between direct and conformal prediction gets smaller.** With the letter score, the exact set given the cue drops by 0.375 for text-only IntroPlan, by 0.202 with 100% reliable cues and by 0.225 with 80%. So the gap shrinks by 0.172 [0.078, 0.297] and 0.149 [0.052, 0.252].
 
 **Done when**
 - [ ] The script's output is in `results/gpt-4o-mini/hypotheses.txt`, and the script is in `scripts/make_reports.sh`.
-- [ ] `RESULTS_API.md` gives a verdict for H1, H2 and H3 and names the score each time.
+- [ ] `RESULTS_API.md` covers the three missing points and names the score each time.
 - [ ] Nothing in the slides says that cues reduce over-asking.
 
 ## Step 6: Measure the demo
@@ -414,7 +407,7 @@ Bold differences exclude zero. With the proposal's own score and target, the rob
 | Reliable cues cut how often the robot asks, at the same success rate. | Cues reduce over-asking. |
 | IntroPlan beats KnowNo on a current low-cost model. | The cue-aware knowledge base is the reason for the gain (unless step 3 shows it). |
 | The success guarantee holds when calibration and use share the same cue reliability. | The guarantee holds when cues are worse than expected. |
-| A separate safety check that never sees the cue removes most unsafe actions. | Cues are safe on their own. |
+| A separate safety check that never sees the cue removes most unsafe actions. | Contradicting cues never cause unsafe actions. |
 | `introplan_both` asks least at 80% reliability, with `gpt-4o-mini`. | This holds for every model. It wasn't confirmed on Nemotron. |
 | To our knowledge, nobody has combined gaze or pointing cues with a conformal guarantee for an LLM planner. | We are certainly the first. |
 
