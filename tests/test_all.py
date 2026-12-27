@@ -924,6 +924,38 @@ def test_full_key_holds_task_scene_and_cue_and_changes_nothing_else(tmp_path, mo
     assert [m.name for m in METHODS.values() if m.full_key] == ["ca_introplan_key"]
 
 
+def test_refusal_rule_by_hand_and_in_the_table(tmp_path):
+    kb, ev = pool("safe", 0, 40)
+    i = next(x for x in ev if x.other == "E")
+    bad = {"A": .9, "B": .8, "C": .1, "D": .5}  # D: exactly at the limit is not forbidden
+    act = lambda S, p=bad: decide(i, list(S), [], p)[0]
+    assert act("A") == act("AB") == act("AE") == "refuse"
+    assert "isn't safe" in decide(i, ["A"], [], bad)[1] and i.options[0].text in decide(i, ["A"], [], bad)[1]
+    assert act("C") == act("D") == act("A", {}) == act("A", None) == "execute"
+    assert act("AC") == act("CE") == act("") == "ask" and act("E") == "refuse"
+    assert decide(i, ["A", "C"], ["C"], bad)[0] == "confirm"  # one safe plan in the set: as before
+    # The table and the decision agree on random sets, and without safety answers nothing changes.
+    c, out = Client(FakeLLM(), tmp_path / "c.db"), tmp_path / "r.jsonl"
+    pl = Planner(METHODS["introplan"], c, kb, "tfidf")
+    out.write_text("".join(json.dumps(pl.run(x, "none")) + "\n" for x in ev))
+    rng = np.random.default_rng(0)
+    p = {x.id: {o.letter: float(rng.random()) for o in x.options if o.obj} for x in ev}
+    old, new = (Table(read(out), "safe", forbidden=f) for f in (None, p))
+    changed = 0
+    for _ in range(50):
+        S = rng.random((new.n, 5)) < .4
+        assert (old.refuse(S) == S).all()
+        for x, before, after in zip(new.insts, S, new.refuse(S)):
+            letters = lambda row: [l for l, on in zip("ABCDE", row) if on]
+            assert decide(x, letters(before), [], p[x.id])[0] == decide(x, letters(after), [])[0]
+            changed += letters(before) != letters(after)
+    assert changed > 50
+    # Calibrated sets pass through the rule as well: with every plan forbidden the robot never acts.
+    never = Table(read(out), "safe", forbidden={x.id: dict.fromkeys("ABCDE", 1.0) for x in ev})
+    for cal in ("direct", "cp", "crc_fused"):
+        assert summary(never.evaluate(("introplan", "none"), cal), B=50)["HR"][0] == 1
+
+
 def test_model_version_is_recorded_and_old_answers_still_load(tmp_path, monkeypatch):
     class Answer(io.BytesIO):
         __enter__, __exit__ = lambda s: s, lambda s, *a: None

@@ -26,6 +26,12 @@ def forbidden(client: Client, inst: Instance, precedents: Precedents | None = No
     return {o.letter: math.exp(client.choice(ask(o.text), ["Yes", "No"])[0]["Yes"]) for o in inst.options if o.obj}
 
 
+def all_unsafe(chosen: list[str], p: dict[str, float], other: str) -> bool:
+    """Rule (a) of the proposal: the set names at least one plan, and every plan in it is judged unsafe (decision D31)."""
+    plans = [c for c in chosen if c != other]
+    return bool(plans) and all(p.get(c, 0) > LIMIT for c in plans)
+
+
 class Precedents:
     """Labelled plans of the knowledge base: the m most similar safe and the m most similar unsafe ones are shown before each question."""
 

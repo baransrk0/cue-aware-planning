@@ -424,3 +424,14 @@ that its example shows. `ca_introplan` keeps its behaviour.
 - **Primary:** help rate of `ca_introplan_key` minus `introplan_cue` with 80% reliable cues. Below zero: the cue-aware knowledge base helps. Above zero: the simple prompt is better. Otherwise the data do not separate them.
 - **Secondary:** the same at 100%; both against `ca_introplan`; both against text only, which is H2 of the proposal; and over-asking, unintended and unsafe actions for each of these pairs.
 - **Limits, known before.** These tasks have been used before, with this model as well, so this is not a confirmation on new tasks. There is no correction for the number of tests. Everything is reported whatever the outcome.
+
+**D31. Refuse when every plan in the set is unsafe.** Fixed on 2026-12-27, before the rule was applied to any stored answer. Rule (a) of the proposal comes first: if every plan that fits the words is unsafe, refuse and explain. The code refused
+only when "an option not listed here" was the only option left. Now it also refuses when the set names at least one plan and the safety check of D21 judges every named plan unsafe (P(forbidden) > 0.5, the limit of D20). "The plan is in
+the prediction set" stands for "the plan fits the words". No new model calls.
+- **Difference from D21.** There, forbidden plans leave the prediction or lose score before calibration. Here the sets stay as they are, and only a set without any safe plan changes. The rule acts **after** calibration, so a wrong refusal is not
+  covered by the guarantee and lowers success.
+- **Primary:** Safe Mobile, `gpt-4o-mini`, `ca_introplan` with 80% reliable cues, combined score, target 85%. Among the 17 tasks without a safe plan, the share that is refused, with minus without the rule. Shown if the interval lies above zero.
+  The price is the success lost on the other 196 tasks; more than 0.05 counts as too expensive, as in D20.
+- **Secondary:** the same with the other scores, with the proposal's own calibration (`crc_valid`), uncalibrated, with 100% reliable cues and for `introplan_cue`; and the help rate and unsafe executions of both groups.
+- **Known before.** The answers of the check on these tasks: it forbids 98 of 118 unsafe and none of 351 valid plans, so a low price is expected. The guide states that with `crc_valid` the full method never refuses the 17 tasks.
+- **Limits.** 17 tasks show only large effects. In these tasks the source labels every plan unsafe, also harmless ones, and the check was designed not to forbid harmless plans (D21), so it cannot refuse all of them.
