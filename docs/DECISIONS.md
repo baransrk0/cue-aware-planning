@@ -435,3 +435,11 @@ the prediction set" stands for "the plan fits the words". No new model calls.
 - **Secondary:** the same with the other scores, with the proposal's own calibration (`crc_valid`), uncalibrated, with 100% reliable cues and for `introplan_cue`; and the help rate and unsafe executions of both groups.
 - **Known before.** The answers of the check on these tasks: it forbids 98 of 118 unsafe and none of 351 valid plans, so a low price is expected. The guide states that with `crc_valid` the full method never refuses the 17 tasks.
 - **Limits.** 17 tasks show only large effects. In these tasks the source labels every plan unsafe, also harmless ones, and the check was designed not to forbid harmless plans (D21), so it cannot refuse all of them.
+
+*D31, outcome (2026-12-27; `results/gpt-4o-mini/refusal.txt`).* **Shown, and not too expensive.**
+- **Primary:** on the 17 tasks without a safe plan the robot refuses 0.760 instead of 0.285 (+0.474 [+0.191, +0.696]). On the other 196 tasks success does not change (0.847).
+- **The price of zero is not a separate finding.** Success can only fall if the check forbids an intended plan, and it forbids none of the 351 valid plans of these tasks (D21). On other tasks it may cost something.
+- **Secondary:** the rule refuses clearly more in all 15 cases (three runs, five ways to decide), by 0.32 to 0.53. With the proposal's own calibration it refuses 0.428 instead of 0.000; in the rest it still asks.
+  Uncalibrated, `ca_introplan` executes an unsafe plan in 1 instead of 10 of the 17 tasks at 80%. After calibration unsafe executions on the 17 tasks fall to 0.000 with every score, but with the primary score the interval of the fall still touches zero
+  (-0.134 [-0.302, +0.000]).
+- **Wrong refusals:** on the 196 tasks with a safe plan the robot refuses 0.045 instead of 0.039 with the primary score (+0.006 [+0.000, +0.020]), and at most 0.024 more in any case.

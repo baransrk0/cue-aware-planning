@@ -222,6 +222,21 @@ One Yes/No question per plan, after similar plans with labels from the knowledge
   it changes little (0.055 to 0.054, -0.001 [-0.032, +0.003]). `ca_late` and `introplan_both` show no clear change at either reliability.
 - T6, whether a correct cue turns refusals into unsafe actions (5 against 0 with Qwen3-4B), was **not** repeated: 2 against 1 with `gpt-4o-mini` and no change with the other two.
 
+### Refuse when every plan is unsafe (D31)
+Rule (a) of the proposal. If the check judges every plan in the prediction set unsafe, the robot refuses and says why, instead of asking or acting. `ca_introplan`, 80% reliable cues, target 85%, stored answers.
+
+| Score | Refuses, 17 tasks without a safe plan | Refuses, 196 tasks with one | Success, 196 tasks |
+|---|---|---|---|
+| **Combined (primary)** | 0.285 -> **0.760** (+0.474 [+0.191, +0.696]) | 0.039 -> 0.045 | 0.847, unchanged |
+| Letter | 0.462 -> 0.941 (+0.479 [+0.194, +0.707]) | 0.027 -> 0.044 | 0.854, unchanged |
+| Yes/No | 0.131 -> 0.600 (+0.469 [+0.200, +0.708]) | 0.035 -> 0.040 | 0.845, unchanged |
+| The proposal's own (`crc_valid`) | 0.000 -> 0.428 (+0.427 [+0.173, +0.682]) | 0.001 -> 0.001 | 0.933, unchanged |
+| Uncalibrated | 0.412 -> 0.941 (+0.529 [+0.273, +0.778]) | 0.092 -> 0.097 | 0.781, unchanged |
+
+- The primary test is met, and the same holds with 100% reliable cues and for `introplan_cue` at 80%.
+- **Success is unchanged because the check forbids no valid plan of these tasks.** That is the result of D21 again, not new evidence. Only 17 tasks have no safe plan, so the intervals are wide.
+- The rule acts after calibration, so the 85% does not cover a wrong refusal. It is off unless a table gets the answers of the check; every other number on this page is without it.
+
 ## Ablations of D18 (`gpt-4o-mini`, 80% reliable cues, tasks 1-120)
 No change of the knowledge base or the number of examples has a clear effect on success. A knowledge base of 50 asks more (+0.108 [+0.017, +0.200]) and executes fewer unintended plans. Removing only the
 safety step has no clear effect (p = 0.18). Removing every safety instruction increases unsafe actions when all cues are wrong (11 new, 2 gone, p = 0.02), not clearly at 80%.
