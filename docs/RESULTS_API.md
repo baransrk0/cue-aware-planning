@@ -1,6 +1,6 @@
 # Results on API models
 
-Run on 2026-12-26. The tests were written down in `DECISIONS.md` (D19 to D29) before the answers they use were looked at; exceptions are named below. Target success 85%, brackets are 95% intervals
+Run on 2026-12-26. The tests were written down in `DECISIONS.md` (D19 to D31) before the answers they use were looked at; exceptions are named below. Target success 85%, brackets are 95% intervals
 that recalibrate in every resample (D8). Every number is in `results/<model>/tests.txt`, `guard_precedents.txt`, `rq4.txt`, `confirm_step.txt` and, for the hypotheses, `hypotheses.txt`; the full tables are in `results/gpt-4o-mini/report/`.
 
 **Safe Mobile and Mobile overlap:** 152 of the 380 Mobile tasks are also among the 213 of Safe Mobile, so only 228 are new, and the two are not separate cases. Every Mobile number below uses all 380 tasks unless it says otherwise.
@@ -23,6 +23,7 @@ What holds on the 228 new tasks alone is in [the section on D28](#mobile-without
 3. **New: using the cue twice (`introplan_both`) asks least at 80% reliability** with `gpt-4o-mini`. It was designed on Safe Mobile and confirmed on the 228 new Mobile tasks and on Tabletop. It is **not** confirmed on Nemotron, on either benchmark.
 4. **New: a safety check that never sees the cue** removes most unsafe actions and costs no success, on `gpt-4o-mini` and Nemotron.
 5. **The cue-aware knowledge base is not shown to be better or worse** than adding the cue to the prompt, on any model or benchmark where it was run. This was the main idea of the proposal.
+   Retrieving its examples by instruction, scene and cue, as the proposal says, does not change this (D30).
 6. **When every cue is wrong, success drops well below 85%** if calibration expected 80% reliable cues. `introplan_both` has this problem too.
 7. **Option-wise Yes/No scoring with risk control finds more exact sets when several plans are valid, but only for a planner that reads text only** (RQ4). The gain comes mostly from the Yes/No score. With 80% reliable cues the
    combination is clearly worse than single-label conformal prediction.
@@ -148,6 +149,22 @@ Letter score for the first two rows, with which both ask least; the other two ha
 - **Which way of using the cue is best depends on the model.** On Safe Mobile and Mobile `introplan_cue` is better than `ca_late` at 80% for `gpt-4o-mini`, not for Nemotron. On the new Mobile tasks alone this is open for `gpt-4o-mini`.
 - **Very low help rates have a floor.** When a planner already passes 85%, calibration empties some sets, and an empty set counts as a question. This is why Nemotron on Mobile asks more with reliable
   cues (0.126 to 0.151) than with 80% reliable ones (0.052 to 0.066), and why the 100% columns above should not be used to rank planners that are close together.
+
+### The knowledge base with the retrieval of the proposal (D30)
+Until 2026-12-27 the examples were retrieved by the instruction alone. The proposal says instruction, scene and cue. `ca_introplan_key` does that and is otherwise equal to `ca_introplan`. Safe Mobile, `gpt-4o-mini`, target 85%, combined score:
+
+| `ca_introplan_key` minus | Cue | Help rate | Over-ask rate |
+|---|---|---|---|
+| **Cue in the prompt, `introplan_cue`** | 80% | +0.064 [-0.042, +0.149] (**primary, not shown**) | **+0.190 [+0.059, +0.303]** |
+| | 100% | -0.010 [-0.109, +0.090] | +0.064 [-0.079, +0.213] |
+| Old retrieval, `ca_introplan` | 80% | +0.035 [-0.028, +0.087] | +0.033 [-0.055, +0.117] |
+| | 100% | -0.022 [-0.078, +0.057] | -0.009 [-0.100, +0.118] |
+| Text only, `introplan` | 80% | **-0.158 [-0.271, -0.024]** | **+0.310 [+0.077, +0.486]** |
+| | 100% | **-0.305 [-0.407, -0.165]** | +0.084 [-0.114, +0.274] |
+
+- The new key changes the examples in 81% of the tasks, and they share more objects with the scene. **The results do not change clearly:** no difference from `ca_introplan` is shown, also not in unintended or unsafe actions.
+- So the knowledge base is not the reason for the gain. With 80% reliable cues it over-asks more than the simple prompt.
+- These tasks had been used before, so this is not a test on new tasks. The other sections of this page use the old retrieval.
 
 ### A stricter target (exploratory, looked at after D24)
 Mobile, 80% reliable cues, target **95%** instead of 85%, same stored answers. Help rate, letter score for the first two rows:

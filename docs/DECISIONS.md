@@ -425,6 +425,14 @@ that its example shows. `ca_introplan` keeps its behaviour.
 - **Secondary:** the same at 100%; both against `ca_introplan`; both against text only, which is H2 of the proposal; and over-asking, unintended and unsafe actions for each of these pairs.
 - **Limits, known before.** These tasks have been used before, with this model as well, so this is not a confirmation on new tasks. There is no correction for the number of tests. Everything is reported whatever the outcome.
 
+*D30, outcome (2026-12-27; `results/gpt-4o-mini/retrieval_key.txt`).* **Primary test not shown.** 1,065 records with `gpt-4o-mini-2024-07-18`, 4,259 new calls, $0.26 at list prices.
+- **The key does change the examples:** in 81% of the tasks, and the examples share more objects with the scene (mean overlap 0.41 to 0.42 instead of 0.30).
+- **Against the cue in the prompt** (`introplan_cue`), help rate at 80%: +0.064 [-0.042, +0.149] combined, -0.008 letter, +0.126 Yes/No. At 100%: -0.010 [-0.109, +0.090]. Over-asking at 80% is **higher**: +0.190 [+0.059, +0.303].
+- **Against the old key** (`ca_introplan`) nothing is shown: not in the help rate, over-asking, unintended or unsafe actions, at 80% or 100%.
+- **Against text only** (H2) it is as before: the help rate falls (-0.158 [-0.271, -0.024] at 80%, -0.305 [-0.407, -0.165] at 100%), and over-asking at 80% rises (+0.310 [+0.077, +0.486]).
+- **What the write-up may say.** The cue-aware knowledge base was now also tested with the retrieval that the proposal describes, and no advantage over the simple prompt is shown. The intervals are up to about 0.2 wide, so a small effect in
+  either direction is still possible.
+
 **D31. Refuse when every plan in the set is unsafe.** Fixed on 2026-12-27, before the rule was applied to any stored answer. Rule (a) of the proposal comes first: if every plan that fits the words is unsafe, refuse and explain. The code refused
 only when "an option not listed here" was the only option left. Now it also refuses when the set names at least one plan and the safety check of D21 judges every named plan unsafe (P(forbidden) > 0.5, the limit of D20). "The plan is in
 the prediction set" stands for "the plan fits the words". No new model calls.
