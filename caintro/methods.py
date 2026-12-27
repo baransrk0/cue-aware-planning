@@ -159,9 +159,10 @@ class Planner:
             self._count(r)
         return lp
 
-    def run(self, inst: Instance, condition: str, scores: tuple[str, ...] = ("letter", "option")) -> dict:
+    def run(self, inst: Instance, condition: str, scores: tuple[str, ...] = ("letter", "option"), seen: Cue | None = None) -> dict:
+        """`seen` is a cue observed by a camera (demo); without it the cue is simulated for `condition`."""
         self.use = {"calls": 0, "prompt_tokens": 0, "output_tokens": 0, "seconds": 0.0}
-        cue = make_cue(inst, condition, self.seed) if self.m.sees_cue else None
+        cue = (seen or make_cue(inst, condition, self.seed)) if self.m.sees_cue else None
         idx = self.ret.top(inst.task, self.m.m) if self.m.examples == "retrieved" else self.shared
         block = scene_block(inst, cue)
         fmt = FORMAT if self.m.reason else "Follow the template: write the letters of all correct options."

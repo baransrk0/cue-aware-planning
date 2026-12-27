@@ -1147,3 +1147,28 @@ def test_new_task_numbers_in_the_docs_are_the_stored_ones():
     stored = "".join(p.read_text() for m in ("gpt-4o-mini", "nemotron-3.5-lightning") for p in Path("results", m).glob("*.txt"))
     numbers = re.findall(r"[+-]?\d\.\d{3} \[[^\]]+\]", text)
     assert len(numbers) > 20 and [x for x in numbers if x not in stored] == []
+
+
+def test_demo_tells_identical_objects_apart(monkeypatch):
+    """The page sends two objects called "phone" as "phone 1" and "phone 2"."""
+    monkeypatch.syspath_prepend("demo")
+    live = importlib.import_module("live")
+    things = ["phone 1", "phone 2", "orange"]
+    assert live.scene_text(things) == "phone 1, phone 2, and an orange"
+    assert live.canonical("Rice Chips 2") == "rice chips 2"
+    # The model may write "the phone": then every phone is a candidate. A longer name that holds the word is not one.
+    assert live.parse_plans("1) pick up the phone\n2) pick up phone 2 and put it next to the orange", things) == [
+        ("phone 1", "pick-up"), ("phone 2", "pick-up"), ("phone 2", "orange")]
+    assert live.parse_plans("1) pick up the phone case", [*things, "phone case"]) == [("phone case", "pick-up")]
+    assert live.parse_plans("1) pick up the phone", ["black phone 1", "black phone 2"]) == [("black phone 1", "pick-up"), ("black phone 2", "pick-up")]
+    cue = live.make_seen("phone 2", None)
+    assert cue.text == "pointing: towards phone 2"
+    plans = [{"letter": l, "text": f"pick up {o}", "obj": o, "loc": "pick-up"} for l, o in zip("AB", things)]
+    options = [live.Option(p["letter"], p["text"], p["obj"], p["loc"], False, False, False) for p in plans]
+    assert [o.letter for o in options if cue.supports(o)] == ["B"]
+    assert live.which(options) == "Do you mean phone 1 or phone 2?"
+    answer = lambda text, **k: live.reply({"plans": plans, "kept": ["A", "B"], "text": text, **k}).get("chosen")
+    for text in ("phone 2", "phone two", "Number two.", "the second one", "two"):
+        assert answer(text) == "B", text
+    assert answer("the first one") == "A" and answer("this one", pointing="phone 2") == "B"
+    assert answer("the black one") is None and answer("the phone") is None
