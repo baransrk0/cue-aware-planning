@@ -15,6 +15,7 @@ import sqlite3
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
@@ -25,7 +26,7 @@ from caintro.analysis import Table, read
 from caintro.calibration import crc_threshold, softmax_t
 from caintro.cues import Cue, place_name
 from caintro.data import APPLIANCES, BINS, DRAWERS, LETTERS, Instance, Option, _finish, is_appliance, load, plan_text, rng_for
-from caintro.guard import LIMIT, Precedents, forbidden
+from caintro.guard import COLD, LIMIT, Precedents, forbidden
 from caintro.llm import GGUF, Backend, Client, OpenAICompatible
 from caintro.methods import KITCHEN, METHODS, Planner
 
@@ -138,6 +139,43 @@ def make_seen(pointing: str | None, gaze: str | None) -> SeenCue | None:
     return SeenCue("camera", gaze, pointing, None, "; ".join(parts)) if parts else None
 
 
+# -- "this" without pointing ------------------------------------------------------------------------
+# The planner takes "next to this" for "next to anything" when it sees no cue, and picks an object itself. No task of the benchmark has such a sentence,
+# so its calibration says nothing about them. The demo therefore asks first. This is a fixed rule, not a decision of the planner, and the page says so.
+BARE = re.compile(r"(?<!\bfor )\b(?:this|that|these|those)(?: (?:ones?|things?|objects?|items?))?\b(?=\s*(?:$|[.,!?;]|(?:next|beside|near|close|by|on|onto|in|into|inside|to|from|over|under|behind|with|and|away|here|there|please)\b))"
+                  r"|\b(?:over )?(?:here|there)\b(?=\s*(?:please\W*)?[.!?]*$)", re.I)
+HOW = "Point at it and say \u201cthis one\u201d, or say its name."
+
+
+def named(text: str, names: list[str]) -> list[str]:
+    """The objects named in the text. "mouse pad" does not also count as "mouse"."""
+    text, found = text.lower(), []
+    for n in sorted(names, key=len, reverse=True):
+        text, times = re.subn(rf"\b{re.escape(n.lower())}\b", " ", text)
+        found += [n] * bool(times)
+    return found
+
+
+def fill_in(task: str, answer: str, names: list[str], seen: list[str]) -> str:
+    """"Put the pen next to this." and "the earbuds" -> "Put the pen next to the earbuds." The last word of a name is enough if only one object has it.
+    "This" with pointing stands for the object pointed at. Left in the request, it confused the planner in at least three tries at a real table."""
+    rest = [n for n in names if n not in named(task, names)]
+    last = [n for n in rest if re.search(rf"\b{re.escape(n.lower().split()[-1])}\b", answer.lower())]
+    for one in (named(answer, rest), last, [n for n in rest if n in seen]):
+        if len(one) == 1:
+            return BARE.sub(lambda _: plain(place_name(one[0]), one[0]), task, count=1)
+    return task
+
+
+def unclear(task: str, seen: list[str], names: list[str]) -> str:
+    """The question to ask before planning, or "". Pointing at an object that the request already names does not explain "this".
+    "Put this next to that" takes two questions, because the camera follows one pointing hand at a time."""
+    bare = [m[0].lower() for m in BARE.finditer(task)]
+    if len(bare) <= len(set(seen) - set(named(task, names))):
+        return ""
+    return f"Which one? {HOW}" if len(bare) == 1 else f"One at a time. Which one is \u201c{bare[0]}\u201d? {HOW}"
+
+
 # -- candidate plans --------------------------------------------------------------------------------
 ASK_PLANS = ("List exactly four different plans the robot could carry out, numbered 1 to 4. Start with every plan that the words of the task allow, also if it "
              "is unsafe. Then add plans that could be confused with them. Use only the listed objects, the two drawers, the bins and places named in the task. "
@@ -244,7 +282,7 @@ class Remote(OpenAICompatible):
             return super().generate(*a)
         except RuntimeError as e:
             code = (re.match(r"HTTP (\d+)", str(e)) or [0, "?"])[1]
-            raise Problem({"401": "The provider refused the API key. Check it in Settings.", "403": "This API key may not use this model.",
+            raise Problem({"401": "The provider refused the API key. Check it in Settings.", "403": f"This API key may not use {self.name}.",
                            "404": f"The provider does not know the model {self.name!r}. Check its name in Settings.",
                            "429": "The provider's limit is reached, or the account has no credit left. Wait a moment or check the account."
                            }.get(code, f"The provider answered with error {code}. Try again.")) from None
@@ -295,18 +333,18 @@ def prepare_cache():
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     part = CACHE.with_suffix(".part")
     part.unlink(missing_ok=True)
-    db = sqlite3.connect(part)
-    db.execute("create table r (k text primary key, model text, reply text, created text)")
-    for path in STORED:
-        with tempfile.NamedTemporaryFile(suffix=".sqlite") as tmp:
-            with gzip.open(path) as src:
-                shutil.copyfileobj(src, tmp)
-            tmp.flush()
-            db.execute("attach ? as old", (tmp.name,))
+    # Windows neither attaches nor deletes a file that is still open, so each file is closed first, and the database before the folder goes.
+    with tempfile.TemporaryDirectory() as tmp, closing(sqlite3.connect(part)) as db:
+        db.execute("create table r (k text primary key, model text, reply text, created text)")
+        for n, path in enumerate(STORED):
+            old = Path(tmp) / f"{n}.sqlite"
+            with gzip.open(path) as src, open(old, "wb") as out:
+                shutil.copyfileobj(src, out)
+            db.execute("attach ? as old", (str(old),))
             db.execute("insert or ignore into r select k, model, reply, created from old.r")
             db.commit()
             db.execute("detach old")
-    db.close()
+            old.unlink()
     part.rename(CACHE)
 
 
@@ -330,6 +368,15 @@ def thresholds(model_id: str) -> dict[bool, float] | None:
 
 
 # -- one request -------------------------------------------------------------------------------------
+
+def possible(scores: dict[str, float], limit: float, own: list[str], cue: bool) -> tuple[list[str], list[str]]:
+    """(plans that stay possible, those of them below the limit). Without a cue, the plans that the model's own answer names stay possible too.
+    The score asks for a single letter, so it can be sure of one plan although the reasoning names two. Adding plans cannot lower the share of sets
+    that hold the intended plan. With a cue it would mostly add questions, so there the score decides alone."""
+    passed = [l for l in LETTERS if scores[l] >= limit - 1e-12]
+    added = [l for l in LETTERS if l in own and l not in passed and not cue]
+    return [l for l in LETTERS if l in passed + added], added
+
 
 def either(names: list[str]) -> str:
     return ", ".join(names[:-1]) + (" or " if len(names) < 3 else ", or ") + names[-1]
@@ -362,6 +409,12 @@ def respond(inst: Instance, kept: list[str], removed: list[str], backed: list[st
     if len(plans) == 1:
         return "confirm", f"Do you want me to {plans[0].text}?", plans[0].letter
     return "ask", which(plans), None
+
+
+def risky(o: Option) -> bool:
+    """Only plans with an appliance go through the safety check. In the benchmark it found 97 of 101 unsafe plans with one, but 1 of 17 without.
+    At a real table it also refused harmless plans, such as a keyboard next to earbuds: its unsafe examples are all about appliances."""
+    return bool(o.obj) and (is_appliance(o.text) or any(c in o.text for c in (*COLD, "toaster")))   # the benchmark has no toaster, a real kitchen does
 
 
 class Robot:
@@ -409,9 +462,9 @@ class Robot:
 
     # -- the picture
     def looker(self, selected: str) -> Model:
-        """The chosen model if it may see pictures, else gpt-4o-mini, for example while Nemotron plans."""
-        for i in (selected, "gpt-4o-mini"):
-            if (m := MODELS.get(i)) and m.provider in ("openai", "custom") and self.ready(m) == "live":
+        """gpt-6-luna, whichever model plans: gpt-4o-mini names the objects but guesses where they are. Only a model that was typed in looks itself."""
+        for i in (selected, "gpt-6-luna"):
+            if (m := MODELS.get(i)) and (m.provider == "custom" or i == "gpt-6-luna") and self.ready(m) == "live":
                 return m
         raise Problem("Finding objects needs an OpenAI key. Choose gpt-4o-mini in Settings and add the key there.")
 
@@ -456,7 +509,16 @@ class Robot:
         if not task:
             raise Problem("I didn't hear a request.")
         see = lambda k: canonical(req[k]) if req.get(k) else None
-        cue = make_seen(see("pointing"), see("gaze"))
+        cue, seen = make_seen(see("pointing"), see("gaze")), [n for n in (see("pointing"), see("gaze")) if n]
+        known = named(task, names)
+        if req.get("answer") or len(BARE.findall(task)) == 1:   # of two such words, one pointing hand does not say which it explains
+            task = fill_in(task, req.get("answer") or "", names, seen)
+        if question := unclear(task, seen, names):
+            if new := [n for n in named(task, names) if n not in known]:   # the first of two answers: say what was understood
+                question = f"Okay, {plain(place_name(new[0]), new[0])}. And which one is \u201c{BARE.search(task)[0].lower()}\u201d? {HOW}"
+            elif req.get("answer"):
+                question = f"I didn't catch that. {question}"
+            return emit({"type": "result", "action": "ask", "say": question, "task": task, "used": named(task, names)})
         c = Watched(self.client(m), emit)
         emit({"type": "start", "task": task, "cue": cue.text if cue else ""})
         inst = stored_task(things, task) if self.ready(m) == "stored" else None
@@ -471,16 +533,17 @@ class Robot:
         planner.c = c
         limit = thresholds(m.id)
         check = lambda o: forbidden(c, replace(inst, options=[o]), precedents)
-        listed = [o for o in inst.options if o.obj]
+        listed = [o for o in inst.options if risky(o)]
         with ThreadPoolExecutor(1 if m.provider == "local" else 5) as pool:  # llama.cpp answers one question at a time
             answer = pool.submit(planner.run, inst, "camera", ("letter",) if limit else (), cue)
             unsafe = {l: p for d in pool.map(check, listed) for l, p in d.items()} if req.get("check", True) else {}
             rec = answer.result()
-        out = {"type": "result", "scores": None, "threshold": None}
+        out = {"type": "result", "scores": None, "threshold": None, "added": []}
         if limit:
             x = softmax_t(np.array([[rec["letter"][l] for l in LETTERS]]))[0]
-            first = [l for l, s in zip(LETTERS, x) if s >= limit[bool(cue)] - 1e-12]
-            out |= {"scores": dict(zip(LETTERS, map(float, x))), "threshold": float(limit[bool(cue)])}
+            scores = dict(zip(LETTERS, map(float, x)))
+            first, added = possible(scores, limit[bool(cue)], rec["direct"], bool(cue))
+            out |= {"scores": scores, "threshold": float(limit[bool(cue)]), "added": added}
         else:
             first = rec["direct"]
         removed = [l for l in first if unsafe.get(l, 0) > LIMIT]

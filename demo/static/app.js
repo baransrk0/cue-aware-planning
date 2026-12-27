@@ -10,7 +10,7 @@ const store = {
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 let info = { models: [], names: [], target: 0.85 };
-let objects = store.get("objects", []).map((o) => ({ kind: o.name, n: 1, ...o }));  // {kind, n, name, x, y}, x and y as shares of the picture
+let objects = [];                              // {kind, n, name, x, y}, x and y as shares of the picture. Not stored: after a reload the table may look different
 let model = store.get("model", "gpt-4o-mini");
 let options = store.get("options", { check: true, gaze: false });
 let listening = false, busy = false;
@@ -52,7 +52,7 @@ function drawMarkers() {
   if (!stage.classList.contains("on")) return;
   const cued = new Set([saw.pointing, saw.gaze]);
   $("markers").replaceChildren(...objects.map((o) => {
-    const remove = el("button", { type: "button", textContent: "×", title: `Remove ${o.name}`, onclick: (e) => { e.stopPropagation(); objects = objects.filter((x) => x !== o); saveObjects(); } });
+    const remove = el("button", { type: "button", textContent: "×", title: `Remove ${o.name}`, onclick: (e) => { e.stopPropagation(); objects = objects.filter((x) => x !== o); showObjects(); } });
     const m = el("div", { className: `marker${cued.has(o.name) ? " cued" : ""}` }, el("i"), el("span", { textContent: o.name }), remove);
     m.style.left = `${o.x * 100}%`; m.style.top = `${o.y * 100}%`;
     m.onclick = (e) => e.stopPropagation();
@@ -65,7 +65,7 @@ function drawMarkers() {
         moved = true;
         [o.x, o.y] = place(ev); m.style.left = `${o.x * 100}%`; m.style.top = `${o.y * 100}%`;
       };
-      m.onpointerup = () => { m.onpointermove = m.onpointerup = null; if (moved) saveObjects(); else if (!document.body.classList.contains("bare")) openNamer([o.x, o.y], o); };
+      m.onpointerup = () => { m.onpointermove = m.onpointerup = null; if (moved) showObjects(); else if (!document.body.classList.contains("bare")) openNamer([o.x, o.y], o); };
     };
     return m;
   }));
@@ -79,7 +79,7 @@ const PLACE = /\b(drawer|bin|recycling|landfill|compost)$/i;   // there is one o
 const alike = (kind) => objects.filter((o) => o.kind.toLowerCase() === kind.toLowerCase());
 /** The planner tells objects apart by their names, so two phones become "phone 1" and "phone 2". A single one stays "phone". */
 function nameObjects() { for (const o of objects) o.name = alike(o.kind).length > 1 ? `${o.kind} ${o.n}` : o.kind; }
-function saveObjects() { nameObjects(); store.set("objects", objects); clearPlan(); drawMarkers(); hint(); }
+function showObjects() { nameObjects(); clearPlan(); drawMarkers(); hint(); }
 
 let spot = null, editing = null;                 // where the new object goes, or the object that gets another name
 stage.addEventListener("click", (e) => {
@@ -112,7 +112,7 @@ $("namer").addEventListener("submit", (e) => {
   else objects.push({ kind: shown, n, name: shown, x: spot[0], y: spot[1] });
   note(same.length ? `There are now ${same.length + 1} objects called ${shown}, so they are numbered. This one is ${shown} ${n}.` : "");
   $("namer").hidden = true;
-  saveObjects();
+  showObjects();
 });
 $("name").addEventListener("keydown", (e) => { if (e.key === "Escape") $("namer").hidden = true; });
 
@@ -132,13 +132,16 @@ function gridPicture() {
   }
   return c.toDataURL("image/jpeg", 0.88);
 }
-let before = null;
+let before = null;                             // the markers that Find objects replaced, until the next request
+/** Undo takes back the last step: the request with its plans, or else the finding. It never leaves the table without markers. */
+function showUndo() { $("undo").hidden = !before?.length && !$("you").textContent; }
 $("find").onclick = async () => {
   if (busy) return;
   busy = true;                                  // what is said meanwhile is not a request
   $("namer").hidden = true;
   $("find").disabled = true;
   note("Sending one picture to the model…");
+  let found = false;
   try {
     const res = await post("/api/objects", { model, picture: gridPicture() }), r = await res.json();
     if (!res.ok) throw new Error(r.error);
@@ -152,13 +155,21 @@ $("find").onclick = async () => {
     pending = null;
     $("you").textContent = "";
     note(`${r.model} found ${objects.length}. Check them: drag a marker to move it, click it to rename it.`);
-    $("undo").hidden = false;
+    found = true;
+    showUndo();
   } catch (e) { note(e instanceof TypeError ? "The server has stopped. Start it again in the terminal." : e.message); }
   busy = false;
   $("find").disabled = false;
-  if (before && !$("undo").hidden) saveObjects();
+  if (found) showObjects();
 };
-$("undo").onclick = () => { objects = before; before = null; $("undo").hidden = true; note("Your earlier objects are back."); saveObjects(); };
+$("undo").onclick = () => {
+  if (busy) return;
+  if (before?.length) { objects = before; note("Your earlier objects are back."); }
+  before = null; pending = null; saw = { pointing: null, gaze: null };
+  you("");
+  showUndo();
+  showObjects();
+};
 
 // -- what the user points at --------------------------------------------------------------------------
 let vision = null, files = null, hand = null, face = null;
@@ -203,7 +214,7 @@ function look(now) {
     build("FaceLandmarker", "face_landmarker.task", { numFaces: 1, outputFacialTransformationMatrixes: true, outputFaceBlendshapes: true })
       .then((f) => { face = f; }, (e) => { console.error(e); options.gaze = false; note("Following your eyes could not start. Point at things instead."); });
   }
-  if (!busy && !pending && (name !== saw.pointing || head !== saw.gaze)) { saw = { pointing: name, gaze: head }; markCued(); }
+  if (!busy && (!pending || pending.task) && (name !== saw.pointing || head !== saw.gaze)) { saw = { pointing: name, gaze: head }; markCued(); }
   drawRay(ray, at.find((o) => o.name === name), w);
 }
 function drawRay(ray, hit, w) {
@@ -246,6 +257,7 @@ function showPlans(result = null, chosen = null) {
     const kept = result?.kept.includes(p.letter), unsafe = result?.unsafe.includes(p.letter);
     const row = el("li", { className: [kept && "kept", unsafe && "unsafe", p.letter === chosen && "chosen"].filter(Boolean).join(" ") }, el("b", { className: "letter", textContent: p.letter }), el("span", { className: "text", textContent: p.text[0].toUpperCase() + p.text.slice(1) }));
     if (backed.includes(p.letter)) row.append(el("span", { className: "tag fit", textContent: "fits your cue" }));
+    if (result?.added?.includes(p.letter)) row.append(el("span", { className: "tag", textContent: "named by its reasoning" }));
     if (unsafe) row.append(el("span", { className: "tag no", textContent: "not safe" }));
     if (result?.scores) {
       const fill = el("i"), line = el("b");
@@ -254,7 +266,7 @@ function showPlans(result = null, chosen = null) {
     }
     return row;
   }));
-  $("legend").textContent = !result ? "" : result.scores ? "A plan stays possible if its bar passes the black line. Bars use a square-root scale."
+  $("legend").textContent = !result ? "" : result.scores ? `A plan stays possible if its bar passes the black line${result.added?.length ? ", or if its reasoning names it" : ""}. Bars use a square-root scale.`
     : "Not calibrated: the plans in bold are the model's own answer.";
 }
 /** The chosen plan as a path across the table, from the object to its new place. */
@@ -276,8 +288,8 @@ const isRequest = (text) => REQUEST.test(text.replace(POLITE, ""));
 
 /** What was pointed at while the user spoke, a little before and just after the words. */
 function cueSince(start) {
-  const now = performance.now();
-  return { pointing: hands.best(start - 1500, now), gaze: options.gaze ? heads.best(start - 1000, now) : null };
+  const now = performance.now(), skip = pending?.used ?? [];   // objects the open request already names: the finger may still be on the last one
+  return { pointing: hands.best(start - 1500, now, skip), gaze: options.gaze ? heads.best(start - 1000, now, skip) : null };
 }
 
 async function finish(action, text) {
@@ -290,17 +302,20 @@ async function finish(action, text) {
 async function take(text, start) {
   if (busy) return;
   const cue = cueSince(start);
-  if (pending && !isRequest(text)) return answer(text, cue);
+  // After "Which one?" the answer completes the request: "this one", "the earbuds" or "put it next to the earbuds".
+  const open = pending?.task && (!isRequest(text) || /\bit\b/i.test(text)) ? pending.task : "";
+  if (pending && !open && !isRequest(text)) return answer(text, cue);
   busy = true;
   ears?.stop();
   pending = null; plans = []; backed = [];
   clearPlan();
   saw = cue; markCued(); showSaw(cue); you(text);
+  before = null; showUndo();
   robot("Listing the possible plans…");
   const begun = performance.now();
   let result = null, problem = null;
   try {
-    const res = await post("/api/plan", { model, text, objects: objects.map((o) => o.name), check: options.check, ...cue });
+    const res = await post("/api/plan", { model, text: open || text, answer: open && text, objects: objects.map((o) => o.name), check: options.check, ...cue });
     if (!res.ok) throw new Error((await res.json()).error);
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     for (let rest = ""; ;) {
@@ -317,6 +332,11 @@ async function take(text, start) {
     }
   } catch (e) { problem = e instanceof TypeError ? "The server has stopped. Start it again in the terminal." : e.message; }
   if (!result) return finish("error", problem ?? "The server gave no answer. Try again.");
+  if ("task" in result) {
+    $("legend").textContent = "No plans yet. A word like “this” needs pointing, so a fixed rule of this demo asked first, not the planner.";
+    pending = { action: "ask", task: result.task, used: result.used };
+    return finish(result.action, result.say);
+  }
   if (result.removed.length) {
     $("why").append(" ", el("strong", { textContent: `The separate safety check, which never sees your cue, ruled out ${result.removed.length > 1 ? "options" : "option"} ${result.removed.join(" and ")}.` }));
     $("why-box").hidden = false;
@@ -418,8 +438,8 @@ $("key").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); saveM
 $("open-settings").onclick = () => { message(""); showSettings(); $("settings").showModal(); };
 $("opt-check").onchange = (e) => { options.check = e.target.checked; store.set("options", options); };
 $("opt-gaze").onchange = (e) => { options.gaze = e.target.checked; store.set("options", options); };
-$("cameras").onchange = (e) => { store.set("camera", e.target.value); openCamera(e.target.value); };
-$("clear").onclick = () => { objects = []; saveObjects(); };
+$("cameras").onchange = (e) => { store.set("camera", e.target.value); objects = []; showObjects(); openCamera(e.target.value); };
+$("clear").onclick = () => { objects = []; showObjects(); };
 
 // -- start ------------------------------------------------------------------------------------------------
 try {
